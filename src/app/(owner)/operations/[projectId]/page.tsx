@@ -112,7 +112,7 @@ export default async function EventDetailPage({
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
 			event_category, event_date,
-			transport_mode, transport_vehicle, transport_rental_cost, transport_nota_url, transport_paid_by, transport_reimburse_account,
+			transport_mode, transport_vehicle, transport_rental_cost, transport_nota_url, transport_paid_by, transport_reimburse_account, transport_share_group,
 			setup_time, start_time, end_time, session_segments, venue_name, venue_address, venue_city, venue_province,
 			google_maps_url, custom_package_name, backdrop_color,
 			vendor_name, vendor_pic_name, vendor_contact, vendor_contact_id,
@@ -376,22 +376,40 @@ export default async function EventDetailPage({
 		bookerName === (event.vendor_pic_name ?? "").trim().toLowerCase();
 	const picDisplayPhone = picContact?.phone ?? event.pic_wa ?? null;
 	const extraPics = parseExtraPics(event.extra_pics);
-	const [{ count: equipmentCountRaw }, { data: rekapData }, assignableCrew] =
-		await Promise.all([
-			supabase
-				.from("inventory_items")
-				.select("id", { count: "exact", head: true })
-				.eq("category", "fixed_asset")
-				.eq("current_event_id", event.id),
-			supabase
-				.from("crew_rekap")
-				.select("id, is_approved")
-				.eq("event_id", event.id)
-				.maybeSingle(),
-			canManageCrew
-				? getAssignableCrew(supabase, event.id, event.event_date)
-				: Promise.resolve([]),
-		]);
+	const [
+		{ count: equipmentCountRaw },
+		{ data: rekapData },
+		assignableCrew,
+		sameDayEvents,
+	] = await Promise.all([
+		supabase
+			.from("inventory_items")
+			.select("id", { count: "exact", head: true })
+			.eq("category", "fixed_asset")
+			.eq("current_event_id", event.id),
+		supabase
+			.from("crew_rekap")
+			.select("id, is_approved")
+			.eq("event_id", event.id)
+			.maybeSingle(),
+		canManageCrew
+			? getAssignableCrew(supabase, event.id, event.event_date)
+			: Promise.resolve([]),
+		// Event lain di hari yang sama — pilihan berbagi mobil sewa.
+		canManageCrew
+			? supabase
+					.from("events")
+					.select(
+						"id, client_name, start_time, transport_share_group, transport_rental_cost",
+					)
+					.eq("event_date", event.event_date)
+					.neq("id", event.id)
+					.is("deleted_at", null)
+					.neq("status", "cancelled")
+					.order("start_time")
+					.then((r) => r.data ?? [])
+			: Promise.resolve([]),
+	]);
 	const equipmentCount = equipmentCountRaw ?? 0;
 	const rekapSubmitted = !!rekapData;
 	// Kesehatan rasio event — angka sama dengan kartu "Hitungan untung" di rekap.
@@ -725,6 +743,7 @@ export default async function EventDetailPage({
 								rentalCost: event.transport_rental_cost ?? null,
 								notaUrl: event.transport_nota_url ?? null,
 								paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
+								shareGroup: event.transport_share_group ?? null,
 							}}
 							owners={(ownerRows ?? []).map((o) => ({
 								id: o.id as string,
@@ -736,6 +755,16 @@ export default async function EventDetailPage({
 								cost: Number(r.transport_rental_cost),
 							}))}
 							locked={event.status === "completed"}
+							sameDay={sameDayEvents.map((e) => ({
+								id: e.id as string,
+								name: (e.client_name as string | null) ?? "Event",
+								time: e.start_time ? String(e.start_time).slice(0, 5) : null,
+								group: (e.transport_share_group as string | null) ?? null,
+								cost:
+									e.transport_rental_cost == null
+										? null
+										: Number(e.transport_rental_cost),
+							}))}
 						/>
 					) : undefined
 				}

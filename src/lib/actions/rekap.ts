@@ -464,6 +464,16 @@ export type RekapContext = {
 	 */
 	transport: { mode: "rental" | "online"; vehicle: string | null } | null;
 	/**
+	 * Event lain di hari yang sama (crew: hanya yang ia pegang) — tombol
+	 * "Mobil ini juga dipakai di". `shared` = sudah satu grup sewa mobil.
+	 */
+	sameDay: Array<{
+		id: string;
+		name: string;
+		time: string | null;
+		shared: boolean;
+	}>;
+	/**
 	 * Uang jalan (DR-049): yang mengisi rekap + uang jalan yang sudah dicatat
 	 * owner per crew (hanya nominal yang diterima — tanpa fee apa pun).
 	 */
@@ -499,7 +509,7 @@ export async function getRekapContext(
 		.from("events")
 		.select(
 			`id, event_date, include_flashdisk_pouch, frame_size, unit_count, spots,
-			transport_mode, transport_vehicle,
+			transport_mode, transport_vehicle, transport_share_group,
 			package:packages(name, duration_hours, bundle_id,
 			  bundle:item_bundles(id, name, is_active,
 			    ${bundleComponentSelect}
@@ -936,6 +946,36 @@ export async function getRekapContext(
 					vehicle: (event.transport_vehicle as string | null) ?? null,
 				}
 			: null,
+		sameDay: await (async () => {
+			const admin = createAdminClient();
+			let q = admin
+				.from("events")
+				.select("id, client_name, start_time, transport_share_group")
+				.eq("event_date", event.event_date)
+				.neq("id", eventId)
+				.is("deleted_at", null)
+				.neq("status", "cancelled")
+				.order("start_time");
+			if (isCrew) {
+				const { data: pegang } = await admin
+					.from("crew_assignments")
+					.select("event_id")
+					.eq("user_id", me.profile.id);
+				q = q.in(
+					"id",
+					(pegang ?? []).map((p) => p.event_id as string),
+				);
+			}
+			const { data, error } = await q;
+			if (error) console.error("[rekap] event hari yang sama:", error.message);
+			const g = event.transport_share_group as string | null;
+			return (data ?? []).map((e) => ({
+				id: e.id as string,
+				name: (e.client_name as string | null) ?? "Event",
+				time: e.start_time ? String(e.start_time).slice(0, 5) : null,
+				shared: !!g && e.transport_share_group === g,
+			}));
+		})(),
 		uangJalan: await (async () => {
 			// Crew tidak punya akses RLS ke buku uang jalan; yang dikirim hanya
 			// jumlah yang diberikan owner per crew untuk acara ini.

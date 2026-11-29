@@ -32,6 +32,7 @@ export function EventTransportPlan({
 	owners = [],
 	lastPrices = [],
 	locked = false,
+	sameDay = [],
 }: {
 	eventId: string;
 	projectId: string;
@@ -42,6 +43,8 @@ export function EventTransportPlan({
 		notaUrl: string | null;
 		/** Owner pembayar sewa (users.id) — jadi hutang ke owner itu. */
 		paidByOwnerId?: string | null;
+		/** Grup berbagi mobil (events.transport_share_group). */
+		shareGroup?: string | null;
 	};
 	vehicles: string[];
 	/** Owner aktif — pilihan "Dibayar oleh". */
@@ -50,6 +53,14 @@ export function EventTransportPlan({
 	lastPrices?: Array<{ vehicle: string | null; cost: number }>;
 	/** Event sudah di-settle — tampil saja. */
 	locked?: boolean;
+	/** Event lain di hari yang sama — pilihan "mobil ini juga dipakai di". */
+	sameDay?: Array<{
+		id: string;
+		name: string;
+		time: string | null;
+		group: string | null;
+		cost: number | null;
+	}>;
 }) {
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
@@ -57,7 +68,24 @@ export function EventTransportPlan({
 	// Sudah diatur → cukup ringkasan satu baris; form dibuka lewat "Ubah".
 	const [editing, setEditing] = useState(false);
 	const [vehicle, setVehicle] = useState(initial.vehicle ?? "");
-	const [cost, setCost] = useState(initial.rentalCost ?? 0);
+	// Berbagi mobil: harga di form = TOTAL sewa; tiap event menyimpan bagiannya.
+	const sharedInit = sameDay.filter(
+		(e) => initial.shareGroup && e.group === initial.shareGroup,
+	);
+	const totalInit =
+		(initial.rentalCost ?? 0) +
+		sharedInit.reduce((a, e) => a + (e.cost ?? 0), 0);
+	const [cost, setCost] = useState(totalInit);
+	const [shareIds, setShareIds] = useState<string[]>(
+		sharedInit.map((e) => e.id),
+	);
+	const sameShare = (a: string[], b: string[]) =>
+		a.length === b.length && a.every((x) => b.includes(x));
+	const toggleShare = (id: string) =>
+		setShareIds((xs) =>
+			xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id],
+		);
+	const perEvent = Math.ceil(cost / (shareIds.length + 1));
 	const [nota, setNota] = useState<string | null>(initial.notaUrl);
 	const [paidBy, setPaidBy] = useState<string | null>(
 		initial.paidByOwnerId ?? null,
@@ -81,7 +109,11 @@ export function EventTransportPlan({
 		mode !== initial.mode ||
 		(mode === "rental" &&
 			(vehicle !== (initial.vehicle ?? "") ||
-				cost !== (initial.rentalCost ?? 0) ||
+				cost !== totalInit ||
+				!sameShare(
+					shareIds,
+					sharedInit.map((e) => e.id),
+				) ||
 				nota !== initial.notaUrl ||
 				paidBy !== (initial.paidByOwnerId ?? null)));
 
@@ -98,6 +130,7 @@ export function EventTransportPlan({
 				// Dibayar owner = selalu jadi hutang Tetra ke owner itu (owner
 				// 15 Nov: pilihan "diganti langsung saat settle" bikin bingung).
 				reimburse_account: null,
+				share_event_ids: next === "rental" ? shareIds : [],
 			});
 			if (!res.ok) {
 				toast.error(res.error);
@@ -137,7 +170,8 @@ export function EventTransportPlan({
 	function tutup() {
 		setMode(initial.mode);
 		setVehicle(initial.vehicle ?? "");
-		setCost(initial.rentalCost ?? 0);
+		setCost(totalInit);
+		setShareIds(sharedInit.map((e) => e.id));
 		setNota(initial.notaUrl);
 		setPaidBy(initial.paidByOwnerId ?? null);
 		setEditing(false);
@@ -148,6 +182,9 @@ export function EventTransportPlan({
 			initial.mode === "rental"
 				? [
 						initial.rentalCost ? null : "harga belum diisi",
+						sharedInit.length
+							? `bagian dari ${formatRupiah(totalInit)}, dibagi bareng ${sharedInit.map((e) => e.name).join(", ")}`
+							: null,
 						ownerName(initial.paidByOwnerId)
 							? `dibayar ${ownerName(initial.paidByOwnerId)}`
 							: "pembayar belum dipilih",
@@ -253,10 +290,19 @@ export function EventTransportPlan({
 					</div>
 					<div className="space-y-1">
 						<span className="block text-[12px] font-medium text-muted-foreground">
-							Harga sewa{" "}
+							{shareIds.length ? "Harga sewa total" : "Harga sewa"}{" "}
 							<span className="font-normal">(boleh diisi nanti)</span>
 						</span>
 						<MoneyInput value={cost} onValueChange={setCost} />
+						{shareIds.length > 0 && cost > 0 ? (
+							<p className="text-[11.5px] text-muted-foreground">
+								Dibagi rata ke {shareIds.length + 1} event —{" "}
+								<span className="tabular" data-nominal>
+									± {formatRupiah(perEvent)}
+								</span>{" "}
+								per event.
+							</p>
+						) : null}
 						{saran && saran !== cost ? (
 							<button
 								type="button"
@@ -270,6 +316,40 @@ export function EventTransportPlan({
 							</button>
 						) : null}
 					</div>
+					{sameDay.length > 0 && (
+						<div className="space-y-1">
+							<span className="block text-[12px] font-medium text-muted-foreground">
+								Mobil ini juga dipakai di
+							</span>
+							<div className="flex flex-wrap gap-1.5">
+								{sameDay.map((e) => {
+									const lain =
+										e.group !== null &&
+										e.group !== (initial.shareGroup ?? null);
+									const on = shareIds.includes(e.id);
+									return (
+										<button
+											key={e.id}
+											type="button"
+											aria-pressed={on}
+											disabled={lain}
+											title={lain ? "Sudah berbagi mobil lain" : undefined}
+											onClick={() => toggleShare(e.id)}
+											className={cn(
+												"h-8 max-w-full truncate rounded-full border px-3 text-[13px] font-medium transition-colors disabled:opacity-50",
+												on
+													? "border-[#059669] bg-[#059669] text-white"
+													: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+											)}
+										>
+											{e.name}
+											{e.time ? ` · ${e.time}` : ""}
+										</button>
+									);
+								})}
+							</div>
+						</div>
+					)}
 					<SingleFileUpload
 						projectId={projectId}
 						kind="nota"

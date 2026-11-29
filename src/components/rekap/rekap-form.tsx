@@ -25,6 +25,7 @@ import { NumberedSection } from "@/components/operations/_shared/numbered-sectio
 import { RekapContextCard } from "@/components/rekap/rekap-context-card";
 import { RekapProofUpload } from "@/components/rekap/rekap-proof-upload";
 import { RekapSummaryBar } from "@/components/rekap/rekap-summary-bar";
+import { ShareCarPills } from "@/components/rekap/share-car-pills";
 import { SingleFileUpload } from "@/components/rekap/single-file-upload";
 import { useRekapDraft } from "@/components/rekap/use-rekap-draft";
 import { Badge } from "@/components/ui/badge";
@@ -1845,6 +1846,10 @@ export function RekapForm({
 
 					{transportMethod === "rental" && (
 						<div className="space-y-3">
+							<ShareCarPills
+								eventId={eventId}
+								sameDay={context.sameDay ?? []}
+							/>
 							{planRental ? null : isCrew ? (
 								/* Crew tidak tahu harga sewa — info saja, nominal diisi owner. */
 								<div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[12.5px] leading-relaxed text-foreground/80 dark:border-sky-900/60 dark:bg-sky-950/20">

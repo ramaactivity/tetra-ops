@@ -1618,3 +1618,27 @@ terbayar, sisa — bot tidak bisa tahu jeda sudah ditagih. Klien kecewa ("Kok di
 (`rincianInvoice`, src/lib/finance/tagihan.ts): nama + keterangan, qty, subtotal, diskon. `null` untuk acara lewat vendor
 atau belum ada invoice. Bot menampilkan sebagai baris fakta; aturan "jangan janjikan ulang yang sudah ada di invoice"
 ada di skill Hermes (cara-balas-wa).
+
+## DR-069: Satu mobil sewa untuk beberapa event sehari — biaya sewa dibagi rata
+
+**Tanggal:** 29 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama ("dibagi rata tanggungan sewa mobilnya oleh
+event2 yang pake mobil sama", "enaknya ada tombol", "di hape crew juga perlu")
+
+**Konteks.** Sabtu 28 Nov dua event (Bima & Aisy 11.00 Depok, Arif & Anne 17.00 Bogor) memakai satu mobil sewa dengan
+crew yang sama. Crew menaruh seluruh biaya jalan di event pertama dan "Tidak ada" di event kedua. Buku kas benar, tapi
+untung per event miring — dan bagi hasil/dana cadangan dihitung per event saat settle. Sejak Juni ada 3 hari serupa.
+
+**Keputusan.**
+- `events.transport_share_group` (uuid) menandai event yang memakai mobil yang sama di hari yang sama.
+  `transport_rental_cost` tiap event = BAGIAN event itu; total sewa = jumlah bagian grup. Rekap, hutang ke owner
+  (2-310), dan untung per event tetap membaca kolom yang sama — tidak ada rumus baru di settle.
+- Bagi rata urut jam mulai; sisa pembulatan rupiah ke event pertama (`bagiRata`, src/lib/events/transport-share.ts).
+- Owner: kartu Transport di halaman event → "Mobil ini juga dipakai di" (pill event lain hari itu); harga yang diketik
+  = TOTAL. Event keluar dari grup → dikosongkan (rekap sewa-nya ikut bersih supaya hutang tidak dobel), sisa grup
+  membagi ulang total.
+- Crew: tombol yang sama di rekap (bagian Transportasi, saat "Sewa mobil") — hanya event yang ia pegang, tanpa nominal.
+  Langsung tersimpan lewat `bagiMobilDariRekap`; harga tetap diisi owner. Dua sewa yang sama-sama sudah ada harganya
+  tidak bisa digabung crew (urusan owner).
+- Event yang sudah di-settle tidak bisa ikut diubah.
+
+**Di luar cakupan.** Bensin/tol/parkir perjalanan bersama tetap dicatat di event tempat crew mengisinya.
