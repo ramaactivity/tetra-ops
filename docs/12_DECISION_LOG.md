@@ -1642,3 +1642,19 @@ untung per event miring — dan bagi hasil/dana cadangan dihitung per event saat
 - Event yang sudah di-settle tidak bisa ikut diubah.
 
 **Di luar cakupan.** Bensin/tol/parkir perjalanan bersama tetap dicatat di event tempat crew mengisinya.
+
+## DR-070: Biaya lapangan dicatat di halaman event — owner lain menitip, Rama memfinalkan di rekap & settle
+
+**Tanggal:** 29 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama ("yang suka akses halaman rekap cuma gua",
+"yang lain bisa nambah2in dulu uang mereka yang kepake… finalisasinya gua di halaman rekap dan settle")
+
+**Konteks.** Uang jalan & pengeluaran lain hanya bisa dicatat di halaman rekap yang praktis hanya dibuka Rama. Owner
+lain (mis. Adit bayar sewa mobil, bensin, makan, cetak kupon pakai uang sendiri) melapor lewat WA, lalu Rama menyalin.
+
+**Keputusan.**
+- Halaman event punya baris selebar halaman **"Biaya lapangan"** di bawah 3 kolom: Transport | Uang jalan crew, lalu
+  Pemasukan / pengeluaran lain. Komponen & pemuat data SAMA dengan halaman rekap (`loadUangJalanPanel`,
+  src/lib/rekap/uang-jalan-panel-data.ts) — tidak ada rumus kedua.
+- Pengeluaran yang dicatat di sini masuk **antrean settle** (belum jadi jurnal); Rama memeriksa & membukukannya saat
+  settle. Owner yang bukan pemegang rekening Tetra otomatis bersumber "Hutang ke <dia>" (uang pribadinya → 2-310).
+- Hutang-piutang owner (tombol Bayar) tetap hanya di halaman rekap.

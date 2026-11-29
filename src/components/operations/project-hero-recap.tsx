@@ -352,7 +352,6 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 							))}
 						</ul>
 					)}
-					{transportSlot}
 				</section>
 
 				{/* ── Financial ── */}
@@ -475,6 +474,14 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 					)}
 				</section>
 			</div>
+
+			{/* Biaya lapangan — selebar halaman (transport, uang jalan, pengeluaran) */}
+			{transportSlot && (
+				<section className="border-t border-border-subtle px-5 py-5">
+					<SectionHead>Biaya lapangan</SectionHead>
+					{transportSlot}
+				</section>
+			)}
 
 			{/* FOOTER — decisive action */}
 			{(canSettle || driveFolderUrl) && (

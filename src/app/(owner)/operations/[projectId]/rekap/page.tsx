@@ -20,7 +20,6 @@ import type { CrewAssignmentRow } from "@/components/rekap/crew-fee-form";
 import { CrewFeeForm } from "@/components/rekap/crew-fee-form";
 import {
 	EventExtraTransactions,
-	type ExtraTxnRow,
 	type OwnerPaidPending,
 } from "@/components/rekap/event-extra-transactions";
 import { KesiapanSettleCard } from "@/components/rekap/kesiapan-settle-card";
@@ -52,7 +51,6 @@ import {
 	getRekapContext,
 	previewRekapHpp,
 } from "@/lib/actions/rekap";
-import type { QueuedEntry } from "@/lib/actions/settle-queue";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { fetchSalesCandidates } from "@/lib/events/booking-candidates";
 import { cetakPerUkuran } from "@/lib/events/spots";
@@ -329,43 +327,30 @@ export default async function EventRekapPage({
 		ledger: ujLedger,
 		owners: ujOwnerOptions,
 		talangan: talanganOwner,
-		queued: ujQueued,
 		penerima: ujPenerima,
 		pemegang: ujPemegang,
 		sudahPotong: ujSudahPotong,
 		terpakaiRekap: ujTerpakaiRekap,
+		queuedEntries,
+		extraTxnRows,
+		sisaUangJalan,
 	} = uj;
 	// Kartu e-toll cuma alat bayar kebutuhan transportasi. Semua kartu pembayaran
 	// lain (fee crew, komisi, hutang) memakai daftar tanpa kartu; hanya kartu
 	// "Pemasukan / pengeluaran lain" yang menerimanya, dan di sana pun disaring
 	// lagi per kategori biaya.
 	const cashAccountsNoCard = filterEmoneyAccounts(cashAccounts, false);
-	const uangJalanSumber = [...new Set(ujLedger.map((l) => l.user_id))]
-		.map((u) => ({
-			user_id: u,
-			name: context.crew.find((c) => c.user_id === u)?.name ?? "crew",
-			saldo:
-				saldoUangJalan(ujLedger.filter((l) => l.user_id === u)) -
-				(ujTerpakaiRekap[u] ?? 0) -
-				(ujQueued ?? [])
-					.filter((q) => q.uj_user_id === u)
-					.reduce((t, q) => t + Number(q.amount ?? 0), 0),
-		}))
-		.filter((u) => u.saldo > 0);
+	const uangJalanSumber = uj.sumberUangJalan.map((u) => ({
+		...u,
+		name: context.crew.find((c) => c.user_id === u.user_id)?.name ?? "crew",
+	}));
 	// Sisa uang jalan yang masih di tangan crew (negatif = kurang, ditalangi
 	// crew) — angka yang SAMA di panel uang jalan & kartu Fee crew. Kosong
 	// untuk crew yang uang jalannya sudah diperhitungkan saat bayar fee.
 	const uangJalanSisa: Record<string, number> = Object.fromEntries(
 		ujPenerima
 			.filter((u) => !ujSudahPotong(u))
-			.map((u) => [
-				u,
-				saldoUangJalan(ujLedger.filter((l) => l.user_id === u)) -
-					(ujTerpakaiRekap[u] ?? 0) -
-					(ujQueued ?? [])
-						.filter((q) => q.uj_user_id === u)
-						.reduce((t, q) => t + Number(q.amount ?? 0), 0),
-			]),
+			.map((u) => [u, sisaUangJalan(u)]),
 	);
 	// Uang jalan yang diberikan per crew — biaya atas nama pemegangnya
 	// ditampilkan "dibayar pakai uang jalan" di kartu Fee crew.
@@ -390,56 +375,6 @@ export default async function EventRekapPage({
 		]),
 	);
 
-	// Pemasukan/pengeluaran lain yang sudah dicatat untuk event ini (jalur Catat
-	// transaksi, source_type='manual'). Jurnal yang sudah dibalik disembunyikan —
-	// uangnya sudah kembali, jadi bukan lagi biaya/pemasukan event ini.
-	const { data: extraTxns } = await supabase
-		.from("journal_entries")
-		.select(
-			"id, ref_id, entry_date, description, entry_type, total_amount, proof_url, is_reversed",
-		)
-		.eq("source_event_id", event.id)
-		.eq("source_type", "manual")
-		.eq("is_reversed", false)
-		.order("entry_date", { ascending: false });
-	const { data: queueRows } = await supabase
-		.from("event_settle_queue")
-		.select(
-			"id, kind, direction, category_id, note, amount, account_code, admin_fee, proof_url, posted_at, post_error, owner_id, rekap_key",
-		)
-		.eq("event_id", event.id)
-		.order("created_at", { ascending: true });
-	// Yang belum diposting = masih bisa diubah/dihapus; yang sudah diposting
-	// muncul lewat jurnalnya (extraTxnRows), jadi tidak ditampilkan dua kali.
-	const queuedEntries: QueuedEntry[] = (queueRows ?? [])
-		.filter((q) => !q.posted_at)
-		.map((q) => ({
-			id: q.id as string,
-			kind: q.kind as QueuedEntry["kind"],
-			direction: (q.direction as "masuk" | "keluar" | null) ?? null,
-			categoryId: (q.category_id as string | null) ?? null,
-			note: (q.note as string | null) ?? null,
-			amount: Number(q.amount ?? 0),
-			accountCode: q.account_code as string,
-			adminFee: Number(q.admin_fee ?? 0),
-			proofUrl: (q.proof_url as string | null) ?? null,
-			postedAt: null,
-			postError: (q.post_error as string | null) ?? null,
-			ownerId: (q.owner_id as string | null) ?? null,
-			fromRekap: Boolean(q.rekap_key),
-		}));
-
-	const extraTxnRows: ExtraTxnRow[] = (extraTxns ?? []).map((t) => ({
-		id: t.id as string,
-		refId: t.ref_id as string,
-		entryDate: (t.entry_date as string) ?? "",
-		description: (t.description as string) ?? "Transaksi",
-		amount: Number(t.total_amount ?? 0),
-		// expense = uang keluar; revenue/adjustment = uang masuk (lihat
-		// recordQuickTransaction: reimbursement & setoran modal ditag adjustment).
-		isOut: t.entry_type === "expense",
-		proofUrl: (t.proof_url as string | null) ?? null,
-	}));
 
 	// Komisi yang menempel di event ini — untuk opsi "sekalian bayar komisi" di
 	// dialog settle (biar owner tidak perlu mampir ke Finance › Komisi). Vendor
@@ -1068,35 +1003,14 @@ export default async function EventRekapPage({
 					projectId={projectId}
 					crew={context.crew.map((c) => ({ user_id: c.user_id, name: c.name }))}
 					ledger={ujLedger}
-					report={
-						rekap && Number(rekap.uj_terima ?? 0) > 0
-							? {
-									terima: Number(rekap.uj_terima),
-									metode: rekap.uj_metode,
-									holder: rekap.uj_holder,
-									sisa: rekap.uj_sisa,
-									bukti: rekap.uj_bukti_url,
-									kembaliMetode: rekap.uj_kembali_metode,
-									kembaliBukti: rekap.uj_kembali_bukti_url,
-								}
-							: null
-					}
+					report={uj.report}
 					cashAccounts={cashAccountsNoCard}
 					owners={ujOwnerOptions}
 					meId={me.profile.id}
 					eventName={(event.client_name as string | null) ?? undefined}
 					talangan={talanganOwner}
 					terpakaiRekap={ujTerpakaiRekap}
-					antre={Object.fromEntries(
-						[
-							...new Set((ujQueued ?? []).map((q) => q.uj_user_id as string)),
-						].map((u) => [
-							u,
-							(ujQueued ?? [])
-								.filter((q) => q.uj_user_id === u)
-								.reduce((t, q) => t + Number(q.amount ?? 0), 0),
-						]),
-					)}
+					antre={uj.antre}
 				/>
 			)}
 

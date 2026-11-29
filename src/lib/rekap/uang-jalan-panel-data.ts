@@ -1,7 +1,9 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ExtraTxnRow } from "@/components/rekap/event-extra-transactions";
 import type { UangJalanLedgerRow } from "@/components/rekap/uang-jalan-panel";
+import type { QueuedEntry } from "@/lib/actions/settle-queue";
 import { isCashOrBank } from "@/lib/finance/accounting";
 import { getCashAccountBalance } from "@/lib/finance/balance-guard";
 import {
@@ -9,11 +11,12 @@ import {
 	type RekapExpenseSource,
 	talanganPerCrew,
 } from "@/lib/rekap/reimbursement";
-import { pegangRekeningTetra } from "@/lib/rekap/uang-jalan";
+import { pegangRekeningTetra, saldoUangJalan } from "@/lib/rekap/uang-jalan";
 import { loadTalanganOwner } from "@/lib/rekap/uang-jalan-db";
 
 /**
- * Data panel "Uang jalan crew" (DR-049) — satu pemuat untuk halaman rekap dan
+ * Data uang lapangan acara — panel "Uang jalan crew" (DR-049) + "Pemasukan /
+ * pengeluaran lain" (antrean settle). Satu pemuat untuk halaman rekap dan
  * halaman event, supaya angka di kedua tempat sama.
  */
 export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
@@ -23,8 +26,9 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 		{ data: ujOwners },
 		talangan,
 		{ data: bankHolders },
-		{ data: queued },
+		{ data: queueRows },
 		{ data: rekap },
+		{ data: extraTxns },
 	] = await Promise.all([
 		loadCashAccounts(db),
 		db
@@ -49,13 +53,14 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 			.select("account_holder")
 			.eq("is_active", true)
 			.eq("account_kind", "bank"),
-		// Pengeluaran "pakai uang jalan" yang masih diantre (dibukukan saat settle).
+		// Antrean settle (dibukukan saat settle) — termasuk "pakai uang jalan".
 		db
 			.from("event_settle_queue")
-			.select("uj_user_id, amount")
+			.select(
+				"id, kind, direction, category_id, note, amount, account_code, admin_fee, proof_url, posted_at, post_error, owner_id, rekap_key, uj_user_id",
+			)
 			.eq("event_id", eventId)
-			.not("uj_user_id", "is", null)
-			.is("posted_at", null),
+			.order("created_at", { ascending: true }),
 		db
 			.from("crew_rekap")
 			.select(
@@ -63,7 +68,50 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 			)
 			.eq("event_id", eventId)
 			.maybeSingle(),
+		// Pemasukan/pengeluaran lain yang sudah dicatat (jalur Catat transaksi,
+		// source_type='manual'). Jurnal yang dibalik disembunyikan — uangnya
+		// sudah kembali, jadi bukan lagi biaya/pemasukan event ini.
+		db
+			.from("journal_entries")
+			.select(
+				"id, ref_id, entry_date, description, entry_type, total_amount, proof_url, is_reversed",
+			)
+			.eq("source_event_id", eventId)
+			.eq("source_type", "manual")
+			.eq("is_reversed", false)
+			.order("entry_date", { ascending: false }),
 	]);
+	const queued = (queueRows ?? []).filter((q) => q.uj_user_id && !q.posted_at);
+	// Yang belum diposting = masih bisa diubah/dihapus; yang sudah diposting
+	// muncul lewat jurnalnya (extraTxnRows), jadi tidak ditampilkan dua kali.
+	const queuedEntries: QueuedEntry[] = (queueRows ?? [])
+		.filter((q) => !q.posted_at)
+		.map((q) => ({
+			id: q.id as string,
+			kind: q.kind as QueuedEntry["kind"],
+			direction: (q.direction as "masuk" | "keluar" | null) ?? null,
+			categoryId: (q.category_id as string | null) ?? null,
+			note: (q.note as string | null) ?? null,
+			amount: Number(q.amount ?? 0),
+			accountCode: q.account_code as string,
+			adminFee: Number(q.admin_fee ?? 0),
+			proofUrl: (q.proof_url as string | null) ?? null,
+			postedAt: null,
+			postError: (q.post_error as string | null) ?? null,
+			ownerId: (q.owner_id as string | null) ?? null,
+			fromRekap: Boolean(q.rekap_key),
+		}));
+	const extraTxnRows: ExtraTxnRow[] = (extraTxns ?? []).map((t) => ({
+		id: t.id as string,
+		refId: t.ref_id as string,
+		entryDate: (t.entry_date as string) ?? "",
+		description: (t.description as string) ?? "Transaksi",
+		amount: Number(t.total_amount ?? 0),
+		// expense = uang keluar; revenue/adjustment = uang masuk (lihat
+		// recordQuickTransaction: reimbursement & setoran modal ditag adjustment).
+		isOut: t.entry_type === "expense",
+		proofUrl: (t.proof_url as string | null) ?? null,
+	}));
 	const holderNames = (bankHolders ?? []).map(
 		(b) => b.account_holder as string | null,
 	);
@@ -98,9 +146,13 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 		penerima.map((u) => [u, sudahPotong(u) ? 0 : (talanganRekap[u] ?? 0)]),
 	);
 	const antre: Record<string, number> = {};
-	for (const q of queued ?? [])
+	for (const q of queued)
 		antre[q.uj_user_id as string] =
 			(antre[q.uj_user_id as string] ?? 0) + Number(q.amount ?? 0);
+	const sisaUangJalan = (u: string) =>
+		saldoUangJalan(ledger.filter((l) => l.user_id === u)) -
+		(terpakaiRekap[u] ?? 0) -
+		(antre[u] ?? 0);
 	const report =
 		rekap && Number(rekap.uj_terima ?? 0) > 0
 			? {
@@ -118,7 +170,18 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 		ledger,
 		owners,
 		talangan,
-		queued: queued ?? [],
+		queued,
+		queuedEntries,
+		extraTxnRows,
+		/**
+		 * Uang jalan yang masih dipegang crew (dikurangi biaya rekap & antrean) —
+		 * angka yang SAMA di panel uang jalan, kartu Fee crew, & sumber dana.
+		 */
+		sisaUangJalan,
+		/** Sumber dana "Pakai uang jalan · crew" di Pemasukan / pengeluaran lain. */
+		sumberUangJalan: [...new Set(ledger.map((l) => l.user_id))]
+			.map((u) => ({ user_id: u, saldo: sisaUangJalan(u) }))
+			.filter((u) => u.saldo > 0),
 		penerima,
 		pemegang,
 		sudahPotong,

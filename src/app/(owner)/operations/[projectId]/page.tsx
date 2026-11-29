@@ -41,6 +41,7 @@ import {
 	EventReadinessCard,
 	readinessItems,
 } from "@/components/operations/readiness-card";
+import { EventExtraTransactions } from "@/components/rekap/event-extra-transactions";
 import { EventHealth } from "@/components/rekap/event-health";
 import { UangJalanPanel } from "@/components/rekap/uang-jalan-panel";
 import { Badge } from "@/components/ui/badge";
@@ -351,12 +352,12 @@ export default async function EventDetailPage({
 	const isMigratedLegacy = !!event.is_migrated_legacy;
 	// Crew can be managed inline on this page, except for read-only legacy archives.
 	const canManageCrew = canEdit && !isMigratedLegacy;
-	// Uang jalan crew di bawah Transport — owner yang transfer langsung mencatat
-	// di sini (pemuat & panel sama dengan halaman rekap).
-	const ujPanel =
-		canManageCrew && crewAssignments.length > 0
-			? await loadUangJalanPanel(supabase, event.id)
-			: null;
+	// Biaya lapangan (transport, uang jalan, pengeluaran lain) — owner lain
+	// mencatat/menitip di sini; Rama memfinalkan di rekap & settle. Pemuat &
+	// panel sama dengan halaman rekap.
+	const ujPanel = canManageCrew
+		? await loadUangJalanPanel(supabase, event.id)
+		: null;
 	const isImportedLive = !isMigratedLegacy && !!event.legacy_invoice_number;
 	const canSettle =
 		!isMigratedLegacy &&
@@ -741,7 +742,7 @@ export default async function EventDetailPage({
 				}
 				transportSlot={
 					canManageCrew ? (
-						<>
+						<div className="mt-3 grid gap-3 *:mt-0 md:grid-cols-2 md:items-start">
 							<EventTransportPlan
 								eventId={event.id}
 								projectId={event.project_id}
@@ -777,32 +778,57 @@ export default async function EventDetailPage({
 											: Number(e.transport_rental_cost),
 								}))}
 							/>
+							{ujPanel && crewAssignments.length > 0 && (
+								<UangJalanPanel
+									eventId={event.id}
+									projectId={event.project_id}
+									crew={crewAssignmentRows.map((c) => ({
+										user_id: c.user_id,
+										name: c.user.full_name,
+									}))}
+									ledger={ujPanel.ledger}
+									report={ujPanel.report}
+									cashAccounts={filterEmoneyAccounts(
+										ujPanel.cashAccounts,
+										false,
+									)}
+									owners={ujPanel.owners}
+									meId={me.profile.id}
+									eventName={event.client_name ?? undefined}
+									talangan={ujPanel.talangan}
+									terpakaiRekap={ujPanel.terpakaiRekap}
+									antre={ujPanel.antre}
+									compact
+								/>
+							)}
 							{ujPanel && (
-								<div className="mt-3">
-									<UangJalanPanel
+								<div className="md:col-span-2">
+									<EventExtraTransactions
 										eventId={event.id}
 										projectId={event.project_id}
-										crew={crewAssignmentRows.map((c) => ({
-											user_id: c.user_id,
-											name: c.user.full_name,
-										}))}
-										ledger={ujPanel.ledger}
-										report={ujPanel.report}
-										cashAccounts={filterEmoneyAccounts(
-											ujPanel.cashAccounts,
-											false,
-										)}
+										rows={ujPanel.extraTxnRows}
+										queued={ujPanel.queuedEntries}
+										cashAccounts={ujPanel.cashAccounts}
 										owners={ujPanel.owners}
-										meId={me.profile.id}
+										uangJalan={ujPanel.sumberUangJalan.map((u) => ({
+											...u,
+											name:
+												crewAssignmentRows.find((c) => c.user_id === u.user_id)
+													?.user.full_name ?? "crew",
+										}))}
 										eventName={event.client_name ?? undefined}
-										talangan={ujPanel.talangan}
-										terpakaiRekap={ujPanel.terpakaiRekap}
-										antre={ujPanel.antre}
-									compact
+										flat
+										akunSaya={
+											ujPanel.owners.some(
+												(o) => o.id === me.profile.id && !o.rekTetra,
+											)
+												? `owner:${me.profile.id}`
+												: null
+										}
 									/>
 								</div>
 							)}
-						</>
+						</div>
 					) : undefined
 				}
 				grandTotal={event.grand_total ?? 0}

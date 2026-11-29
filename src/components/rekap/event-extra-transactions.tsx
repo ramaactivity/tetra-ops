@@ -113,7 +113,16 @@ export function EventExtraTransactions({
 	uangJalan = [],
 	owners = [],
 	eventName,
+	flat = false,
+	akunSaya = null,
 }: {
+	/**
+	 * Owner yang mengisi bukan pemegang rekening Tetra → uang keluar bawaannya
+	 * "Hutang ke <dia>" (uang pribadinya), bukan BCA. Format 'owner:<id>'.
+	 */
+	akunSaya?: string | null;
+	/** Kartu datar (tanpa bayangan) — di baris Biaya lapangan halaman event. */
+	flat?: boolean;
 	/** Nama acara — dibuang dari keterangan baris (sudah jelas di halaman ini). */
 	eventName?: string;
 	/** Owner yang bisa menalangi biaya (sumber "Hutang ke owner — dilunasi nanti"). */
@@ -142,7 +151,9 @@ export function EventExtraTransactions({
 	const [categoryId, setCategoryId] = useState(DEFAULT_CATEGORY.keluar);
 	const [note, setNote] = useState("");
 	const [amount, setAmount] = useState(0);
-	const [account, setAccount] = useState(() => defaultAccount(cashAccounts));
+	const [account, setAccount] = useState(
+		() => akunSaya ?? defaultAccount(cashAccounts),
+	);
 	const [proofUrl, setProofUrl] = useState<string | null>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
 	const [bulkAccount, setBulkAccount] = useState(() => {
@@ -188,9 +199,11 @@ export function EventExtraTransactions({
 			: null;
 	};
 	// Ganti kategori = rekening ikut default-nya (tol → e-toll, lainnya BCA).
-	function pickCategory(id: string) {
+	function pickCategory(id: string, dir: CatatDirection = direction) {
 		setCategoryId(id);
-		setAccount(defaultAccount(cashAccounts, [id]));
+		setAccount(
+			(dir === "keluar" && akunSaya) || defaultAccount(cashAccounts, [id]),
+		);
 	}
 
 	// Biaya "dibayar owner" di kartu Fee crew mengisi form ini lewat CustomEvent
@@ -260,6 +273,7 @@ export function EventExtraTransactions({
 	function resetForm() {
 		setDirection("keluar");
 		setCategoryId(DEFAULT_CATEGORY.keluar);
+		setAccount(akunSaya ?? defaultAccount(cashAccounts));
 		setNote("");
 		setAmount(0);
 		setProofUrl(null);
@@ -399,12 +413,31 @@ export function EventExtraTransactions({
 	}
 
 	return (
-		<RekapCard ref={cardRef} className="space-y-4">
-			<SectionHeader
-				icon={Receipt}
-				title="Pemasukan / pengeluaran lain"
-				description="Biaya atau pemasukan acara ini yang tidak ada di rekap crew, mis. ganti barang rusak, ongkos tambahan, tip klien."
-			/>
+		<RekapCard
+			ref={cardRef}
+			className={flat ? "space-y-3 rounded-2xl p-3 shadow-none" : "space-y-4"}
+		>
+			{flat ? (
+				<div>
+					<p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+						<Receipt
+							className="size-4 shrink-0 text-muted-foreground"
+							aria-hidden
+						/>
+						Pemasukan / pengeluaran lain
+					</p>
+					<p className="mt-0.5 text-[12px] text-muted-foreground">
+						Uang yang dipakai untuk acara ini (makan, cetak, ongkos tambahan,
+						dll). Dibukukan saat settle.
+					</p>
+				</div>
+			) : (
+				<SectionHeader
+					icon={Receipt}
+					title="Pemasukan / pengeluaran lain"
+					description="Biaya atau pemasukan acara ini yang tidak ada di rekap crew, mis. ganti barang rusak, ongkos tambahan, tip klien."
+				/>
+			)}
 
 			{!readOnly && ownerPaidPending.length > 0 && (
 				<div className="space-y-2 rounded-xl border border-amber-300/60 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
@@ -628,7 +661,7 @@ export function EventExtraTransactions({
 									type="button"
 									onClick={() => {
 										setDirection(dir);
-										pickCategory(DEFAULT_CATEGORY[dir]);
+										pickCategory(DEFAULT_CATEGORY[dir], dir);
 									}}
 									className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
 										direction === dir
