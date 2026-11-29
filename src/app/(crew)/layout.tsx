@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { CrewBottomNav } from "@/components/layouts/crew-bottom-nav";
 import { TopBar } from "@/components/layouts/topbar";
+import { InstallPrompt } from "@/components/push/install-prompt";
 import { getCurrentUser } from "@/lib/auth/get-user";
 
 export default async function CrewLayout({
@@ -28,6 +29,7 @@ export default async function CrewLayout({
 				{children}
 			</main>
 			<CrewBottomNav />
+			<InstallPrompt />
 		</div>
 	);
 }
