@@ -75,6 +75,7 @@ export function UangJalanPanel({
 	terpakaiRekap = {},
 	antre = {},
 	eventName,
+	compact = false,
 }: {
 	eventId: string;
 	projectId: string;
@@ -106,6 +107,8 @@ export function UangJalanPanel({
 	antre?: Record<string, number>;
 	/** Nama acara — dibuang dari keterangan hutang owner (sudah jelas di halaman ini). */
 	eventName?: string;
+	/** Kartu ringkas di kolom sempit (halaman event, di bawah Transport). */
+	compact?: boolean;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -294,16 +297,30 @@ export function UangJalanPanel({
 		});
 
 	return (
-		<section className="border-border-default bg-card space-y-3 rounded-2xl border p-5 shadow-[var(--shadow-level-2)]">
+		<section
+			className={`@container border-border-default bg-card space-y-3 rounded-2xl border ${compact ? "p-3" : "p-5 shadow-[var(--shadow-level-2)]"}`}
+		>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0 flex-1 basis-60">
-					<h3 className="type-heading flex items-center gap-2">
-						<HandCoins className="size-4 shrink-0" /> Uang jalan crew
-					</h3>
-					<p className="type-secondary mt-0.5">
-						Uang dari owner untuk biaya lapangan crew (bensin, tol, parkir,
-						dll).
-					</p>
+					{compact ? (
+						<p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+							<HandCoins
+								className="size-4 shrink-0 text-muted-foreground"
+								aria-hidden
+							/>
+							Uang jalan crew
+						</p>
+					) : (
+						<>
+							<h3 className="type-heading flex items-center gap-2">
+								<HandCoins className="size-4 shrink-0" /> Uang jalan crew
+							</h3>
+							<p className="type-secondary mt-0.5">
+								Uang dari owner untuk biaya lapangan crew (bensin, tol, parkir,
+								dll).
+							</p>
+						</>
+					)}
 				</div>
 				<div className="flex flex-wrap gap-2">
 					<button
@@ -381,10 +398,10 @@ export function UangJalanPanel({
 									: "Saldo rekening bertambah, uang yang dipegang crew berkurang."}
 						</p>
 					</div>
-					<div className="grid gap-3 sm:grid-cols-2">
+					<div className="grid gap-3 @lg:grid-cols-2">
 						{mode === "kembali" && (
 							<>
-								<div className="space-y-1.5 sm:col-span-2">
+								<div className="space-y-1.5 @lg:col-span-2">
 									<span className="text-[13px] font-medium">
 										Diterima siapa
 									</span>
@@ -406,7 +423,7 @@ export function UangJalanPanel({
 										))}
 									</div>
 								</div>
-								<div className="space-y-1.5 sm:col-span-2">
+								<div className="space-y-1.5 @lg:col-span-2">
 									<span className="text-[13px] font-medium">
 										Uangnya masuk ke
 									</span>
@@ -552,7 +569,7 @@ export function UangJalanPanel({
 							/>
 						</div>
 						{mode === "beri" && (
-							<div className="space-y-2 sm:col-span-2">
+							<div className="space-y-2 @lg:col-span-2">
 								<span className="text-[13px] font-medium">Dari siapa</span>
 								<div className="flex flex-wrap gap-1.5">
 									{owners.map((o) => {
@@ -715,7 +732,7 @@ export function UangJalanPanel({
 			{holders.length === 0 && !belumDicatat ? (
 				mode === null &&
 				talanganHere.length === 0 && (
-					<ol className="grid gap-2 sm:grid-cols-3">
+					<ol className="grid gap-2 @lg:grid-cols-3">
 						{[
 							[
 								"1",
@@ -759,7 +776,7 @@ export function UangJalanPanel({
 						return (
 							<div
 								key={u}
-								className="rounded-xl border border-border-subtle bg-secondary/40 px-4 py-3 text-[13px]"
+								className={`rounded-xl border border-border-subtle bg-secondary/40 py-3 text-[13px] ${compact ? "px-3" : "px-4"}`}
 							>
 								<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 									<p className="font-semibold">{nameOf(u)}</p>
@@ -790,41 +807,40 @@ export function UangJalanPanel({
 									{rows.map((l) => (
 										<li
 											key={l.id}
-											className={`flex items-center justify-between gap-3 ${l.is_reversed ? "text-muted-foreground line-through opacity-60" : ""}`}
+											className={`flex items-start justify-between gap-3 ${l.is_reversed ? "text-muted-foreground line-through opacity-60" : ""}`}
 										>
 											<span className="min-w-0">
 												{KIND[l.kind]}
-												<span className="text-muted-foreground">
+												<span className="block text-[12px] text-muted-foreground">
 													{l.owner_id
-														? ` · ${l.kind === "beri" ? "dari" : "ke"} ${ownerName(l.owner_id)}${
+														? `${l.kind === "beri" ? "dari" : "ke"} ${ownerName(l.owner_id)}${
 																l.account_code === TALANGAN_OWNER_COA
 																	? " (uang pribadi)"
 																	: ""
-															}`
+															} · `
 														: ""}
-													{" · "}
 													{new Date(l.created_at).toLocaleDateString("id-ID", {
 														day: "numeric",
 														month: "short",
 													})}
 													{l.dari_laporan ? " · dari laporan crew" : ""}
+													{l.kind === "beri" &&
+													!l.is_reversed &&
+													!l.proof_url &&
+													l.method === "transfer" ? (
+														<TambahBukti id={l.id} projectId={projectId} />
+													) : null}
+													{l.proof_url && (
+														<a
+															href={l.proof_url}
+															target="_blank"
+															rel="noopener noreferrer"
+															className="ml-2 text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+														>
+															Bukti
+														</a>
+													)}
 												</span>
-												{l.kind === "beri" &&
-												!l.is_reversed &&
-												!l.proof_url &&
-												l.method === "transfer" ? (
-													<TambahBukti id={l.id} projectId={projectId} />
-												) : null}
-												{l.proof_url && (
-													<a
-														href={l.proof_url}
-														target="_blank"
-														rel="noopener noreferrer"
-														className="ml-2 text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
-													>
-														Bukti
-													</a>
-												)}
 											</span>
 											<span className="flex shrink-0 items-center gap-1">
 												<span className="tabular" data-nominal>
@@ -897,7 +913,7 @@ export function UangJalanPanel({
 								>
 									<span>
 										{sisa < 0 ? "Kurang, ditalangi crew" : "Sisa di crew"}
-										<span className="block text-[12px] font-normal text-muted-foreground sm:ml-2 sm:inline">
+										<span className="block text-[12px] font-normal text-muted-foreground @lg:ml-2 @lg:inline">
 											{sisa < 0
 												? "dibayar bersama fee"
 												: sisa === 0
@@ -920,7 +936,7 @@ export function UangJalanPanel({
 				</div>
 			)}
 
-			{talanganHere.length > 0 && (
+			{!compact && talanganHere.length > 0 && (
 				<div className="space-y-2 pt-1">
 					<div className="flex flex-wrap items-baseline justify-between gap-2">
 						<p className="text-[13px] font-semibold">Hutang-piutang owner</p>

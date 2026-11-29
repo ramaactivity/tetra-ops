@@ -43,10 +43,7 @@ import {
 import { SettleButton } from "@/components/rekap/settle-button";
 import { SettledBanner } from "@/components/rekap/settled-banner";
 import { TagihkanExtendButton } from "@/components/rekap/tagihkan-extend-button";
-import {
-	type UangJalanLedgerRow,
-	UangJalanPanel,
-} from "@/components/rekap/uang-jalan-panel";
+import { UangJalanPanel } from "@/components/rekap/uang-jalan-panel";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getProfitPreview } from "@/lib/actions/profit-preview";
@@ -59,8 +56,6 @@ import type { QueuedEntry } from "@/lib/actions/settle-queue";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { fetchSalesCandidates } from "@/lib/events/booking-candidates";
 import { cetakPerUkuran } from "@/lib/events/spots";
-import { isCashOrBank } from "@/lib/finance/accounting";
-import { getCashAccountBalance } from "@/lib/finance/balance-guard";
 import {
 	filterEmoneyAccounts,
 	isOwnerPaid,
@@ -71,17 +66,8 @@ import { formatRupiah } from "@/lib/format";
 import { COMBO, EXTEND_2_CREW, EXTEND_3_CREW } from "@/lib/portal/core";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
-import {
-	pemegangUangJalan,
-	type RekapExpenseSource,
-	talanganPerCrew,
-} from "@/lib/rekap/reimbursement";
-import {
-	pegangRekeningTetra,
-	potongFee,
-	saldoUangJalan,
-} from "@/lib/rekap/uang-jalan";
-import { loadTalanganOwner } from "@/lib/rekap/uang-jalan-db";
+import { potongFee, saldoUangJalan } from "@/lib/rekap/uang-jalan";
+import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 import { createClient } from "@/lib/supabase/server";
 
 type RekapRow = {
@@ -336,92 +322,24 @@ export default async function EventRekapPage({
 		};
 	});
 
-	// Cash/bank accounts (1-1xx aktif) + saldo live, untuk tombol bayar fee crew
-	// post-settle — saldo dipakai men-disable rekening yang uangnya tidak cukup.
-	const { data: cashCoa } = await supabase
-		.from("chart_of_accounts")
-		.select("code, name, account_type, is_active")
-		.eq("is_active", true)
-		.order("code");
-	const cashAccounts = await Promise.all(
-		(cashCoa ?? [])
-			.filter((c) => isCashOrBank(c.code as string, c.account_type as string))
-			.map(async (c) => ({
-				code: c.code as string,
-				name: c.name as string,
-				balance: await getCashAccountBalance(supabase, c.code as string),
-			})),
-	);
+	// Kas/bank + uang jalan crew (DR-049) — pemuat yang sama dengan halaman event.
+	const uj = await loadUangJalanPanel(supabase, event.id as string);
+	const {
+		cashAccounts,
+		ledger: ujLedger,
+		owners: ujOwnerOptions,
+		talangan: talanganOwner,
+		queued: ujQueued,
+		penerima: ujPenerima,
+		pemegang: ujPemegang,
+		sudahPotong: ujSudahPotong,
+		terpakaiRekap: ujTerpakaiRekap,
+	} = uj;
 	// Kartu e-toll cuma alat bayar kebutuhan transportasi. Semua kartu pembayaran
 	// lain (fee crew, komisi, hutang) memakai daftar tanpa kartu; hanya kartu
 	// "Pemasukan / pengeluaran lain" yang menerimanya, dan di sana pun disaring
 	// lagi per kategori biaya.
 	const cashAccountsNoCard = filterEmoneyAccounts(cashAccounts, false);
-
-	// Uang jalan crew (DR-049): buku per acara + potongan saat bayar fee.
-	const { data: ujRows } = await supabase
-		.from("uang_jalan")
-		.select(
-			"id, user_id, kind, amount, method, account_code, created_at, is_reversed, proof_url, owner_id, dari_laporan",
-		)
-		.eq("event_id", event.id as string)
-		.order("created_at");
-	// Pemberi uang jalan: owner aktif (Rama, Adit, Fahmi, Iqbal).
-	const { data: ujOwners } = await supabase
-		.from("users")
-		.select("id, full_name, nickname")
-		.eq("role", "owner")
-		.eq("is_active", true)
-		.order("full_name");
-	const talanganOwner = await loadTalanganOwner(supabase);
-	// Pemegang rekening bank Tetra → bawaan "Rek. Tetra"; owner lain → uang
-	// pribadi (aturan owner 14 Nov 2026).
-	const { data: bankHolders } = await supabase
-		.from("bank_accounts")
-		.select("account_holder")
-		.eq("is_active", true)
-		.eq("account_kind", "bank");
-	const holderNames = (bankHolders ?? []).map(
-		(b) => b.account_holder as string | null,
-	);
-	const ujOwnerOptions = (ujOwners ?? []).map((o) => ({
-		id: o.id as string,
-		name: (o.nickname as string | null) || (o.full_name as string),
-		rekTetra: pegangRekeningTetra(o.full_name as string, holderNames),
-	}));
-	const ujLedger = ((ujRows ?? []) as UangJalanLedgerRow[]).map((r) => ({
-		...r,
-		amount: Number(r.amount),
-	}));
-	// Sumber dana "Uang jalan · crew" di Pemasukan / pengeluaran lain:
-	// saldo dipegang dikurangi pengeluaran uang jalan yang masih diantre.
-	const { data: ujQueued } = await supabase
-		.from("event_settle_queue")
-		.select("uj_user_id, amount")
-		.eq("event_id", event.id as string)
-		.not("uj_user_id", "is", null)
-		.is("posted_at", null);
-	// Satu aturan (DR-049): biaya rekap tanpa penalang = dibayar pemegang uang
-	// jalan, sama dengan form crew & settle (syncCrewReimbursement). Biaya rekap
-	// pemegang uang jalan memakai uang jalannya sampai dipotong saat bayar fee.
-	const ujPenerima = [
-		...new Set(
-			ujLedger
-				.filter((l) => l.kind === "beri" && !l.is_reversed)
-				.map((l) => l.user_id),
-		),
-	];
-	const ujPemegang = rekap ? pemegangUangJalan(rekap, ujPenerima) : null;
-	const talanganRekap = rekap
-		? talanganPerCrew(rekap as unknown as RekapExpenseSource, ujPemegang).byUser
-		: {};
-	const ujSudahPotong = (u: string) =>
-		ujLedger.some(
-			(l) => l.user_id === u && l.kind === "potong_fee" && !l.is_reversed,
-		);
-	const ujTerpakaiRekap: Record<string, number> = Object.fromEntries(
-		ujPenerima.map((u) => [u, ujSudahPotong(u) ? 0 : (talanganRekap[u] ?? 0)]),
-	);
 	const uangJalanSumber = [...new Set(ujLedger.map((l) => l.user_id))]
 		.map((u) => ({
 			user_id: u,

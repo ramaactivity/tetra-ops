@@ -42,6 +42,7 @@ import {
 	readinessItems,
 } from "@/components/operations/readiness-card";
 import { EventHealth } from "@/components/rekap/event-health";
+import { UangJalanPanel } from "@/components/rekap/uang-jalan-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -56,7 +57,7 @@ import { penerimaKelengkapan } from "@/lib/events/penerima";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
 import { toEventForWA, type WaEventRow } from "@/lib/events/wa-event";
-import { ownerIdOfPayer } from "@/lib/finance/emoney";
+import { filterEmoneyAccounts, ownerIdOfPayer } from "@/lib/finance/emoney";
 import {
 	CHANNEL_TYPE_LABELS,
 	type DesignStatus,
@@ -70,6 +71,7 @@ import { loadFollowupsByNomor } from "@/lib/leads/contacts";
 import { payerFromCommissionMode } from "@/lib/portal/core";
 import { portalUrl } from "@/lib/portal/notify";
 import { previewUrl } from "@/lib/portal/preview";
+import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -349,6 +351,12 @@ export default async function EventDetailPage({
 	const isMigratedLegacy = !!event.is_migrated_legacy;
 	// Crew can be managed inline on this page, except for read-only legacy archives.
 	const canManageCrew = canEdit && !isMigratedLegacy;
+	// Uang jalan crew di bawah Transport — owner yang transfer langsung mencatat
+	// di sini (pemuat & panel sama dengan halaman rekap).
+	const ujPanel =
+		canManageCrew && crewAssignments.length > 0
+			? await loadUangJalanPanel(supabase, event.id)
+			: null;
 	const isImportedLive = !isMigratedLegacy && !!event.legacy_invoice_number;
 	const canSettle =
 		!isMigratedLegacy &&
@@ -733,39 +741,68 @@ export default async function EventDetailPage({
 				}
 				transportSlot={
 					canManageCrew ? (
-						<EventTransportPlan
-							eventId={event.id}
-							projectId={event.project_id}
-							initial={{
-								mode:
-									(event.transport_mode as "rental" | "online" | null) ?? null,
-								vehicle: event.transport_vehicle ?? null,
-								rentalCost: event.transport_rental_cost ?? null,
-								notaUrl: event.transport_nota_url ?? null,
-								paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
-								shareGroup: event.transport_share_group ?? null,
-							}}
-							owners={(ownerRows ?? []).map((o) => ({
-								id: o.id as string,
-								name: (o.nickname as string | null) || (o.full_name as string),
-							}))}
-							vehicles={(vehiclesData ?? []).map((v) => v.name as string)}
-							lastPrices={(lastRentals ?? []).map((r) => ({
-								vehicle: (r.transport_vehicle as string | null) ?? null,
-								cost: Number(r.transport_rental_cost),
-							}))}
-							locked={event.status === "completed"}
-							sameDay={sameDayEvents.map((e) => ({
-								id: e.id as string,
-								name: (e.client_name as string | null) ?? "Event",
-								time: e.start_time ? String(e.start_time).slice(0, 5) : null,
-								group: (e.transport_share_group as string | null) ?? null,
-								cost:
-									e.transport_rental_cost == null
-										? null
-										: Number(e.transport_rental_cost),
-							}))}
-						/>
+						<>
+							<EventTransportPlan
+								eventId={event.id}
+								projectId={event.project_id}
+								initial={{
+									mode:
+										(event.transport_mode as "rental" | "online" | null) ??
+										null,
+									vehicle: event.transport_vehicle ?? null,
+									rentalCost: event.transport_rental_cost ?? null,
+									notaUrl: event.transport_nota_url ?? null,
+									paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
+									shareGroup: event.transport_share_group ?? null,
+								}}
+								owners={(ownerRows ?? []).map((o) => ({
+									id: o.id as string,
+									name:
+										(o.nickname as string | null) || (o.full_name as string),
+								}))}
+								vehicles={(vehiclesData ?? []).map((v) => v.name as string)}
+								lastPrices={(lastRentals ?? []).map((r) => ({
+									vehicle: (r.transport_vehicle as string | null) ?? null,
+									cost: Number(r.transport_rental_cost),
+								}))}
+								locked={event.status === "completed"}
+								sameDay={sameDayEvents.map((e) => ({
+									id: e.id as string,
+									name: (e.client_name as string | null) ?? "Event",
+									time: e.start_time ? String(e.start_time).slice(0, 5) : null,
+									group: (e.transport_share_group as string | null) ?? null,
+									cost:
+										e.transport_rental_cost == null
+											? null
+											: Number(e.transport_rental_cost),
+								}))}
+							/>
+							{ujPanel && (
+								<div className="mt-3">
+									<UangJalanPanel
+										eventId={event.id}
+										projectId={event.project_id}
+										crew={crewAssignmentRows.map((c) => ({
+											user_id: c.user_id,
+											name: c.user.full_name,
+										}))}
+										ledger={ujPanel.ledger}
+										report={ujPanel.report}
+										cashAccounts={filterEmoneyAccounts(
+											ujPanel.cashAccounts,
+											false,
+										)}
+										owners={ujPanel.owners}
+										meId={me.profile.id}
+										eventName={event.client_name ?? undefined}
+										talangan={ujPanel.talangan}
+										terpakaiRekap={ujPanel.terpakaiRekap}
+										antre={ujPanel.antre}
+									compact
+									/>
+								</div>
+							)}
+						</>
 					) : undefined
 				}
 				grandTotal={event.grand_total ?? 0}
