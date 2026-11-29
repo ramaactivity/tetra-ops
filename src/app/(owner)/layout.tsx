@@ -4,6 +4,7 @@ import { OwnerBottomNav } from "@/components/layouts/owner-bottom-nav";
 import { OwnerSidebar } from "@/components/layouts/owner-sidebar";
 import { OwnerTopBar } from "@/components/layouts/owner-topbar";
 import { BotDownBanner } from "@/components/leads/bot-down-banner";
+import { InstallPrompt } from "@/components/push/install-prompt";
 import type { Theme } from "@/lib/actions/theme";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { loadPendingApprovals } from "@/lib/documents/pending-approval";
@@ -119,6 +120,7 @@ export default async function OwnerLayout({
 				role={profile.role}
 				theme={theme}
 			/>
+			<InstallPrompt />
 		</div>
 	);
 }

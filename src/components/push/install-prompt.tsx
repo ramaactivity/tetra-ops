@@ -202,8 +202,8 @@ const STEPS: Record<Platform, Step[]> = {
 };
 
 /**
- * <InstallPrompt /> — mengingatkan crew yang membuka Tetra Ops lewat browser
- * HP untuk memasangnya ke layar utama. Chrome Android: tombol "Pasang sekarang"
+ * <InstallPrompt /> — mengingatkan crew & owner yang membuka Tetra Ops lewat
+ * browser HP untuk memasangnya ke layar utama. Chrome Android: tombol "Pasang sekarang"
  * (prompt asli). Selain itu (iPhone, browser WhatsApp, Chrome yang belum siap):
  * langkah manual per platform. "Nanti saja" = muncul lagi 3 hari kemudian.
  */
