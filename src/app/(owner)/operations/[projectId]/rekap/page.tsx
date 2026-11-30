@@ -1001,8 +1001,10 @@ export default async function EventRekapPage({
 				/>
 			)}
 
-			{/* === Approve/Reject section (review stage, not settled yet) === */}
-			{rekap && !recapApproved && !isSettled && (
+			{/* === Approve/Reject section (sebelum settle). Sesudah approve kartu ini
+			    tetap tampil supaya ada tombol "Buka lagi" (kembalikan ke crew untuk
+			    direvisi — stok yang terpotong dikembalikan otomatis). === */}
+			{rekap && !isSettled && (
 				<RekapCard className="space-y-4">
 					<SectionHeader
 						icon={CheckSquare}
