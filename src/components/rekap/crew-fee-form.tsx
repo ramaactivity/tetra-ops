@@ -34,6 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import {
 	payCrewFee,
+	payCrewFeesSekalian,
 	saveCrewFees,
 	unpayCrewFee,
 } from "@/lib/actions/crew-fees";
@@ -44,6 +45,7 @@ import {
 import { todayWIB } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
 import { emitCatatPrefill } from "@/lib/rekap/catat-prefill";
+import type { FeeSekalian } from "@/lib/rekap/fee-sekalian";
 import {
 	guessProofLabel,
 	proofParts,
@@ -146,6 +148,8 @@ type Props = {
 	 * dengan panel uang jalan. Tidak ada = sudah diperhitungkan saat bayar fee.
 	 */
 	uangJalanSisa?: Record<string, number>;
+	/** Fee crew yang sama di event lain hari ini, per users.id — bayar sekalian. */
+	feeSekalian?: Record<string, FeeSekalian[]>;
 	/** Rencana bayar fee crew yang sudah diantre untuk settle (pre-settle). */
 	queuedPayment?: {
 		id: string;
@@ -177,6 +181,7 @@ export function CrewFeeForm({
 	uangJalanPotong = {},
 	uangJalanDiberi = {},
 	uangJalanSisa = {},
+	feeSekalian = {},
 }: Props) {
 	const router = useRouter();
 	const [rows, setRows] = useState<CrewAssignmentRow[]>(initialRows);
@@ -976,6 +981,11 @@ export function CrewFeeForm({
 									paidAt={row.paid_at ?? null}
 									cashAccounts={cashAccounts}
 									potongUangJalan={uangJalanPotong[row.assignment_id] ?? 0}
+									sekalian={row.user_id ? (feeSekalian[row.user_id] ?? []) : []}
+									proof={{
+										urls: row.payment_proof_urls,
+										labels: row.payment_proof_labels,
+									}}
 								/>
 							)}
 						</div>
@@ -1095,8 +1105,14 @@ function CrewPayPanel({
 	paidAt,
 	cashAccounts,
 	potongUangJalan = 0,
+	sekalian = [],
+	proof,
 }: {
 	potongUangJalan?: number;
+	/** Fee crew yang sama di event lain hari ini (belum dibayar) — bayar sekalian. */
+	sekalian?: FeeSekalian[];
+	/** Bukti transfer di kartu ini — ikut menempel di semua event saat bayar sekalian. */
+	proof?: { urls: string[]; labels: string[] };
 	assignmentId: string;
 	projectId: string;
 	crewName: string;
@@ -1132,7 +1148,17 @@ function CrewPayPanel({
 	} | null>(null);
 
 	const feeNum = Number(adminFee) || 0;
-	const cashOut = Math.max(0, totalFee - potongUangJalan) + feeNum;
+	// Bayar sekalian: event lain hari ini yang sudah di-settle, bawaan ikut.
+	const siap = sekalian.filter((s) => !s.alasan);
+	const [ikut, setIkut] = useState<string[]>(() =>
+		siap.map((s) => s.assignmentId),
+	);
+	const dipilih = siap.filter((s) => ikut.includes(s.assignmentId));
+	const [rincian, setRincian] = useState<string | null>(null);
+	const cashOut =
+		Math.max(0, totalFee - potongUangJalan) +
+		dipilih.reduce((t, s) => t + Math.max(0, s.total - s.potong), 0) +
+		feeNum;
 	const bankName = (code: string | null) =>
 		cashAccounts.find((a) => a.code === code)?.name ?? code ?? "—";
 	const selectedAcct = cashAccounts.find((a) => a.code === bankCode);
@@ -1148,6 +1174,7 @@ function CrewPayPanel({
 			toast.error("Pilih rekening sumber dulu");
 			return;
 		}
+		if (dipilih.length > 0) return handlePaySekalian();
 		startTransition(async () => {
 			const res = await payCrewFee({
 				assignment_id: assignmentId,
@@ -1163,6 +1190,37 @@ function CrewPayPanel({
 			toast.success(
 				`Fee ${crewName} dibayar${res.journalRef ? ` · jurnal ${res.journalRef}` : ""}`,
 			);
+			setOverride({
+				paid: true,
+				account: bankCode,
+				at: new Date().toISOString(),
+			});
+			router.refresh();
+		});
+	}
+
+	function handlePaySekalian() {
+		startTransition(async () => {
+			const res = await payCrewFeesSekalian({
+				assignment_ids: [assignmentId, ...dipilih.map((s) => s.assignmentId)],
+				bank_account_code: bankCode,
+				admin_fee: feeNum,
+				payment_date: todayWIB(),
+				proof_urls: proof?.urls ?? [],
+				proof_labels: proof?.labels ?? [],
+			}).catch(() => ({
+				ok: false as const,
+				error: "Gagal memproses — cek sinyal lalu muat ulang halaman.",
+			}));
+			if (!res.ok) {
+				toast.error(res.error);
+				router.refresh();
+				return;
+			}
+			toast.success(
+				`Fee ${crewName} untuk ${res.dibayar} event dibayar sekaligus (${formatRupiah(res.transfer)})`,
+			);
+			setRincian(res.rincian);
 			setOverride({
 				paid: true,
 				account: bankCode,
@@ -1196,6 +1254,22 @@ function CrewPayPanel({
 					Lunas — dibayar via {bankName(effectiveAccount)}
 					{effectivePaidAt ? ` · ${effectivePaidAt.slice(0, 10)}` : ""}
 				</span>
+				{rincian && (
+					<button
+						type="button"
+						onClick={() =>
+							navigator.clipboard
+								.writeText(rincian)
+								.then(() =>
+									toast.success("Rincian disalin — tempel ke WA crew"),
+								)
+								.catch(() => toast.error("Gagal menyalin"))
+						}
+						className="rounded-md border border-emerald-400 bg-white px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-100 dark:bg-transparent dark:text-emerald-200"
+					>
+						Salin rincian untuk crew
+					</button>
+				)}
 				<button
 					type="button"
 					onClick={handleUnpay}
@@ -1213,6 +1287,63 @@ function CrewPayPanel({
 			<div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
 				<Wallet className="h-3.5 w-3.5" /> Bayar fee crew ini
 			</div>
+			{sekalian.length > 0 && (
+				<div className="mb-3 space-y-1.5 rounded-xl border border-border-default bg-card p-3">
+					<p className="text-[12.5px] font-medium text-foreground">
+						{crewName} juga bertugas di event lain hari ini — bayar sekalian
+						dalam satu transfer
+					</p>
+					<div className="flex flex-wrap gap-1.5">
+						{siap.map((s) => {
+							const on = ikut.includes(s.assignmentId);
+							return (
+								<button
+									key={s.assignmentId}
+									type="button"
+									aria-pressed={on}
+									onClick={() =>
+										setIkut((xs) =>
+											on
+												? xs.filter((x) => x !== s.assignmentId)
+												: [...xs, s.assignmentId],
+										)
+									}
+									className={cn(
+										"h-8 max-w-full truncate rounded-full border px-3 text-[12.5px] font-medium transition-colors",
+										on
+											? "border-[#059669] bg-[#059669] text-white"
+											: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+									)}
+								>
+									{s.eventName} ·{" "}
+									<span className="tabular" data-nominal>
+										{formatRupiah(s.total - s.potong)}
+									</span>
+								</button>
+							);
+						})}
+					</div>
+					{sekalian
+						.filter((s) => s.alasan)
+						.map((s) => (
+							<p
+								key={s.assignmentId}
+								className="text-[12px] text-muted-foreground"
+							>
+								{s.eventName} belum di-settle — settle dulu supaya bisa ikut
+								dibayar sekalian.
+							</p>
+						))}
+					{dipilih.length > 0 && (
+						<p className="text-[12px] text-muted-foreground">
+							Pembukuan tetap per event (biaya admin dibagi rata).{" "}
+							{proof?.urls.length
+								? "Bukti transfer di kartu ini ikut tersimpan di semua event."
+								: "Unggah bukti transfer di kartu ini dulu supaya ikut tersimpan di semua event."}
+						</p>
+					)}
+				</div>
+			)}
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr]">
 				<div className="space-y-1">
 					<label className="block text-xs font-medium text-muted-foreground">
@@ -1326,6 +1457,7 @@ function CrewPayPanel({
 						<>
 							<Wallet className="h-4 w-4" /> Bayar{" "}
 							<span data-nominal>{formatRupiah(cashOut)}</span>
+							{dipilih.length > 0 ? ` · ${dipilih.length + 1} event` : ""}
 						</>
 					)}
 				</Button>

@@ -1658,3 +1658,26 @@ lain (mis. Adit bayar sewa mobil, bensin, makan, cetak kupon pakai uang sendiri)
 - Pengeluaran yang dicatat di sini masuk **antrean settle** (belum jadi jurnal); Rama memeriksa & membukukannya saat
   settle. Owner yang bukan pemegang rekening Tetra otomatis bersumber "Hutang ke <dia>" (uang pribadinya → 2-310).
 - Hutang-piutang owner (tombol Bayar) tetap hanya di halaman rekap.
+
+## DR-071: Bayar fee crew beberapa event sekaligus — satu transfer, pembukuan tetap per event
+
+**Tanggal:** 30 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama ("buatkan fitur untuk bayar crew beberapa event
+sekaligus", "posisikan sebagai owner yang nginput, cek sisi finance")
+
+**Konteks.** Crew yang sama sering pegang 2 event sehari (28 Nov: Kuku & Fikri di Bima & Aisy + Arif & Anne). Bayar per
+event = dua transfer, dua admin bank, dua bukti; padahal yang efisien satu transfer per crew per hari.
+
+**Keputusan.**
+- Kartu "Bayar fee crew ini" (rekap, sesudah settle) menampilkan fee crew yang sama di event lain hari itu yang belum
+  dibayar; yang sudah di-settle bawaannya ikut, yang belum di-settle ditulis "settle dulu".
+- `payCrewFeesSekalian` (src/lib/actions/crew-fees.ts): cek SEMUA event dulu (lunas? sudah settle di buku?) sebelum ada
+  yang dibayar; lalu tiap event satu jurnal lewat `payCrewFee` yang sama (Dr 2-100 event itu, potongan uang jalan di
+  event asalnya Cr 1-320, Cr bank). Biaya admin dibagi rata (`bagiRata`) — total Cr bank = angka transfer. Keterangan
+  jurnal "transfer gabungan N event: …" supaya rekonsiliasi bank (satu mutasi = beberapa baris) mudah dibaca.
+- Bukti transfer di kartu ikut menempel di semua event; catatan pembayaran owner tidak ditimpa.
+- Setelah bayar: tombol "Salin rincian untuk crew" (fee per event, potongan uang jalan, angka transfer) untuk WA.
+- Batalkan tetap per event (membalik jurnal event itu saja, termasuk bagian adminnya).
+- Gate "boleh dibayar" disatukan (`alasanBelumBisaBayar`, src/lib/rekap/fee-sekalian.ts) untuk bayar satu & sekalian.
+
+**Diuji** 30 Nov di 2 event dummy: gate belum-settle, bayar Rp201.000 (2×100rb + admin 1rb → 500/500), bukti menempel,
+lalu dibatalkan per event → BCA kembali Rp201.000 (nol bersih).

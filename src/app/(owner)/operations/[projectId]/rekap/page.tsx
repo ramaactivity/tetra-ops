@@ -65,6 +65,7 @@ import { COMBO, EXTEND_2_CREW, EXTEND_3_CREW } from "@/lib/portal/core";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
 import { potongFee, saldoUangJalan } from "@/lib/rekap/uang-jalan";
+import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -340,6 +341,22 @@ export default async function EventRekapPage({
 	// "Pemasukan / pengeluaran lain" yang menerimanya, dan di sana pun disaring
 	// lagi per kategori biaya.
 	const cashAccountsNoCard = filterEmoneyAccounts(cashAccounts, false);
+	// Fee crew yang sama di event lain hari ini — "Bayar sekalian" (post-settle).
+	const feeSekalian =
+		event.status === "completed"
+			? await loadFeeSekalian(
+					supabase,
+					event.id as string,
+					event.event_date as string,
+					[
+						...new Set(
+							(assignments ?? [])
+								.map((a) => a.user_id as string | null)
+								.filter((u): u is string => !!u),
+						),
+					],
+				)
+			: {};
 	const uangJalanSumber = uj.sumberUangJalan.map((u) => ({
 		...u,
 		name: context.crew.find((c) => c.user_id === u.user_id)?.name ?? "crew",
@@ -374,7 +391,6 @@ export default async function EventRekapPage({
 					}),
 		]),
 	);
-
 
 	// Komisi yang menempel di event ini — untuk opsi "sekalian bayar komisi" di
 	// dialog settle (biar owner tidak perlu mampir ke Finance › Komisi). Vendor
@@ -1233,6 +1249,7 @@ export default async function EventRekapPage({
 						cashAccounts={cashAccountsNoCard}
 						allowPayment={crewPayable}
 						uangJalanPotong={uangJalanPotong}
+						feeSekalian={feeSekalian}
 					/>
 
 					<AddonSplitForm
