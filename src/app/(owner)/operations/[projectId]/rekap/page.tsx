@@ -142,6 +142,7 @@ type AssignmentJoin = {
 	payment_proof_urls: string[] | null;
 	payment_proof_labels: string[] | null;
 	payment_admin_fee: number | null;
+	fee_gabungan?: string | null;
 	is_paid: boolean | null;
 	paid_via_account: string | null;
 	paid_at: string | null;
@@ -207,7 +208,7 @@ export default async function EventRekapPage({
 				.from("crew_assignments")
 				.select(
 					`id, user_id, role_in_event, fee_amount, bonus_amount, reimbursement_amount,
-					payment_notes, payment_proof_url, payment_proof_urls, payment_proof_labels, payment_admin_fee, is_paid, paid_via_account, paid_at,
+					payment_notes, payment_proof_url, payment_proof_urls, payment_proof_labels, payment_admin_fee, fee_gabungan, is_paid, paid_via_account, paid_at,
 					user:users!crew_assignments_user_id_fkey(full_name)`,
 				)
 				.eq("event_id", event.id),
@@ -315,6 +316,7 @@ export default async function EventRekapPage({
 					: [],
 			payment_proof_labels: aj.payment_proof_labels ?? [],
 			payment_admin_fee: Number(aj.payment_admin_fee ?? 0),
+			fee_gabungan: (aj.fee_gabungan as string | null) ?? null,
 			is_paid: Boolean(aj.is_paid),
 			paid_via_account: aj.paid_via_account ?? null,
 			paid_at: aj.paid_at ?? null,
@@ -341,9 +343,10 @@ export default async function EventRekapPage({
 	// "Pemasukan / pengeluaran lain" yang menerimanya, dan di sana pun disaring
 	// lagi per kategori biaya.
 	const cashAccountsNoCard = filterEmoneyAccounts(cashAccounts, false);
-	// Fee crew yang sama di event lain hari ini — "Bayar sekalian" (post-settle).
+	// Fee crew yang sama di event lain hari ini — transfer gabungan sebelum
+	// settle (DR-072) & "Bayar sekalian" sesudah settle (DR-071).
 	const feeSekalian =
-		event.status === "completed"
+		event.status !== "cancelled"
 			? await loadFeeSekalian(
 					supabase,
 					event.id as string,
@@ -1050,6 +1053,8 @@ export default async function EventRekapPage({
 						submittedByUserId={rekap.submitted_by ?? null}
 						readOnly={recapLocked}
 						cashAccounts={cashAccountsNoCard}
+						feeSekalian={feeSekalian}
+						uangJalanPotong={uangJalanPotong}
 						queuedPayment={
 							queuedEntries.find((q) => q.kind === "crew_fee")
 								? {

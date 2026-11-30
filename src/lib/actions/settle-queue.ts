@@ -7,6 +7,7 @@ import { payCrewFee } from "@/lib/actions/crew-fees";
 import { recordQuickTransaction } from "@/lib/actions/journal-entries";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";
+import { teksGabungan } from "@/lib/rekap/fee-sekalian";
 import { TALANGAN_OWNER_COA } from "@/lib/rekap/uang-jalan";
 import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
 import { createClient } from "@/lib/supabase/server";
@@ -491,11 +492,51 @@ export async function postSettleQueue(
 			const { data: assigns } = await supabase
 				.from("crew_assignments")
 				.select(
-					"id, fee_amount, bonus_amount, reimbursement_amount, is_paid, payment_admin_fee",
+					"id, fee_amount, bonus_amount, reimbursement_amount, is_paid, payment_admin_fee, fee_gabungan",
 				)
 				.eq("event_id", eventId);
 			let paidCount = 0;
 			const failedNames: string[] = [];
+			// Transfer gabungan (DR-072): satu transfer untuk beberapa event crew
+			// itu hari ini — keterangan jurnal menyebut semua event-nya.
+			const grupIds = [
+				...new Set(
+					(assigns ?? [])
+						.map((a) => a.fee_gabungan as string | null)
+						.filter((g): g is string => !!g),
+				),
+			];
+			const grup = grupIds.length
+				? ((
+						await supabase
+							.from("crew_assignments")
+							.select(
+								"id, event_id, is_paid, payment_admin_fee, fee_gabungan, event:events(project_id, client_name, start_time, status, deleted_at)",
+							)
+							.in("fee_gabungan", grupIds)
+					).data ?? [])
+				: [];
+			const evOf = (m: (typeof grup)[number]) =>
+				(Array.isArray(m.event) ? m.event[0] : m.event) as {
+					project_id: string;
+					client_name: string | null;
+					start_time: string | null;
+					status: string;
+					deleted_at: string | null;
+				};
+			const teksOf = (g: string | null) =>
+				g
+					? teksGabungan(
+							grup
+								.filter((m) => m.fee_gabungan === g)
+								.sort((x, y) =>
+									String(evOf(x).start_time ?? "").localeCompare(
+										String(evOf(y).start_time ?? ""),
+									),
+								)
+								.map((m) => evOf(m).client_name ?? "event"),
+						)
+					: undefined;
 			for (const a of assigns ?? []) {
 				const amt =
 					Number(a.fee_amount ?? 0) +
@@ -511,9 +552,32 @@ export async function postSettleQueue(
 					// per-crew ada.
 					admin_fee: Number(a.payment_admin_fee ?? row.admin_fee ?? 0),
 					payment_date: today,
+					gabungan: teksOf(a.fee_gabungan as string | null),
 				});
 				if (r.ok) paidCount += 1;
 				else failedNames.push(r.error);
+			}
+			// Anggota grup di event lain yang SUDAH di-settle tapi belum dibayar
+			// ikut dilunasi sekarang — uangnya sudah keluar dalam transfer yang sama.
+			for (const m of grup) {
+				const e = evOf(m);
+				if (
+					m.event_id === eventId ||
+					m.is_paid ||
+					e.deleted_at ||
+					e.status !== "completed"
+				)
+					continue;
+				const r = await payCrewFee({
+					assignment_id: m.id as string,
+					project_id: e.project_id,
+					bank_account_code: row.account_code as string,
+					admin_fee: Number(m.payment_admin_fee ?? 0),
+					payment_date: today,
+					gabungan: teksOf(m.fee_gabungan as string | null),
+				});
+				if (r.ok) paidCount += 1;
+				else failedNames.push(`${e.client_name ?? "event"}: ${r.error}`);
 			}
 			ok = failedNames.length === 0;
 			err = ok ? null : failedNames[0];

@@ -1681,3 +1681,26 @@ event = dua transfer, dua admin bank, dua bukti; padahal yang efisien satu trans
 
 **Diuji** 30 Nov di 2 event dummy: gate belum-settle, bayar Rp201.000 (2×100rb + admin 1rb → 500/500), bukti menempel,
 lalu dibatalkan per event → BCA kembali Rp201.000 (nol bersih).
+
+## DR-072: Transfer gabungan fee crew SEBELUM settle — settle = final (sudah ditransfer, ada bukti)
+
+**Tanggal:** 30 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama ("settle itu finalisasi semuanya. fee… sudah
+ditransfer sudah ada buktinya… bukan angka taksiran lagi", "ya gas bikin dengan alur itu")
+
+**Konteks.** DR-071 (Bayar sekalian) baru bisa dipakai sesudah semua event di-settle → settle bukan titik final.
+Setelah rekap di-approve, fee/reimburse/potongan uang jalan sudah final, jadi transfer boleh sebelum settle.
+
+**Keputusan.**
+- Kartu fee crew (sesudah approve, sebelum settle): kalau crew pegang event lain hari itu, muncul rincian gabungan
+  (`DaftarGabungan`, sama dengan Bayar sekalian) + Total transfer; bawaan semua event lain "Ikut".
+- Simpan fee crew → `aturFeeGabungan`: `crew_assignments.fee_gabungan` (grup), bukti menempel ke semua anggota, biaya
+  admin di kartu = untuk SATU transfer → dibagi rata ke `payment_admin_fee` tiap event, dan rencana "Transfer fee crew
+  saat settle" dinyalakan di event lain yang belum di-settle (rekening yang sudah dipilih di sana tidak ditimpa).
+- Saat settle (postSettleQueue): fee dibayar per event dengan keterangan "transfer gabungan N event: …"; anggota grup
+  di event lain yang SUDAH di-settle tapi belum dibayar ikut dilunasi (uangnya keluar di transfer yang sama).
+  Jalur dialog settle "bayar sambil settle" memakai bagian admin per event untuk anggota grup.
+- Pembukuan tetap per event; total Cr bank = angka transfer.
+
+**Diuji** 30 Nov (event dummy, crew uji): simpan → grup + admin 500/500 + bukti tersalin + rencana bayar di event lain;
+event 1 di-settle tanpa rencana → belum dibayar; event 2 di-settle → kedua fee lunas (125rb termasuk reimburse + 100rb),
+BCA keluar 226rb = 225rb + admin 1rb; dibatalkan → bersih 0.

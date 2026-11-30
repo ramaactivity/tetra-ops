@@ -82,6 +82,10 @@ export type FeeSekalian = {
 	reimburse: number;
 	total: number;
 	potong: number;
+	/** Bagian biaya admin event itu (payment_admin_fee). */
+	admin: number;
+	/** Grup transfer gabungan (crew_assignments.fee_gabungan). */
+	gabungan: string | null;
 	/** null = siap dibayar; selain itu alasan (mis. belum di-settle). */
 	alasan: string | null;
 };
@@ -109,7 +113,7 @@ export async function loadFeeSekalian(
 	const { data: tugas } = await db
 		.from("crew_assignments")
 		.select(
-			"id, event_id, user_id, fee_amount, bonus_amount, reimbursement_amount",
+			"id, event_id, user_id, fee_amount, bonus_amount, reimbursement_amount, payment_admin_fee, fee_gabungan",
 		)
 		.in(
 			"event_id",
@@ -143,6 +147,8 @@ export async function loadFeeSekalian(
 				fee: Number(a.fee_amount ?? 0),
 				bonus: Number(a.bonus_amount ?? 0),
 				reimburse: Number(a.reimbursement_amount ?? 0),
+				admin: Number(a.payment_admin_fee ?? 0),
+				gabungan: (a.fee_gabungan as string | null) ?? null,
 				total,
 				potong,
 				alasan: alasanCache.get(e.id as string) ?? null,
@@ -151,3 +157,7 @@ export async function loadFeeSekalian(
 	}
 	return out;
 }
+
+/** Keterangan jurnal transfer gabungan — sama di bayar sekalian & saat settle. */
+export const teksGabungan = (namaEvent: string[]) =>
+	`transfer gabungan ${namaEvent.length} event: ${namaEvent.join(" + ")}`;

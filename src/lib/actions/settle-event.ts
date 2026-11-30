@@ -137,7 +137,9 @@ export async function settleEvent(
 	if (acct) {
 		const { data: assigns } = await supabase
 			.from("crew_assignments")
-			.select("id, fee_amount, bonus_amount, reimbursement_amount, is_paid")
+			.select(
+				"id, fee_amount, bonus_amount, reimbursement_amount, is_paid, fee_gabungan, payment_admin_fee",
+			)
 			.eq("event_id", eventId);
 		const today = todayWIB();
 		let paid = 0;
@@ -155,7 +157,10 @@ export async function settleEvent(
 				project_id: projectId,
 				bank_account_code: acct,
 				payment_date: today,
-				admin_fee: Math.max(0, Math.trunc(Number(opts?.payCrewAdminFee ?? 0))),
+				// Transfer gabungan (DR-072): admin sudah dibagi rata per event.
+				admin_fee: a.fee_gabungan
+					? Number(a.payment_admin_fee ?? 0)
+					: Math.max(0, Math.trunc(Number(opts?.payCrewAdminFee ?? 0))),
 			});
 			if (r.ok) {
 				paid += 1;

@@ -6,7 +6,11 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";
 import { bagiRata } from "@/lib/events/transport-share";
 import { insufficientBalanceError } from "@/lib/finance/balance-guard";
-import { alasanBelumBisaBayar, hitungBayarFee } from "@/lib/rekap/fee-sekalian";
+import {
+	alasanBelumBisaBayar,
+	hitungBayarFee,
+	teksGabungan,
+} from "@/lib/rekap/fee-sekalian";
 import { PROOF_LABEL_RE } from "@/lib/rekap/proof-labels";
 import { createClient } from "@/lib/supabase/server";
 
@@ -480,7 +484,7 @@ export async function payCrewFeesSekalian(
 	);
 	const admin = bagiRata(d.admin_fee, urut.length);
 	const nama = (r: (typeof urut)[number]) => r.ev.client_name ?? "event";
-	const gabungan = `transfer gabungan ${urut.length} event: ${urut.map(nama).join(" + ")}`;
+	const gabungan = teksGabungan(urut.map(nama));
 
 	const dibayar: string[] = [];
 	for (const [i, r] of urut.entries()) {
@@ -542,6 +546,178 @@ export async function payCrewFeesSekalian(
 		`Ditransfer ${rp(transfer)}`,
 	].join("\n");
 	return { ok: true, dibayar: dibayar.length, transfer, rincian };
+}
+
+const GabunganSchema = z.object({
+	assignment_id: z.string().uuid(),
+	/** Fee crew yang sama di event lain hari itu yang ikut satu transfer. Kosong = lepas grup. */
+	ikut_ids: z.array(z.string().uuid()).max(10),
+	admin_total: z.coerce.number().int().nonnegative().max(1_000_000).default(0),
+	/** Rekening rencana "transfer saat settle" — dinyalakan juga di event lain. */
+	plan_account: z.string().trim().min(2).max(20).nullish(),
+});
+
+/**
+ * Transfer gabungan SEBELUM settle (owner 30 Nov 2026, DR-072): owner transfer
+ * sekali untuk semua event crew itu hari ini, unggah bukti sekali. Di sini:
+ * semua fee itu ditandai satu grup, bukti ditempel ke semuanya, biaya admin
+ * dibagi rata (payment_admin_fee per event), dan rencana "transfer saat
+ * settle" dinyalakan di event lain yang belum di-settle. Uangnya baru masuk
+ * buku saat tiap event di-settle (postSettleQueue → payCrewFee).
+ */
+export async function aturFeeGabungan(
+	input: z.input<typeof GabunganSchema>,
+): Promise<{ ok: true; anggota: number } | { ok: false; error: string }> {
+	const me = await getCurrentUser();
+	if (!me) return { ok: false, error: "Unauthorized" };
+	if (me.profile.role !== "super_admin" && me.profile.role !== "owner")
+		return { ok: false, error: "Hanya owner yang bisa mengatur ini" };
+	const parsed = GabunganSchema.safeParse(input);
+	if (!parsed.success)
+		return {
+			ok: false,
+			error: parsed.error.issues.map((i) => i.message).join("; "),
+		};
+	const d = parsed.data;
+	const supabase = await createClient();
+	const SEL = `id, event_id, user_id, is_paid, fee_amount, bonus_amount, reimbursement_amount, fee_gabungan, payment_proof_urls, payment_proof_labels,
+		event:events(project_id, client_name, event_date, start_time, status, deleted_at)`;
+	type Ev = {
+		project_id: string;
+		client_name: string | null;
+		event_date: string;
+		start_time: string | null;
+		status: string;
+		deleted_at: string | null;
+	};
+	const ev = (r: { event: unknown }) =>
+		(Array.isArray(r.event) ? r.event[0] : r.event) as Ev;
+
+	const { data: self } = await supabase
+		.from("crew_assignments")
+		.select(SEL)
+		.eq("id", d.assignment_id)
+		.maybeSingle();
+	if (!self) return { ok: false, error: "Fee crew tidak ditemukan" };
+	const lama = self.fee_gabungan
+		? ((
+				await supabase
+					.from("crew_assignments")
+					.select("id")
+					.eq("fee_gabungan", self.fee_gabungan as string)
+			).data ?? [])
+		: [];
+
+	const ids = [...new Set([d.assignment_id, ...d.ikut_ids])];
+	const lepas = lama
+		.map((r) => r.id as string)
+		.filter((id) => !ids.includes(id) || d.ikut_ids.length === 0);
+	if (lepas.length)
+		await supabase
+			.from("crew_assignments")
+			.update({ fee_gabungan: null })
+			.in("id", lepas);
+	if (d.ikut_ids.length === 0) return { ok: true, anggota: 0 };
+
+	const { data: rows } = await supabase
+		.from("crew_assignments")
+		.select(SEL)
+		.in("id", ids);
+	const anggota = (rows ?? []).sort((a, b) =>
+		String(ev(a).start_time ?? "").localeCompare(
+			String(ev(b).start_time ?? ""),
+		),
+	);
+	if (anggota.length !== ids.length)
+		return { ok: false, error: "Ada fee crew yang tidak ditemukan" };
+	if (new Set(anggota.map((r) => r.user_id)).size > 1)
+		return { ok: false, error: "Transfer gabungan hanya untuk satu crew" };
+	if (new Set(anggota.map((r) => ev(r).event_date)).size > 1)
+		return {
+			ok: false,
+			error: "Transfer gabungan hanya untuk event di hari yang sama",
+		};
+	const masalah = anggota.find(
+		(r) => r.is_paid || ev(r).deleted_at || ev(r).status === "cancelled",
+	);
+	if (masalah)
+		return {
+			ok: false,
+			error: `${ev(masalah).client_name ?? "Event"}: fee sudah dibayar atau event dibatalkan`,
+		};
+
+	const grup = (self.fee_gabungan as string | null) ?? crypto.randomUUID();
+	const admin = bagiRata(d.admin_total, anggota.length);
+	const bukti = ((self.payment_proof_urls as string[] | null) ?? []).map(
+		(url, i) => ({
+			url,
+			label: ((self.payment_proof_labels as string[] | null) ?? [])[i] ?? "",
+		}),
+	);
+	for (const [i, r] of anggota.entries()) {
+		const pairs = [
+			...((r.payment_proof_urls as string[] | null) ?? []).map((url, j) => ({
+				url,
+				label: ((r.payment_proof_labels as string[] | null) ?? [])[j] ?? "",
+			})),
+			...bukti,
+		].filter((p, j, all) => all.findIndex((q) => q.url === p.url) === j);
+		const { error } = await supabase
+			.from("crew_assignments")
+			.update({
+				fee_gabungan: grup,
+				payment_admin_fee: admin[i],
+				payment_proof_urls: pairs.map((p) => p.url),
+				payment_proof_labels: pairs.map((p) => p.label),
+				payment_proof_url: pairs[0]?.url ?? null,
+				updated_at: new Date().toISOString(),
+			})
+			.eq("id", r.id as string);
+		if (error) return { ok: false, error: error.message };
+		revalidatePath(`/operations/${ev(r).project_id}/rekap`);
+	}
+
+	// Rencana "transfer saat settle" di event lain yang belum di-settle —
+	// rekening yang sudah dipilih owner di sana tidak ditimpa.
+	if (d.plan_account) {
+		for (const r of anggota) {
+			if (r.event_id === self.event_id || ev(r).status === "completed")
+				continue;
+			const { data: ada } = await supabase
+				.from("event_settle_queue")
+				.select("id")
+				.eq("event_id", r.event_id as string)
+				.eq("kind", "crew_fee")
+				.is("posted_at", null)
+				.maybeSingle();
+			if (ada) continue;
+			const { data: semua } = await supabase
+				.from("crew_assignments")
+				.select("fee_amount, bonus_amount, reimbursement_amount, is_paid")
+				.eq("event_id", r.event_id as string);
+			const amount = (semua ?? [])
+				.filter((x) => !x.is_paid)
+				.reduce(
+					(t, x) =>
+						t +
+						Number(x.fee_amount ?? 0) +
+						Number(x.bonus_amount ?? 0) +
+						Number(x.reimbursement_amount ?? 0),
+					0,
+				);
+			if (amount <= 0) continue;
+			const { error } = await supabase.from("event_settle_queue").insert({
+				event_id: r.event_id,
+				kind: "crew_fee",
+				amount,
+				account_code: d.plan_account,
+				admin_fee: 0,
+				created_by: me.profile.id,
+			});
+			if (error) return { ok: false, error: error.message };
+		}
+	}
+	return { ok: true, anggota: anggota.length };
 }
 
 export type UnpayCrewFeeResponse = { ok: true } | { ok: false; error: string };
