@@ -1,6 +1,7 @@
 "use client";
 
 import { formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /**
  * Biaya admin bank per transfer — chip nominal yang paling sering (gratis
@@ -39,16 +40,14 @@ export function AdminFeeChips({
 					{v === 0 ? "Gratis" : <span data-nominal>{formatRupiah(v)}</span>}
 				</button>
 			))}
-			<input
-				type="number"
-				inputMode="numeric"
-				min={0}
-				max={1000000}
-				value={value === 0 ? "" : value}
-				onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+			<RupiahInput
+				value={value}
+				onValueChange={(n) => onChange(Math.min(n, 1_000_000))}
+				prefixLabel={null}
 				placeholder="lain"
 				aria-label={ariaLabel}
-				className={`border-border-default bg-background focus-visible:ring-ring tabular h-8 min-w-[4rem] flex-1 basis-16 rounded-full border px-2.5 text-right text-[12px] focus-visible:ring-2 focus-visible:outline-none ${
+				wrapperClassName="min-w-[4rem] flex-1 basis-16"
+				className={`h-8 rounded-full px-2.5 text-right text-[12px] md:text-[12px] ${
 					value > 0 && !isPreset
 						? "border-emerald-500 text-emerald-700 dark:text-emerald-300"
 						: ""

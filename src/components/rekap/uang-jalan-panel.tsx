@@ -24,6 +24,7 @@ import {
 import type { TalanganOwnerSaldo } from "@/lib/rekap/uang-jalan-db";
 import type { CashAccountOption } from "./crew-fee-form";
 import { SingleFileUpload } from "./single-file-upload";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type UangJalanLedgerRow = {
 	id: string;
@@ -604,20 +605,18 @@ export function UangJalanPanel({
 												<span className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px]">
 													Rp
 												</span>
-												<input
-													type="number"
-													inputMode="numeric"
-													min={1}
+												<RupiahInput
 													aria-label={`Jumlah dari ${ownerName(r.ownerId)}`}
 													value={r.amount}
-													onChange={(e) =>
+													onValueChange={(n) =>
 														editRow(r.ownerId, {
-															amount: e.target.value,
+															amount: n > 0 ? String(n) : "",
 															touched: true,
 														})
 													}
-													placeholder="200000"
-													className={`${input} tabular pl-9`}
+													prefixLabel={null}
+													placeholder="200.000"
+													className={`${input} pl-9`}
 												/>
 											</div>
 											<div className="flex shrink-0 gap-1">

@@ -22,6 +22,7 @@ import {
 	disposeFixedAsset,
 } from "@/lib/actions/depreciation";
 import { todayWIB } from "@/lib/dates";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 const DISPOSAL_OPTIONS = [
 	{ value: "sold", label: "Sold — dijual ke pihak lain" },
@@ -172,14 +173,11 @@ export function DisposeAssetDialog({
 									: "Default 0 untuk scrap/lost/donated"
 							}
 						>
-							<input
-								type="number"
+							<RupiahInput
 								name="disposal_sale_price"
-								min={0}
-								step={1}
 								value={salePrice}
-								onChange={(e) => setSalePrice(e.target.value)}
-								className={`${inputClass} tabular`}
+								onValueChange={(n) => setSalePrice(n > 0 ? String(n) : "")}
+								className={inputClass}
 							/>
 						</Field>
 

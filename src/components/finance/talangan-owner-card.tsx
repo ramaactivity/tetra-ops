@@ -18,6 +18,7 @@ import {
 import { formatRupiah } from "@/lib/format";
 import { labelItem } from "@/lib/rekap/uang-jalan";
 import type { TalanganOwnerSaldo } from "@/lib/rekap/uang-jalan-db";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Account = { code: string; name: string; balance?: number };
 
@@ -342,14 +343,12 @@ function PayForm({
 					<span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
 						Rp
 					</span>
-					<input
-						type="number"
-						inputMode="numeric"
-						min={1}
-						max={sisa}
+					<RupiahInput
 						value={amount}
-						onChange={(e) => setAmount(e.target.value)}
-						className="tabular h-10 w-full rounded-xl border border-border-default bg-background pr-3 pl-9 text-[13px]"
+						onValueChange={(n) => setAmount(n > 0 ? String(Math.min(n, sisa)) : "")}
+						prefixLabel={null}
+						aria-label="Jumlah dibayar"
+						className="h-10 rounded-xl pr-3 pl-9 text-[13px] md:text-[13px]"
 					/>
 				</div>
 				<span className="type-caption text-muted-foreground">

@@ -32,6 +32,7 @@ import {
 import { settleEvent } from "@/lib/actions/settle-event";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Props = {
 	eventId: string;
@@ -963,15 +964,13 @@ function AdminFeeField({
 						<span data-nominal>{formatRupiah(v)}</span>
 					</button>
 				))}
-				<input
-					type="number"
-					inputMode="numeric"
-					min={0}
-					value={value === 0 ? "" : value}
-					onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+				<RupiahInput
+					value={value}
+					onValueChange={onChange}
+					prefixLabel={null}
 					placeholder="lain"
 					aria-label="Biaya admin bank"
-					className="tabular h-9 w-full rounded-[10px] border border-border-default bg-card px-3 text-right text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+					className="h-9 rounded-[10px] bg-card text-right text-[13px] md:text-[13px] focus-visible:ring-ring/40"
 				/>
 			</div>
 			{hint && value > 0 && (

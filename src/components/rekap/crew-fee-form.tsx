@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import {
@@ -1003,26 +1004,15 @@ export function CrewFeeForm({
 													)}
 												</button>
 											))}
-											<Input
-												type="number"
-												inputMode="numeric"
-												min={0}
-												value={
-													row.payment_admin_fee === 0
-														? ""
-														: row.payment_admin_fee
+											<RupiahInput
+												value={row.payment_admin_fee}
+												onValueChange={(n) =>
+													update(row.assignment_id, { payment_admin_fee: n })
 												}
-												onChange={(e) =>
-													update(row.assignment_id, {
-														payment_admin_fee: Math.max(
-															0,
-															Number(e.target.value) || 0,
-														),
-													})
-												}
+												prefixLabel={null}
 												placeholder="lain"
 												aria-label={`Biaya admin transfer ${row.user_full_name}`}
-												className="tabular text-right"
+												className="h-8 rounded-lg px-2.5 text-right md:text-sm"
 											/>
 										</div>
 									</div>
@@ -1478,14 +1468,13 @@ function CrewPayPanel({
 								</button>
 							);
 						})}
-						<Input
-							type="number"
-							inputMode="numeric"
-							min={0}
+						<RupiahInput
 							value={adminFee}
-							onChange={(e) => setAdminFee(e.target.value)}
+							onValueChange={(n) => setAdminFee(n > 0 ? String(n) : "")}
+							prefixLabel={null}
 							placeholder="lain"
-							className="tabular text-right"
+							aria-label="Biaya admin lain"
+							className="h-8 rounded-lg px-2.5 text-right md:text-sm"
 						/>
 					</div>
 				</div>
@@ -1897,15 +1886,13 @@ function FeeField({
 			<label className="block text-xs font-medium text-muted-foreground">
 				{label}
 			</label>
-			<Input
-				type="number"
-				inputMode="numeric"
-				min={0}
-				value={value === 0 ? "" : value}
-				placeholder="0"
-				onChange={(e) => onChange(Number(e.target.value) || 0)}
+			<RupiahInput
+				value={value}
+				onValueChange={onChange}
+				prefixLabel={null}
 				disabled={readOnly}
-				className="tabular text-right"
+				aria-label={label}
+				className="h-8 rounded-lg px-2.5 text-right md:text-sm"
 			/>
 		</div>
 	);

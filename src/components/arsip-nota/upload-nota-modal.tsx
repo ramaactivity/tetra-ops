@@ -24,6 +24,7 @@ import {
 } from "@/lib/arsip-nota/types";
 import { compressImage } from "@/lib/crew/image-compression";
 import { formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /** Modal upload nota manual. File di-kompres (image) sebelum dikirim. */
 export function UploadNotaModal() {
@@ -175,14 +176,10 @@ export function UploadNotaModal() {
 									>
 										Nominal (opsional)
 									</label>
-									<Input
+									<RupiahInput
 										id={`${formId}-amount`}
-										type="number"
-										inputMode="numeric"
-										min={0}
 										value={amount}
-										onChange={(e) => setAmount(e.target.value)}
-										placeholder="Rp"
+										onValueChange={(n) => setAmount(n > 0 ? String(n) : "")}
 									/>
 								</div>
 							</div>

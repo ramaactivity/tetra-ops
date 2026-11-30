@@ -8,6 +8,7 @@ import {
 	type SystemConfigFormState,
 	updateSystemConfigBatch,
 } from "@/lib/actions/system-config";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type ConfigEntry = {
 	key: string;
@@ -273,13 +274,22 @@ function ConfigInput({
 						Rp
 					</span>
 				)}
-				<input
-					type="number"
-					name={name}
-					defaultValue={value}
-					step={isPercent ? 0.01 : 1}
-					className={`${inputClass} tabular ${isMoney ? "pl-9" : ""} ${isPercent ? "pr-9" : ""}`}
-				/>
+				{isMoney ? (
+					<RupiahInput
+						name={name}
+						defaultValue={value}
+						prefixLabel={null}
+						className={`${inputClass} pl-9`}
+					/>
+				) : (
+					<input
+						type="number"
+						name={name}
+						defaultValue={value}
+						step={isPercent ? 0.01 : 1}
+						className={`${inputClass} tabular ${isPercent ? "pr-9" : ""}`}
+					/>
+				)}
 				{isPercent && (
 					<span className="text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 text-sm">
 						%

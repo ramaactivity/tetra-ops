@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import { INPUT_CLASS } from "./input-class";
+import { RupiahInput } from "./rupiah-input";
 
 /**
  * Form-field primitives — thin wrappers around the canonical input chrome.
@@ -24,8 +26,7 @@ import { cn } from "@/lib/utils";
 // hard rule "input ≥ 16px on mobile". Desktop (`md+`) keeps the fluid body
 // scale, matching the Combobox trigger. Fixed 40px height is unchanged, so
 // no alignment drift with the coordinated Combobox/Select triggers.
-export const INPUT_CLASS =
-	"h-10 w-full rounded-md border border-border-default bg-background px-3 text-base md:text-fluid-body text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50";
+export { INPUT_CLASS };
 
 // ────────────────────────────────────────────────────────────────────────────
 // TextField — default text input
@@ -58,7 +59,10 @@ export function NumberField({ className, ...props }: NumberFieldProps) {
 // strings. Empty input → calls onValueChange(0).
 
 interface MoneyInputProps
-	extends Omit<ComponentProps<"input">, "type" | "value" | "onChange"> {
+	extends Omit<
+		ComponentProps<"input">,
+		"type" | "value" | "onChange" | "defaultValue"
+	> {
 	value: number;
 	onValueChange?: (value: number) => void;
 	prefixLabel?: string; // defaults to "Rp"
@@ -67,31 +71,17 @@ interface MoneyInputProps
 export function MoneyInput({
 	value,
 	onValueChange,
-	className,
 	prefixLabel = "Rp",
-	disabled,
 	...props
 }: MoneyInputProps) {
+	// Satu kolom uang untuk seluruh aplikasi: titik ribuan saat mengetik.
 	return (
-		<div className="relative">
-			<span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">
-				{prefixLabel}
-			</span>
-			<input
-				type="number"
-				inputMode="numeric"
-				min={0}
-				step={1}
-				value={value === 0 ? "" : value}
-				onChange={(e) => {
-					const next = Math.max(0, Number(e.target.value) || 0);
-					onValueChange?.(next);
-				}}
-				disabled={disabled}
-				className={cn(INPUT_CLASS, "tabular pl-9", className)}
-				{...props}
-			/>
-		</div>
+		<RupiahInput
+			value={value}
+			onValueChange={(n) => onValueChange?.(n)}
+			prefixLabel={prefixLabel}
+			{...props}
+		/>
 	);
 }
 

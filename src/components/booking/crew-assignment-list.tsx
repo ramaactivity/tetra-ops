@@ -16,6 +16,7 @@ import {
 	type EventForWA,
 	whatsappUrl,
 } from "@/lib/whatsapp";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 const ROLE_LABELS: Record<string, string> = {
 	lead: "Lead",
@@ -137,21 +138,19 @@ function AssignmentItem({
 				</div>
 				<div className="grid gap-3 sm:grid-cols-3">
 					<RoleSelect defaultValue={row.role_in_event} />
-					<input
-						type="number"
+					<RupiahInput
 						name="fee_amount"
-						min={0}
 						defaultValue={row.fee_amount}
 						placeholder="Fee"
-						className={`${inputClass} tabular`}
+						aria-label="Fee"
+						className={inputClass}
 					/>
-					<input
-						type="number"
+					<RupiahInput
 						name="bonus_amount"
-						min={0}
 						defaultValue={row.bonus_amount}
 						placeholder="Bonus"
-						className={`${inputClass} tabular`}
+						aria-label="Bonus"
+						className={inputClass}
 					/>
 				</div>
 				<input

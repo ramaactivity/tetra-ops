@@ -8,6 +8,22 @@ export function formatRupiah(amount: number): string {
 		: `Rp ${RP_FORMATTER.format(amount)}`;
 }
 
+/** Angka bulat → "2.131.518" (titik ribuan, tanpa "Rp") — isi kolom input uang. */
+export function formatRibuan(n: number): string {
+	return RP_FORMATTER.format(Math.trunc(n));
+}
+
+/**
+ * Teks yang diketik/ditempel ke kolom uang → rupiah bulat. Titik & spasi
+ * diabaikan ("Rp 2.131.518" → 2131518). Desimal di belakang koma ("150.000,00")
+ * dibuang — rupiah tidak pakai sen. Kosong → 0.
+ */
+export function parseRupiah(text: string): number {
+	const tanpaSen = text.trim().replace(/,\d{1,2}$/, "");
+	const digits = tanpaSen.replace(/\D/g, "").slice(0, 13);
+	return digits ? Number(digits) : 0;
+}
+
 /** Compact Rupiah for dense tables/tiles so values never overflow or wrap:
  *  M / jt / rb tiers, full value belongs in a `title` for hover. E.g.
  *  12_105_000 → "Rp 12,1 jt", 175_000 → "Rp 175 rb", 20_000 → "Rp 20 rb".

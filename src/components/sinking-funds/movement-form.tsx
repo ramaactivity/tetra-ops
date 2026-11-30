@@ -7,6 +7,7 @@ import {
 	addManualMovement,
 	type MovementFormState,
 } from "@/lib/actions/sinking-funds";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type BankOption = {
 	id: string;
@@ -70,16 +71,13 @@ export function ManualMovementForm({
 			<input type="hidden" name="movement_type" value={type} />
 
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Field label="Jumlah (Rp)" name="amount" error={err("amount")} required>
-					<input
-						type="number"
+				<Field label="Jumlah" name="amount" error={err("amount")} required>
+					<RupiahInput
 						name="amount"
-						min={1}
-						step={1}
 						required
 						defaultValue={get("amount")}
-						placeholder="500000"
-						className={`${inputClass} tabular`}
+						placeholder="500.000"
+						className={inputClass}
 					/>
 				</Field>
 

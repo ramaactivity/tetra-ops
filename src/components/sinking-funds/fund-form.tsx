@@ -8,6 +8,7 @@ import {
 	type FundFormState,
 	updateSinkingFund,
 } from "@/lib/actions/sinking-funds";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Defaults = {
 	code: string;
@@ -163,34 +164,41 @@ export function SinkingFundForm({
 					}
 					required
 				>
-					<input
-						type="number"
-						name="allocation_value"
-						min={0}
-						step={allocType === "percentage" ? 0.01 : 1}
-						required
-						defaultValue={get("allocation_value")}
-						placeholder={allocType === "percentage" ? "5" : "100000"}
-						className={`${inputClass} tabular`}
-					/>
+					{allocType === "percentage" ? (
+						<input
+							type="number"
+							name="allocation_value"
+							min={0}
+							step={0.01}
+							required
+							defaultValue={get("allocation_value")}
+							placeholder="5"
+							className={`${inputClass} tabular`}
+						/>
+					) : (
+						<RupiahInput
+							name="allocation_value"
+							required
+							defaultValue={get("allocation_value")}
+							placeholder="100.000"
+							className={inputClass}
+						/>
+					)}
 				</Field>
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field
-					label="Target Balance (Rp)"
+					label="Target Balance"
 					name="target_balance"
 					error={err("target_balance")}
 					hint="Optional — visualisasi progress di list"
 				>
-					<input
-						type="number"
+					<RupiahInput
 						name="target_balance"
-						min={0}
-						step={1}
 						defaultValue={get("target_balance")}
-						placeholder="20000000"
-						className={`${inputClass} tabular`}
+						placeholder="20.000.000"
+						className={inputClass}
 					/>
 				</Field>
 

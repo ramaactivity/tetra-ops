@@ -22,6 +22,7 @@ import {
 } from "@/lib/actions/uang-jalan";
 import { KELUAR_CATEGORIES } from "@/lib/finance/quick-record-categories";
 import { formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Account = { code: string; name: string; balance?: number };
 type Jenis = "biaya" | "pinjaman" | "piutang";
@@ -232,14 +233,12 @@ export function CatatTalanganOwner({
 									<span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
 										Rp
 									</span>
-									<input
-										type="number"
-										inputMode="numeric"
-										min={1}
+									<RupiahInput
 										value={amount}
-										onChange={(e) => setAmount(e.target.value)}
-										placeholder="100000"
-										className={`${field} tabular pl-9`}
+										onValueChange={(n) => setAmount(n > 0 ? String(n) : "")}
+										prefixLabel={null}
+										placeholder="100.000"
+										className={`${field} pl-9`}
 									/>
 								</div>
 							</label>

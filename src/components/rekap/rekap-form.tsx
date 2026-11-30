@@ -27,6 +27,7 @@ import { RekapProofUpload } from "@/components/rekap/rekap-proof-upload";
 import { RekapSummaryBar } from "@/components/rekap/rekap-summary-bar";
 import { ShareCarPills } from "@/components/rekap/share-car-pills";
 import { SingleFileUpload } from "@/components/rekap/single-file-upload";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { useRekapDraft } from "@/components/rekap/use-rekap-draft";
 import { Badge } from "@/components/ui/badge";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
@@ -2053,25 +2054,12 @@ export function RekapForm({
 											</button>
 										</div>
 										{/* Baris 2: nominal (full width) */}
-										<div className="relative">
-											<span className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fluid-caption">
-												Rp
-											</span>
-											<input
-												type="number"
-												inputMode="numeric"
-												min={0}
-												step={1}
-												value={row.amount === 0 ? "" : row.amount}
-												onChange={(e) =>
-													updateLainnyaRow(idx, {
-														amount: Math.max(0, Number(e.target.value) || 0),
-													})
-												}
-												placeholder="0"
-												className={`${inputClass} tabular pl-9`}
-											/>
-										</div>
+										<RupiahInput
+											value={row.amount}
+											onValueChange={(n) => updateLainnyaRow(idx, { amount: n })}
+											aria-label="Nominal"
+											className={inputClass}
+										/>
 										{/* Baris 3: siapa yang bayar */}
 										{row.amount > 0 && (
 											<PayerPicker
@@ -2884,27 +2872,13 @@ function MoneyField({
 			<label htmlFor={name} className="text-fluid-body font-medium">
 				{label}
 			</label>
-			<div className="relative">
-				<span className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fluid-caption">
-					Rp
-				</span>
-				<input
-					id={name}
-					name={name}
-					type="number"
-					inputMode="numeric"
-					min={0}
-					step={1}
-					value={value}
-					onChange={(e) => onChange(e.target.value)}
-					onBlur={(e) => {
-						const n = Number(e.target.value);
-						if (!Number.isFinite(n) || n < 0) onChange("0");
-					}}
-					placeholder="0"
-					className={`${inputClass} tabular pl-9`}
-				/>
-			</div>
+			<RupiahInput
+				id={name}
+				name={name}
+				value={value}
+				onValueChange={(n) => onChange(n > 0 ? String(n) : "")}
+				className={inputClass}
+			/>
 			{showPaidBy ? (
 				<PayerPicker
 					value={paidBy}
@@ -3131,22 +3105,14 @@ function UangJalanCard(p: {
 										>
 											Jumlah yang diterima
 										</label>
-										<div className="relative">
-											<span className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fluid-caption">
-												Rp
-											</span>
-											<input
-												id={`uj_amount_${i}`}
-												type="text"
-												inputMode="numeric"
-												value={r.amount}
-												onChange={(e) =>
-													set(i, { amount: e.target.value.replace(/\D/g, "") })
-												}
-												placeholder="0"
-												className={`${inputClass} tabular pl-9`}
-											/>
-										</div>
+										<RupiahInput
+											id={`uj_amount_${i}`}
+											value={r.amount}
+											onValueChange={(n) =>
+												set(i, { amount: n > 0 ? String(n) : "" })
+											}
+											className={inputClass}
+										/>
 									</div>
 									<div className="space-y-1">
 										<p className="text-[12px] font-medium text-foreground">
@@ -3358,21 +3324,14 @@ function UangJalanRingkas(p: {
 									>
 										Jumlah dikembalikan
 									</label>
-									<div className="relative">
-										<span className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fluid-caption">
-											Rp
-										</span>
-										<input
-											id="uj_kembali_jumlah_input"
-											type="text"
-											inputMode="numeric"
-											value={p.kembaliJumlah || String(sisa)}
-											onChange={(e) =>
-												p.onKembaliJumlah(e.target.value.replace(/\D/g, ""))
-											}
-											className={`${inputClass} tabular pl-9`}
-										/>
-									</div>
+									<RupiahInput
+										id="uj_kembali_jumlah_input"
+										value={p.kembaliJumlah || String(sisa)}
+										onValueChange={(n) =>
+											p.onKembaliJumlah(n > 0 ? String(n) : "")
+										}
+										className={inputClass}
+									/>
 									{Number(p.kembaliJumlah || sisa) !== sisa ? (
 										<p className="text-[11.5px] text-muted-foreground">
 											Sisa terhitung {formatRupiah(sisa)} — selisihnya dihitung

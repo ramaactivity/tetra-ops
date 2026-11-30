@@ -1704,3 +1704,24 @@ Setelah rekap di-approve, fee/reimburse/potongan uang jalan sudah final, jadi tr
 **Diuji** 30 Nov (event dummy, crew uji): simpan → grup + admin 500/500 + bukti tersalin + rencana bayar di event lain;
 event 1 di-settle tanpa rencana → belum dibayar; event 2 di-settle → kedua fee lunas (125rb termasuk reimburse + 100rb),
 BCA keluar 226rb = 225rb + admin 1rb; dibatalkan → bersih 0.
+
+## DR-073: Semua kolom uang pakai titik ribuan saat mengetik — satu komponen RupiahInput
+
+**Tanggal:** 30 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama (masukan crew & owner: "Nominal yang diweb rekap,
+kasih titik… kaya 100.000"; "ga hanya di tampilan crew tapi di owner juga")
+
+**Konteks.** Semua input uang memakai `<input type="number">`: tidak bisa menampilkan pemisah ribuan (crew mengetik
+"2131518" dan susah membacanya), berubah saat roda mouse diputar, dan menerima "e". GOV.UK Design System (2020)
+meninggalkan type=number untuk alasan yang sama → `type="text" inputmode="numeric"`.
+
+**Keputusan.**
+- `RupiahInput` (src/components/ui/rupiah-input.tsx) = satu-satunya kolom nominal: titik ribuan saat mengetik, kursor
+  dijaga (hitung digit di kiri kursor), Backspace di belakang titik menghapus angka sebelumnya, tempel "Rp 2.131.518" /
+  "150.000,00" terbaca benar (`parseRupiah`, rupiah tanpa sen), keypad angka di HP. `name` dipasang di input
+  tersembunyi berisi angka polos → form yang membaca FormData tidak berubah. Terkontrol (value) atau tidak
+  (defaultValue).
+- `MoneyInput` dan `AffixInput prefix="Rp"` diarahkan ke RupiahInput; input uang lepas (rekap crew, fee crew, admin
+  bank, uang jalan, booking, komisi, talangan, bagi hasil, aset, dana cadangan, vendor, setelan) diganti. Kolom
+  jumlah barang/jam/persen tetap input angka.
+- Tampilan: nominal yang dibaca selalu `formatRupiah` ("Rp 150.000"); daftar pengeluaran di rekap crew yang sudah
+  disetujui kini memakai "Rp". Label "(Rp)" dihapus di kolom yang sudah punya awalan Rp.

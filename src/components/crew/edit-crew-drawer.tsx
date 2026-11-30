@@ -23,6 +23,7 @@ import {
 	setCrewActive,
 	updateCrewProfile,
 } from "@/lib/actions/crew";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Role = "super_admin" | "owner" | "crew" | "pending_approval";
 
@@ -173,13 +174,11 @@ export function EditCrewDrawer({ user, disabled }: EditCrewDrawerProps) {
 									label="Default fee override"
 									hint="Kosong = pakai tier rate"
 								>
-									<input
+									<RupiahInput
 										name="default_fee_override"
-										type="number"
-										min="0"
-										step="50000"
 										defaultValue={user.default_fee_override ?? ""}
-										className="border-border-default bg-background focus-visible:ring-ring tabular h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+										placeholder="Kosong = pakai tarif tier"
+										className="h-10 rounded-md text-sm"
 									/>
 								</Field>
 							</div>

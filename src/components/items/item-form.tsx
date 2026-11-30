@@ -9,6 +9,7 @@ import {
 	type ItemFormState,
 	updateItem,
 } from "@/lib/actions/items";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Defaults = {
 	sku: string;
@@ -194,18 +195,15 @@ export function ItemForm({
 						</Field>
 
 						<Field
-							label="Avg Cost (Rp)"
+							label="Avg Cost"
 							name="purchase_price_avg"
 							error={err("purchase_price_avg")}
 							hint="Harga rata-rata pembelian"
 						>
-							<input
-								type="number"
+							<RupiahInput
 								name="purchase_price_avg"
-								min={0}
-								step={1}
 								defaultValue={get("purchase_price_avg")}
-								className={`${inputClass} tabular`}
+								className={inputClass}
 							/>
 						</Field>
 					</>
@@ -236,17 +234,14 @@ export function ItemForm({
 
 					<div className="grid gap-4 sm:grid-cols-3">
 						<Field
-							label="Harga Beli (Rp)"
+							label="Harga Beli"
 							name="purchase_price"
 							error={err("purchase_price")}
 						>
-							<input
-								type="number"
+							<RupiahInput
 								name="purchase_price"
-								min={0}
-								step={1}
 								defaultValue={get("purchase_price")}
-								className={`${inputClass} tabular`}
+								className={inputClass}
 							/>
 						</Field>
 

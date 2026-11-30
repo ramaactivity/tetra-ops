@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import type { VendorFormState } from "@/lib/actions/vendors";
 import { cn } from "@/lib/utils";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type VendorFormDefaults = Partial<{
 	name: string;
@@ -253,16 +254,26 @@ export function VendorForm({
 									Rp
 								</span>
 							)}
-							<input
-								type="number"
-								name="commission_value_default"
-								defaultValue={get("commission_value_default", "10")}
-								min={0}
-								max={isPct ? 100 : undefined}
-								step={isPct ? 0.5 : 1000}
-								placeholder={isPct ? "10" : "500000"}
-								className={cn(inputClass, "tabular", isPct ? "pr-8" : "pl-9")}
-							/>
+							{isPct ? (
+								<input
+									type="number"
+									name="commission_value_default"
+									defaultValue={get("commission_value_default", "10")}
+									min={0}
+									max={100}
+									step={0.5}
+									placeholder="10"
+									className={cn(inputClass, "tabular", "pr-8")}
+								/>
+							) : (
+								<RupiahInput
+									name="commission_value_default"
+									defaultValue={get("commission_value_default", "")}
+									prefixLabel={null}
+									placeholder="500.000"
+									className={cn(inputClass, "pl-9")}
+								/>
+							)}
 							{isPct && (
 								<span className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">
 									%

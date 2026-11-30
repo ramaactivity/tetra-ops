@@ -30,6 +30,7 @@ import {
 } from "@/lib/actions/settle-queue";
 import { todayWIB } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /**
  * Komisi sales Tetra — admin/sales yang closing event ini.
@@ -442,17 +443,13 @@ export function SalesCommissionCard({
 											<span data-nominal>{formatRupiah(v)}</span>
 										</button>
 									))}
-									<input
-										type="number"
-										inputMode="numeric"
-										min={0}
-										value={adminFee === 0 ? "" : adminFee}
-										onChange={(e) =>
-											setAdminFee(Math.max(0, Number(e.target.value) || 0))
-										}
+									<RupiahInput
+										value={adminFee}
+										onValueChange={setAdminFee}
+										prefixLabel={null}
 										placeholder="lain"
 										aria-label="Biaya admin bank"
-										className="tabular h-9 w-full rounded-[10px] border border-border-default bg-card px-3 text-right text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+										className="h-9 rounded-[10px] bg-card text-right text-[13px] md:text-[13px] focus-visible:ring-ring/40"
 									/>
 								</div>
 							</div>

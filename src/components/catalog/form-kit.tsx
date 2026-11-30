@@ -2,6 +2,7 @@
 
 import { AlertCircle, ChevronLeft, Pencil } from "lucide-react";
 import Link from "next/link";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { cn } from "@/lib/utils";
 
 /** Back link + eyebrow + display title for a catalog create/edit page. */
@@ -138,6 +139,30 @@ export function AffixInput({
 	prefix?: string;
 	suffix?: string;
 }) {
+	// Kolom rupiah → titik ribuan saat mengetik (RupiahInput); nilai yang
+	// dikirim lewat `name` tetap angka polos.
+	if (prefix === "Rp") {
+		const {
+			type: _t,
+			value: _v,
+			defaultValue,
+			onChange: _c,
+			min: _m,
+			step: _s,
+			...rest
+		} = props;
+		return (
+			<RupiahInput
+				defaultValue={
+					typeof defaultValue === "string" || typeof defaultValue === "number"
+						? defaultValue
+						: null
+				}
+				className={cn(fieldInputClass, "pl-9", suffix && "pr-12", className)}
+				{...rest}
+			/>
+		);
+	}
 	return (
 		<div className="relative">
 			{prefix && (

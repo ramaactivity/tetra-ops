@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { updateInvestorShare } from "@/lib/actions/investors";
 import { formatDateID, formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type InvestorRow = {
 	id: string;
@@ -191,14 +192,13 @@ function InvestorRowEditor({
 				/>
 			</TableCell>
 			<TableCell className="text-right">
-				<input
-					type="number"
-					min={0}
-					step={1}
+				<RupiahInput
 					value={capital}
-					onChange={(e) => setCapital(e.target.value)}
-					placeholder="0"
-					className="border-border-default bg-background text-foreground focus-visible:ring-ring tabular h-8 w-32 rounded-md border px-2 text-right text-xs focus-visible:ring-2 focus-visible:outline-none"
+					onValueChange={(n) => setCapital(n > 0 ? String(n) : "")}
+					prefixLabel={null}
+					aria-label="Modal"
+					wrapperClassName="w-32"
+					className="h-8 rounded-md px-2 text-right text-xs md:text-xs"
 				/>
 			</TableCell>
 			<TableCell>

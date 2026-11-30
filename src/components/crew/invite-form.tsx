@@ -8,6 +8,7 @@ import {
 	createCrewInvitation,
 	type InvitationFormState,
 } from "@/lib/actions/crew-invitations";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export function InviteCrewForm() {
 	const [state, formAction, pending] = useActionState<
@@ -94,13 +95,10 @@ export function InviteCrewForm() {
 			</Field>
 
 			<Field label="Default fee override (opsional)">
-				<input
+				<RupiahInput
 					name="default_fee_override"
-					type="number"
-					min="0"
-					step="50000"
-					placeholder="biarin kosong = pakai tier rate"
-					className="border-border-default bg-background focus-visible:ring-ring tabular h-9 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+					placeholder="Kosong = pakai tarif tier"
+					className="h-9 rounded-md text-sm"
 				/>
 			</Field>
 

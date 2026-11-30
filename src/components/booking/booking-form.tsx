@@ -76,6 +76,7 @@ import {
 	validateSegments,
 } from "@/lib/schedule/segments";
 import { cn } from "@/lib/utils";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /** URL yang benar-benar berasal dari Google Maps (share link atau halaman peta). */
 function isGoogleMapsUrl(value: string): boolean {
@@ -2159,34 +2160,30 @@ export function BookingForm({
 																Rp
 															</span>
 														)}
-														<input
-															type="number"
-															min={0}
-															max={
-																vendorCommissionValueType === "percent"
-																	? 100
-																	: undefined
-															}
-															step={
-																vendorCommissionValueType === "percent"
-																	? 0.5
-																	: 1000
-															}
-															value={vendorCommissionValue}
-															onChange={(e) =>
-																setVendorCommissionValue(e.target.value)
-															}
-															placeholder={
-																vendorCommissionValueType === "percent"
-																	? "10"
-																	: "500000"
-															}
-															className={`${inputClass} tabular ${
-																vendorCommissionValueType === "flat"
-																	? "pl-9"
-																	: ""
-															}`}
-														/>
+														{vendorCommissionValueType === "percent" ? (
+															<input
+																type="number"
+																min={0}
+																max={100}
+																step={0.5}
+																value={vendorCommissionValue}
+																onChange={(e) =>
+																	setVendorCommissionValue(e.target.value)
+																}
+																placeholder="10"
+																className={`${inputClass} tabular`}
+															/>
+														) : (
+															<RupiahInput
+																value={vendorCommissionValue}
+																onValueChange={(n) =>
+																	setVendorCommissionValue(n > 0 ? String(n) : "")
+																}
+																prefixLabel={null}
+																placeholder="500.000"
+																className={`${inputClass} pl-9`}
+															/>
+														)}
 														{vendorCommissionValueType === "percent" && (
 															<span className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">
 																%
@@ -2228,34 +2225,30 @@ export function BookingForm({
 																	Rp
 																</span>
 															)}
-															<input
-																type="number"
-																min={0}
-																max={
-																	vendorCommissionValueType === "percent"
-																		? 100
-																		: undefined
-																}
-																step={
-																	vendorCommissionValueType === "percent"
-																		? 0.5
-																		: 50000
-																}
-																value={vendorCommissionValue}
-																onChange={(e) =>
-																	setVendorCommissionValue(e.target.value)
-																}
-																placeholder={
-																	vendorCommissionValueType === "percent"
-																		? "10"
-																		: "500000"
-																}
-																className={`${inputClass} tabular ${
-																	vendorCommissionValueType === "flat"
-																		? "pl-9"
-																		: ""
-																}`}
-															/>
+															{vendorCommissionValueType === "percent" ? (
+																<input
+																	type="number"
+																	min={0}
+																	max={100}
+																	step={0.5}
+																	value={vendorCommissionValue}
+																	onChange={(e) =>
+																		setVendorCommissionValue(e.target.value)
+																	}
+																	placeholder="10"
+																	className={`${inputClass} tabular`}
+																/>
+															) : (
+																<RupiahInput
+																	value={vendorCommissionValue}
+																	onValueChange={(n) =>
+																		setVendorCommissionValue(n > 0 ? String(n) : "")
+																	}
+																	prefixLabel={null}
+																	placeholder="500.000"
+																	className={`${inputClass} pl-9`}
+																/>
+															)}
 															{vendorCommissionValueType === "percent" && (
 																<span className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">
 																	%
@@ -2378,14 +2371,13 @@ export function BookingForm({
 											error={err("referrer_commission")}
 											hint="Default Rp100.000. Tentatif/nego boleh override."
 										>
-											<input
-												type="number"
-												min={0}
-												step={1}
+											<RupiahInput
 												value={referrerCommission}
-												onChange={(e) => setReferrerCommission(e.target.value)}
-												placeholder="100000"
-												className={`${inputClass} tabular`}
+												onValueChange={(n) =>
+													setReferrerCommission(n > 0 ? String(n) : "")
+												}
+												placeholder="100.000"
+												className={inputClass}
 											/>
 											<input
 												type="hidden"
@@ -2474,14 +2466,12 @@ export function BookingForm({
 												);
 											})}
 										</div>
-										<input
-											type="number"
-											min={0}
-											step={1}
+										<RupiahInput
 											value={salesCommission}
-											onChange={(e) => setSalesCommission(e.target.value)}
-											placeholder="0"
-											className={`${inputClass} tabular`}
+											onValueChange={(n) =>
+												setSalesCommission(n > 0 ? String(n) : "")
+											}
+											className={inputClass}
 										/>
 										{(Number(salesCommission) || 0) > 0 && !salesUserId ? (
 											<p className="text-[11px] font-medium text-rose-600">
@@ -3324,22 +3314,17 @@ export function BookingForm({
 						{isVendorDecor && (
 							<div className="fade-in-on-mount">
 								<Field
-									label="Markup Vendor Decor (Rp)"
+									label="Markup Vendor Decor"
 									name="vendor_decor_markup"
 									error={err("vendor_decor_markup")}
 									hint="Otomatis ditambahkan ke grand total. Default Rp 300k baseline."
 								>
-									<input
-										type="number"
+									<RupiahInput
 										name="vendor_decor_markup"
-										min={0}
-										step={1}
-										value={vendorMarkup === 0 ? "" : vendorMarkup}
-										onChange={(e) =>
-											setVendorMarkup(Math.max(0, Number(e.target.value || 0)))
-										}
-										placeholder="300000"
-										className={`${inputClass} tabular`}
+										value={vendorMarkup}
+										onValueChange={setVendorMarkup}
+										placeholder="300.000"
+										className={inputClass}
 									/>
 								</Field>
 							</div>
@@ -4204,18 +4189,15 @@ export function BookingForm({
 							error={err("base_price")}
 							hint="Auto-fill dari paket; bisa override manual"
 						>
-							<input
-								type="number"
+							<RupiahInput
 								name="base_price"
-								min={0}
-								step={1}
-								value={basePrice || ""}
-								onChange={(e) => {
-									setBasePrice(Number(e.target.value) || 0);
+								value={basePrice}
+								onValueChange={(n) => {
+									setBasePrice(n);
 									setBasePriceTouched(true);
 								}}
-								placeholder="3000000"
-								className={`${inputClass} tabular`}
+								placeholder="3.000.000"
+								className={inputClass}
 							/>
 						</Field>
 
@@ -4226,15 +4208,11 @@ export function BookingForm({
 								error={err("discount_amount")}
 								hint="Potongan dalam Rupiah"
 							>
-								<input
-									type="number"
+								<RupiahInput
 									name="discount_amount"
-									min={0}
-									step={1}
-									value={discount || ""}
-									onChange={(e) => setDiscount(Number(e.target.value) || 0)}
-									placeholder="0"
-									className={`${inputClass} tabular`}
+									value={discount}
+									onValueChange={setDiscount}
+									className={inputClass}
 								/>
 							</Field>
 							<Field
@@ -4244,15 +4222,12 @@ export function BookingForm({
 								hint={`Markup pajak untuk corporate. Auto-calc pakai ${grossupRate}% (config di Settings → Sistem).`}
 							>
 								<div className="flex gap-2">
-									<input
-										type="number"
+									<RupiahInput
 										name="gross_up_pph_amount"
-										min={0}
-										step={1}
-										value={grossUp || ""}
-										onChange={(e) => setGrossUp(Number(e.target.value) || 0)}
-										placeholder="0"
-										className={`${inputClass} tabular flex-1`}
+										value={grossUp}
+										onValueChange={setGrossUp}
+										wrapperClassName="flex-1"
+										className={inputClass}
 									/>
 									<button
 										type="button"

@@ -12,6 +12,7 @@ import { labelPembayar, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { pemegangUangJalan } from "@/lib/rekap/reimbursement";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { formatRupiah } from "@/lib/format";
 
 type RekapRow = {
 	id: string;
@@ -287,7 +288,7 @@ export default async function CrewRekapPage({
 											<div className="flex justify-between gap-3">
 												<span className="text-foreground">{it.label}</span>
 												<span className="tabular text-foreground font-medium">
-													{it.amount.toLocaleString("id-ID")}
+													{formatRupiah(it.amount)}
 												</span>
 											</div>
 											<p className="text-muted-foreground text-[11px]">

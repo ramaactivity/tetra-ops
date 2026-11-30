@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions/owner-withdrawal";
 import { todayWIB } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 const TODAY = () => todayWIB();
 
@@ -382,18 +383,16 @@ export function WithdrawalButton({
 									</div>
 
 									{!isBulk && (
-										<Field label="Jumlah diambil (Rp)" required>
-											<input
+										<Field label="Jumlah diambil" required>
+											<RupiahInput
 												name="amount"
-												type="number"
 												required
-												min="1"
-												step="50000"
-												max={owner?.balance ?? undefined}
 												value={amountValue}
-												onChange={(e) => setAmountValue(e.target.value)}
-												placeholder="500000"
-												className="border-border-default bg-background focus-visible:ring-ring tabular h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+												onValueChange={(n) =>
+													setAmountValue(n > 0 ? String(n) : "")
+												}
+												placeholder="500.000"
+												className="h-10 rounded-md text-sm"
 											/>
 										</Field>
 									)}

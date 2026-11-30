@@ -29,6 +29,7 @@ import { generateFixedAssetSku } from "@/lib/inventory/sku-generator";
 import { Field, inputClass, SectionHeader } from "./item-form-primitives";
 import { ItemImageUpload } from "./item-image-upload";
 import { NotaUpload } from "./nota-upload";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type AcquisitionType =
 	| "new_commercial"
@@ -530,14 +531,11 @@ export function FixedAssetItemForm({
 						}
 						required
 					>
-						<input
-							type="number"
+						<RupiahInput
 							name="purchase_price"
-							min={0}
-							step={1}
 							value={purchasePrice}
-							onChange={(e) => setPurchasePrice(e.target.value)}
-							className={`${inputClass} tabular`}
+							onValueChange={(n) => setPurchasePrice(n > 0 ? String(n) : "")}
+							className={inputClass}
 						/>
 					</Field>
 
@@ -605,14 +603,12 @@ export function FixedAssetItemForm({
 					error={err("salvage_value")}
 					hint="Estimasi nilai alat saat masa pakai habis — biasanya 10-20% dari harga beli. Kosongkan / 0 kalau tidak yakin."
 				>
-					<input
-						type="number"
+					<RupiahInput
 						name="salvage_value"
-						min={0}
-						step={1}
 						value={salvage}
-						onChange={(e) => setSalvage(e.target.value)}
-						className={`${inputClass} tabular md:max-w-xs`}
+						onValueChange={(n) => setSalvage(n > 0 ? String(n) : "")}
+						wrapperClassName="md:max-w-xs"
+						className={inputClass}
 					/>
 				</Field>
 
