@@ -1293,47 +1293,96 @@ function CrewPayPanel({
 						{crewName} juga bertugas di event lain hari ini — bayar sekalian
 						dalam satu transfer
 					</p>
-					<div className="flex flex-wrap gap-1.5">
-						{siap.map((s) => {
+					<ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
+						<li className="flex items-center justify-between gap-3 px-3 py-2 text-[12.5px]">
+							<span className="font-medium text-foreground">Event ini</span>
+							<span className="tabular font-medium" data-nominal>
+								{formatRupiah(Math.max(0, totalFee - potongUangJalan))}
+							</span>
+						</li>
+						{sekalian.map((s) => {
 							const on = ikut.includes(s.assignmentId);
+							const rincian = [
+								`Fee ${formatRupiah(s.fee)}`,
+								s.bonus > 0 ? `Bonus ${formatRupiah(s.bonus)}` : null,
+								s.reimburse > 0
+									? `Reimburse ${formatRupiah(s.reimburse)}`
+									: null,
+								s.potong > 0
+									? `dipotong uang jalan ${formatRupiah(s.potong)}`
+									: null,
+							]
+								.filter(Boolean)
+								.join(" · ");
 							return (
-								<button
-									key={s.assignmentId}
-									type="button"
-									aria-pressed={on}
-									onClick={() =>
-										setIkut((xs) =>
-											on
-												? xs.filter((x) => x !== s.assignmentId)
-												: [...xs, s.assignmentId],
-										)
-									}
-									className={cn(
-										"h-8 max-w-full truncate rounded-full border px-3 text-[12.5px] font-medium transition-colors",
-										on
-											? "border-[#059669] bg-[#059669] text-white"
-											: "border-border-default bg-card text-muted-foreground hover:text-foreground",
-									)}
-								>
-									{s.eventName} ·{" "}
-									<span className="tabular" data-nominal>
-										{formatRupiah(s.total - s.potong)}
-									</span>
-								</button>
+								<li key={s.assignmentId} className="px-3 py-2 text-[12.5px]">
+									<div className="flex items-center justify-between gap-3">
+										<p className="min-w-0 truncate font-medium text-foreground">
+											{s.eventName}
+										</p>
+										<div className="flex shrink-0 items-center gap-2">
+											<span
+												className={cn(
+													"tabular whitespace-nowrap font-medium",
+													!on && "text-muted-foreground",
+												)}
+												data-nominal
+											>
+												{formatRupiah(Math.max(0, s.total - s.potong))}
+											</span>
+											{!s.alasan && (
+												<button
+													type="button"
+													aria-pressed={on}
+													onClick={() =>
+														setIkut((xs) =>
+															on
+																? xs.filter((x) => x !== s.assignmentId)
+																: [...xs, s.assignmentId],
+														)
+													}
+													className={cn(
+														"h-7 rounded-full border px-2.5 text-[12px] font-medium transition-colors",
+														on
+															? "border-[#059669] bg-[#059669] text-white"
+															: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+													)}
+												>
+													{on ? "Ikut" : "Tidak"}
+												</button>
+											)}
+										</div>
+									</div>
+									<div>
+										<p className="text-[12px] text-muted-foreground">
+											<span data-nominal>{rincian}</span>
+											{" · "}
+											<a
+												href={`/operations/${s.projectId}/rekap`}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="underline underline-offset-2 hover:text-foreground"
+											>
+												Buka rekap
+											</a>
+										</p>
+										{s.alasan && (
+											<p className="text-[12px] text-amber-700 dark:text-amber-300">
+												Belum di-settle — angka bisa berubah, settle dulu supaya
+												bisa ikut dibayar.
+											</p>
+										)}
+									</div>
+								</li>
 							);
 						})}
-					</div>
-					{sekalian
-						.filter((s) => s.alasan)
-						.map((s) => (
-							<p
-								key={s.assignmentId}
-								className="text-[12px] text-muted-foreground"
-							>
-								{s.eventName} belum di-settle — settle dulu supaya bisa ikut
-								dibayar sekalian.
-							</p>
-						))}
+						<li className="flex items-center justify-between gap-3 bg-secondary/40 px-3 py-2 text-[12.5px] font-semibold">
+							<span>Total transfer</span>
+							<span className="tabular whitespace-nowrap" data-nominal>
+								{formatRupiah(cashOut - feeNum)}
+							</span>
+						</li>
+					</ul>
 					{dipilih.length > 0 && (
 						<p className="text-[12px] text-muted-foreground">
 							Pembukuan tetap per event (biaya admin dibagi rata).{" "}
@@ -1427,7 +1476,11 @@ function CrewPayPanel({
 								</>
 							) : null}{" "}
 							· utang ke crew lunas{" "}
-							<span data-nominal>{formatRupiah(totalFee)}</span>
+							<span data-nominal>
+								{formatRupiah(
+									totalFee + dipilih.reduce((t, s) => t + s.total, 0),
+								)}
+							</span>
 						</>
 					)}
 				</p>

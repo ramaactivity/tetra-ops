@@ -77,6 +77,9 @@ export type FeeSekalian = {
 	assignmentId: string;
 	projectId: string;
 	eventName: string;
+	fee: number;
+	bonus: number;
+	reimburse: number;
 	total: number;
 	potong: number;
 	/** null = siap dibayar; selain itu alasan (mis. belum di-settle). */
@@ -137,6 +140,9 @@ export async function loadFeeSekalian(
 				assignmentId: a.id as string,
 				projectId: e.project_id as string,
 				eventName: (e.client_name as string | null) ?? "Event",
+				fee: Number(a.fee_amount ?? 0),
+				bonus: Number(a.bonus_amount ?? 0),
+				reimburse: Number(a.reimbursement_amount ?? 0),
 				total,
 				potong,
 				alasan: alasanCache.get(e.id as string) ?? null,
