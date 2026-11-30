@@ -43,6 +43,22 @@ export function potongFee(input: {
 	return Math.max(0, Math.min(bisa, input.total));
 }
 
+/**
+ * Potongan uang jalan SEBELUM settle (pratinjau transfer). Biaya lapangan yang
+ * dibayar pakai uang jalan baru jadi reimbursement saat settle, jadi di sini
+ * yang dipotong = sisa uang jalan (saldo − terpakai di rekap − antrean). Hasil
+ * akhirnya sama dengan potongFee sesudah settle: fee + reimburse − saldo.
+ */
+export function potongPraSettle(
+	sisa: number,
+	total: number,
+	mode: string | null,
+): number {
+	// Crew memilih mengembalikan sisa → tidak dipotong dari fee.
+	if (mode === "kembalikan") return 0;
+	return Math.max(0, Math.min(sisa, total));
+}
+
 /** Ringkasan untuk crew di form rekap. */
 export function ringkasUangJalan(terima: number, dipakai: number) {
 	const t = Math.max(0, terima);

@@ -19,7 +19,11 @@ import { loadTalanganOwner } from "@/lib/rekap/uang-jalan-db";
  * pengeluaran lain" (antrean settle). Satu pemuat untuk halaman rekap dan
  * halaman event, supaya angka di kedua tempat sama.
  */
-export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
+export async function loadUangJalanPanel(
+	db: SupabaseClient,
+	eventId: string,
+	opts: { tanpaKas?: boolean } = {},
+) {
 	const [
 		cashAccounts,
 		{ data: ujRows },
@@ -30,7 +34,7 @@ export async function loadUangJalanPanel(db: SupabaseClient, eventId: string) {
 		{ data: rekap },
 		{ data: extraTxns },
 	] = await Promise.all([
-		loadCashAccounts(db),
+		opts.tanpaKas ? Promise.resolve([]) : loadCashAccounts(db),
 		db
 			.from("uang_jalan")
 			.select(

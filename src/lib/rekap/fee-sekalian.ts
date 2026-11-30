@@ -1,8 +1,9 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { potongFee } from "@/lib/rekap/uang-jalan";
+import { potongFee, potongPraSettle } from "@/lib/rekap/uang-jalan";
 import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
+import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 
 /**
  * Fee crew baru boleh dibayar kalau sudah ter-akrual ke 2-100 Hutang Crew:
@@ -103,7 +104,7 @@ export async function loadFeeSekalian(
 	if (userIds.length === 0) return {};
 	const { data: lain } = await db
 		.from("events")
-		.select("id, project_id, client_name, start_time")
+		.select("id, project_id, client_name, start_time, status")
 		.eq("event_date", eventDate)
 		.neq("id", eventId)
 		.is("deleted_at", null)
@@ -130,13 +131,17 @@ export async function loadFeeSekalian(
 					e.id as string,
 					await alasanBelumBisaBayar(db, e.id as string),
 				);
-			const { total, potong } = await hitungBayarFee(db, {
+			const src = {
 				event_id: a.event_id as string,
 				user_id: a.user_id as string,
 				fee_amount: a.fee_amount,
 				bonus_amount: a.bonus_amount,
 				reimbursement_amount: a.reimbursement_amount,
-			});
+			};
+			const { total, potong } =
+				e.status === "completed"
+					? await hitungBayarFee(db, src)
+					: await pratinjauBayarFee(db, src);
 			if (total <= 0) continue;
 			const u = a.user_id as string;
 			out[u] = out[u] ?? [];
@@ -161,3 +166,35 @@ export async function loadFeeSekalian(
 /** Keterangan jurnal transfer gabungan — sama di bayar sekalian & saat settle. */
 export const teksGabungan = (namaEvent: string[]) =>
 	`transfer gabungan ${namaEvent.length} event: ${namaEvent.join(" + ")}`;
+
+/**
+ * Sebelum settle: biaya lapangan yang dibayar pakai uang jalan belum jadi
+ * reimbursement (baru disinkron saat settle), jadi potongannya = SISA uang
+ * jalan (sama dengan panel uang jalan), bukan seluruh saldo. Hasil akhirnya
+ * sama dengan yang dibayar saat settle: fee + reimburse − saldo = fee − sisa.
+ */
+export async function pratinjauBayarFee(
+	db: SupabaseClient,
+	a: Parameters<typeof hitungBayarFee>[1],
+) {
+	const total =
+		Number(a.fee_amount ?? 0) +
+		Number(a.bonus_amount ?? 0) +
+		Number(a.reimbursement_amount ?? 0);
+	const [uj, { data: rk }] = await Promise.all([
+		loadUangJalanPanel(db, a.event_id, { tanpaKas: true }),
+		db
+			.from("crew_rekap")
+			.select("uj_sisa")
+			.eq("event_id", a.event_id)
+			.maybeSingle(),
+	]);
+	return {
+		total,
+		potong: potongPraSettle(
+			uj.sisaUangJalan(a.user_id),
+			total,
+			rk?.uj_sisa ?? null,
+		),
+	};
+}

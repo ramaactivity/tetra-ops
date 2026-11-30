@@ -4,6 +4,7 @@ import {
 	isiSisa,
 	pegangRekeningTetra,
 	potongFee,
+	potongPraSettle,
 	rencanaDariLaporan,
 	rencanaKembali,
 	rincianTerbuka,
@@ -301,4 +302,25 @@ test("pengembalian sisa dari laporan crew", () => {
 		susunUlang: true,
 		catat: null,
 	});
+});
+
+test("potongPraSettle: pratinjau sebelum settle = transfer sesudah settle (Kuku 28 Nov)", () => {
+	// Uang jalan 300rb, biaya lapangan 253rb dibayar pakai uang jalan, fee 150rb.
+	const sebelum =
+		150_000 - potongPraSettle(300_000 - 253_000, 150_000, "potong_fee");
+	// Sesudah settle: biaya lapangan jadi reimbursement 253rb, saldo masih 300rb.
+	const total = 150_000 + 253_000;
+	const sesudah =
+		total -
+		potongFee({
+			saldo: 300_000,
+			total,
+			reimbursement: 253_000,
+			sisa: "potong_fee",
+		});
+	assert.equal(sebelum, 103_000);
+	assert.equal(sesudah, 103_000);
+	assert.equal(potongPraSettle(47_000, 150_000, "kembalikan"), 0);
+	assert.equal(potongPraSettle(-20_000, 150_000, null), 0);
+	assert.equal(potongPraSettle(500_000, 150_000, null), 150_000);
 });

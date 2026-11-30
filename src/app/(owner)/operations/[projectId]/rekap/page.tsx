@@ -64,7 +64,11 @@ import { formatRupiah } from "@/lib/format";
 import { COMBO, EXTEND_2_CREW, EXTEND_3_CREW } from "@/lib/portal/core";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
-import { potongFee, saldoUangJalan } from "@/lib/rekap/uang-jalan";
+import {
+	potongFee,
+	potongPraSettle,
+	saldoUangJalan,
+} from "@/lib/rekap/uang-jalan";
 import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 import { createClient } from "@/lib/supabase/server";
@@ -1054,7 +1058,18 @@ export default async function EventRekapPage({
 						readOnly={recapLocked}
 						cashAccounts={cashAccountsNoCard}
 						feeSekalian={feeSekalian}
-						uangJalanPotong={uangJalanPotong}
+						// Sebelum settle: potongan = SISA uang jalan (biaya lapangan
+						// belum jadi reimbursement) — lihat potongPraSettle.
+						uangJalanPotong={Object.fromEntries(
+							crewFeeRows.map((r) => [
+								r.assignment_id,
+								potongPraSettle(
+									(r.user_id && uangJalanSisa[r.user_id]) || 0,
+									r.fee_amount + r.bonus_amount + r.reimbursement_amount,
+									(rekap.uj_sisa as string | null) ?? null,
+								),
+							]),
+						)}
 						queuedPayment={
 							queuedEntries.find((q) => q.kind === "crew_fee")
 								? {
