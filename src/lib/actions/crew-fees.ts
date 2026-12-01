@@ -555,6 +555,20 @@ const GabunganSchema = z.object({
 	admin_total: z.coerce.number().int().nonnegative().max(1_000_000).default(0),
 	/** Rekening rencana "transfer saat settle" — dinyalakan juga di event lain. */
 	plan_account: z.string().trim().min(2).max(20).nullish(),
+	/**
+	 * Fee crew yang sama di event lain hari itu, diisi manual owner di kotak
+	 * gabungan (mis. paket event kedua lebih lama). Hanya event yang belum
+	 * di-settle & fee belum dibayar.
+	 */
+	fee_lain: z
+		.array(
+			z.object({
+				id: z.string().uuid(),
+				fee: z.coerce.number().int().nonnegative().max(100_000_000),
+			}),
+		)
+		.max(10)
+		.default([]),
 });
 
 /**
@@ -599,6 +613,43 @@ export async function aturFeeGabungan(
 		.eq("id", d.assignment_id)
 		.maybeSingle();
 	if (!self) return { ok: false, error: "Fee crew tidak ditemukan" };
+
+	// Fee event lain yang diubah owner — sebelum grup diatur, supaya angka di
+	// event itu (rekap, rencana bayar, settle) langsung ikut yang baru.
+	if (d.fee_lain.length) {
+		const { data: target } = await supabase
+			.from("crew_assignments")
+			.select(SEL)
+			.in(
+				"id",
+				d.fee_lain.map((f) => f.id),
+			);
+		for (const f of d.fee_lain) {
+			const t = (target ?? []).find((x) => x.id === f.id);
+			if (!t) return { ok: false, error: "Fee event lain tidak ditemukan" };
+			const nama = ev(t).client_name ?? "Event lain";
+			if (
+				t.user_id !== self.user_id ||
+				ev(t).event_date !== ev(self).event_date
+			)
+				return {
+					ok: false,
+					error: `${nama}: bukan crew yang sama di hari yang sama`,
+				};
+			if (t.is_paid || ev(t).status === "completed" || ev(t).deleted_at)
+				return {
+					ok: false,
+					error: `${nama} sudah di-settle / fee sudah dibayar — ubah fee-nya di rekap ${nama}`,
+				};
+			const { error } = await supabase
+				.from("crew_assignments")
+				.update({ fee_amount: f.fee, updated_at: new Date().toISOString() })
+				.eq("id", f.id);
+			if (error) return { ok: false, error: error.message };
+			revalidatePath(`/operations/${ev(t).project_id}/rekap`);
+		}
+	}
+
 	const lama = self.fee_gabungan
 		? ((
 				await supabase

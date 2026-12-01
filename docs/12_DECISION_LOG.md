@@ -1705,6 +1705,16 @@ Setelah rekap di-approve, fee/reimburse/potongan uang jalan sudah final, jadi tr
 event 1 di-settle tanpa rencana → belum dibayar; event 2 di-settle → kedua fee lunas (125rb termasuk reimburse + 100rb),
 BCA keluar 226rb = 225rb + admin 1rb; dibatalkan → bersih 0.
 
+**Tambahan 1 Des 2026** (Rama: "pengen bisa isi manual fee event kedua, kadang beda"): di kotak gabungan, fee event
+lain yang belum di-settle & belum dibayar bisa diisi manual (mis. event B 200rb karena paketnya lebih lama). Total &
+potongan uang jalan dihitung ulang dari sisa uang jalannya (`hitungLain`, rumus = potongPraSettle). Simpan fee crew →
+`aturFeeGabungan(fee_lain)` mengubah `fee_amount` event itu (crew sama, hari sama, belum settle/dibayar); event yang
+sudah di-settle tetap diubah dari rekapnya sendiri.
+Kotak gabungan tidak langsung terbuka (Rama 1 Des): yang tampil dulu pemberitahuan "<crew> juga bertugas di <event>
+hari ini" + sakelar **Transfer sekalian**; rincian muncul setelah dinyalakan. Setelah Simpan kedua event terhubung
+(sakelar menyala & "Tergabung dengan …" di rekap event pasangannya); dimatikan + Simpan → hubungan putus di keduanya.
+Pola sama di kotak Bayar sekalian sesudah settle.
+
 ## DR-073: Semua kolom uang pakai titik ribuan saat mengetik — satu komponen RupiahInput
 
 **Tanggal:** 30 Nov 2026 · **Status:** diterapkan · **Pemutus:** Rama (masukan crew & owner: "Nominal yang diweb rekap,

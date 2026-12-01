@@ -220,14 +220,34 @@ export function CrewFeeForm({
 			]),
 	);
 	const [gab, setGab] = useState(gabAwal);
+	// Fee event lain yang diisi manual di kotak gabungan (mis. event kedua
+	// paketnya lebih lama → fee lebih besar). Tersimpan lewat Simpan fee crew.
+	const [feeLain, setFeeLain] = useState<Record<string, number>>({});
+	const feeLainBerubah = (r: CrewAssignmentRow) =>
+		lainHariIni(r)
+			.filter(
+				(x) =>
+					feeLain[x.assignmentId] !== undefined &&
+					feeLain[x.assignmentId] !== x.fee,
+			)
+			.map((x) => ({ id: x.assignmentId, fee: feeLain[x.assignmentId] }));
 	// Yang tersimpan = anggota grup di DB (belum ada grup = kosong), jadi
 	// bawaan "Ikut" yang belum disimpan tetap menyalakan tombol Simpan.
 	const gabTersimpan = (k: string) => {
 		const r = initialRows.find((x) => x.assignment_id === k);
 		return r?.fee_gabungan ? (gabAwal[k] ?? []) : [];
 	};
+	// Kotak gabungan tertutup dulu: owner menyalakan "Transfer sekalian" baru
+	// rinciannya muncul. Sudah tergabung (dari event mana pun) → menyala.
+	const [gabOn, setGabOn] = useState<Record<string, boolean>>(() =>
+		Object.fromEntries(
+			initialRows.map((r) => [r.assignment_id, Boolean(r.fee_gabungan)]),
+		),
+	);
+	const ikutEfektif = (k: string) => (gabOn[k] ? (gab[k] ?? []) : []);
 	const gabDirty = Object.keys(gab).some(
-		(k) => [...gab[k]].sort().join() !== [...gabTersimpan(k)].sort().join(),
+		(k) =>
+			[...ikutEfektif(k)].sort().join() !== [...gabTersimpan(k)].sort().join(),
 	);
 
 	// Post-settle (readOnly): re-sync dari server setelah router.refresh() — mis.
@@ -417,7 +437,11 @@ export function CrewFeeForm({
 	const planDirty =
 		planEnabled !== Boolean(queuedPayment) ||
 		(planEnabled && planAccount !== (queuedPayment?.accountCode ?? ""));
-	const dirty = feesDirty || planDirty || gabDirty;
+	const dirty =
+		feesDirty ||
+		planDirty ||
+		gabDirty ||
+		rows.some((r) => gabOn[r.assignment_id] && feeLainBerubah(r).length > 0);
 
 	function handleSave() {
 		startTransition(async () => {
@@ -473,11 +497,14 @@ export function CrewFeeForm({
 			// di event lain (aturFeeGabungan).
 			for (const r of rows) {
 				if (!gab[r.assignment_id]) continue;
+				// Belum pernah tergabung & sakelar mati → tidak ada yang diatur.
+				if (!gabOn[r.assignment_id] && !r.fee_gabungan) continue;
 				const res = await aturFeeGabungan({
 					assignment_id: r.assignment_id,
-					ikut_ids: gab[r.assignment_id],
+					ikut_ids: ikutEfektif(r.assignment_id),
 					admin_total: r.payment_admin_fee ?? 0,
 					plan_account: planEnabled && planAccount ? planAccount : null,
+					fee_lain: gabOn[r.assignment_id] ? feeLainBerubah(r) : [],
 				});
 				if (!res.ok) {
 					toast.error(`${r.user_full_name}: ${res.error}`);
@@ -1021,62 +1048,74 @@ export function CrewFeeForm({
 
 							{!allowPayment && !readOnly && gab[row.assignment_id] && (
 								<div className="mt-3 space-y-2 rounded-xl border border-border-default bg-surface-1 p-3">
-									<p className="text-[12.5px] font-medium text-foreground">
-										{row.user_full_name} juga bertugas di event lain hari ini —
-										transfer sekali untuk semuanya
-									</p>
-									{(() => {
-										const ikut = gab[row.assignment_id];
-										const awal = Math.max(
-											0,
-											total - (uangJalanPotong[row.assignment_id] ?? 0),
-										);
-										const items = lainHariIni(row);
-										const totalTf =
-											awal +
-											items
-												.filter((x) => ikut.includes(x.assignmentId))
-												.reduce(
-													(t, x) => t + Math.max(0, x.total - x.potong),
-													0,
-												);
-										return (
-											<>
-												<DaftarGabungan
-													awal={awal}
-													items={items}
-													ikut={ikut}
-													onToggle={(id) =>
-														setGab((g) => ({
-															...g,
-															[row.assignment_id]: ikut.includes(id)
-																? ikut.filter((x) => x !== id)
-																: [...ikut, id],
-														}))
-													}
-													total={totalTf}
-													mode="rencana"
-												/>
-												{ikut.length > 0 && (
-													<p className="text-[12px] leading-snug text-muted-foreground">
-														Transfer{" "}
-														<span
-															className="font-medium text-foreground"
-															data-nominal
-														>
-															{formatRupiah(totalTf)}
-														</span>{" "}
-														sekali, unggah buktinya di atas. Biaya admin di atas
-														untuk satu transfer itu, dibagi rata ke{" "}
-														{ikut.length + 1} event.{" "}
-														{planEnabled
-															? "Saat tiap event di-settle, fee-nya tercatat lunas dengan bukti ini."
-															: "Nyalakan “Transfer fee crew saat settle” di bawah supaya fee tercatat lunas saat settle."}
-													</p>
-												)}
-											</>
-										);
-									})()}
+									<PemberitahuanGabungan
+										crewName={row.user_full_name}
+										items={lainHariIni(row)}
+										on={gabOn[row.assignment_id] ?? false}
+										terhubung={Boolean(row.fee_gabungan)}
+										onChange={(v) =>
+											setGabOn((g) => ({ ...g, [row.assignment_id]: v }))
+										}
+									/>
+									{gabOn[row.assignment_id] &&
+										(() => {
+											const ikut = gab[row.assignment_id];
+											const awal = Math.max(
+												0,
+												total - (uangJalanPotong[row.assignment_id] ?? 0),
+											);
+											const items = lainHariIni(row);
+											const feeOf = (x: FeeSekalian) =>
+												feeLain[x.assignmentId] ?? x.fee;
+											const totalTf =
+												awal +
+												items
+													.filter((x) => ikut.includes(x.assignmentId))
+													.reduce(
+														(t, x) => t + hitungLain(x, feeOf(x)).bersih,
+														0,
+													);
+											return (
+												<>
+													<DaftarGabungan
+														awal={awal}
+														items={items}
+														ikut={ikut}
+														onToggle={(id) =>
+															setGab((g) => ({
+																...g,
+																[row.assignment_id]: ikut.includes(id)
+																	? ikut.filter((x) => x !== id)
+																	: [...ikut, id],
+															}))
+														}
+														total={totalTf}
+														mode="rencana"
+														feeOf={feeOf}
+														onFee={(id, n) =>
+															setFeeLain((f) => ({ ...f, [id]: n }))
+														}
+													/>
+													{ikut.length > 0 && (
+														<p className="text-[12px] leading-snug text-muted-foreground">
+															Transfer{" "}
+															<span
+																className="font-medium text-foreground"
+																data-nominal
+															>
+																{formatRupiah(totalTf)}
+															</span>{" "}
+															sekali, unggah buktinya di atas. Biaya admin di
+															atas untuk satu transfer itu, dibagi rata ke{" "}
+															{ikut.length + 1} event.{" "}
+															{planEnabled
+																? "Saat tiap event di-settle, fee-nya tercatat lunas dengan bukti ini."
+																: "Nyalakan “Transfer fee crew saat settle” di bawah supaya fee tercatat lunas saat settle."}
+														</p>
+													)}
+												</>
+											);
+										})()}
 								</div>
 							)}
 
@@ -1093,6 +1132,7 @@ export function CrewFeeForm({
 									cashAccounts={cashAccounts}
 									potongUangJalan={uangJalanPotong[row.assignment_id] ?? 0}
 									sekalian={row.user_id ? (feeSekalian[row.user_id] ?? []) : []}
+									terhubung={Boolean(row.fee_gabungan)}
 									proof={{
 										urls: row.payment_proof_urls,
 										labels: row.payment_proof_labels,
@@ -1218,7 +1258,10 @@ function CrewPayPanel({
 	potongUangJalan = 0,
 	sekalian = [],
 	proof,
+	terhubung = false,
 }: {
+	/** Fee ini sudah tergabung (fee_gabungan) dengan event lain hari itu. */
+	terhubung?: boolean;
 	potongUangJalan?: number;
 	/** Fee crew yang sama di event lain hari ini (belum dibayar) — bayar sekalian. */
 	sekalian?: FeeSekalian[];
@@ -1264,7 +1307,10 @@ function CrewPayPanel({
 	const [ikut, setIkut] = useState<string[]>(() =>
 		siap.map((s) => s.assignmentId),
 	);
-	const dipilih = siap.filter((s) => ikut.includes(s.assignmentId));
+	const [gabung, setGabung] = useState(terhubung);
+	const dipilih = gabung
+		? siap.filter((s) => ikut.includes(s.assignmentId))
+		: [];
 	const [rincian, setRincian] = useState<string | null>(null);
 	const cashOut =
 		Math.max(0, totalFee - potongUangJalan) +
@@ -1399,23 +1445,28 @@ function CrewPayPanel({
 				<Wallet className="h-3.5 w-3.5" /> Bayar fee crew ini
 			</div>
 			{sekalian.length > 0 && (
-				<div className="mb-3 space-y-1.5 rounded-xl border border-border-default bg-card p-3">
-					<p className="text-[12.5px] font-medium text-foreground">
-						{crewName} juga bertugas di event lain hari ini — bayar sekalian
-						dalam satu transfer
-					</p>
-					<DaftarGabungan
-						awal={Math.max(0, totalFee - potongUangJalan)}
+				<div className="mb-3 space-y-2 rounded-xl border border-border-default bg-card p-3">
+					<PemberitahuanGabungan
+						crewName={crewName}
 						items={sekalian}
-						ikut={ikut}
-						onToggle={(id) =>
-							setIkut((xs) =>
-								xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id],
-							)
-						}
-						total={cashOut - feeNum}
-						mode="bayar"
+						on={gabung}
+						terhubung={terhubung}
+						onChange={setGabung}
 					/>
+					{gabung && (
+						<DaftarGabungan
+							awal={Math.max(0, totalFee - potongUangJalan)}
+							items={sekalian}
+							ikut={ikut}
+							onToggle={(id) =>
+								setIkut((xs) =>
+									xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id],
+								)
+							}
+							total={cashOut - feeNum}
+							mode="bayar"
+						/>
+					)}
 					{dipilih.length > 0 && (
 						<p className="text-[12px] text-muted-foreground">
 							Pembukuan tetap per event (biaya admin dibagi rata).{" "}
@@ -1559,6 +1610,60 @@ function CrewPayPanel({
  * mode "bayar": event yang belum di-settle tidak bisa ikut (belum ada Hutang
  * Crew-nya). mode "rencana": boleh — dibayar saat event itu di-settle.
  */
+/**
+ * Pemberitahuan sebelum rincian gabungan (owner 1 Des 2026): crew ini juga
+ * bertugas di event lain hari itu + sakelar "Transfer sekalian". Rincian baru
+ * muncul kalau dinyalakan. Sudah tergabung → menyala & menyebut pasangannya
+ * (grupnya sama dilihat dari event mana pun).
+ */
+function PemberitahuanGabungan({
+	crewName,
+	items,
+	on,
+	terhubung,
+	onChange,
+}: {
+	crewName: string;
+	items: FeeSekalian[];
+	on: boolean;
+	terhubung: boolean;
+	onChange: (v: boolean) => void;
+}) {
+	const nama = items.map((x) => x.eventName).join(", ");
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+			<div className="min-w-0 flex-1 basis-56">
+				<p className="text-[12.5px] font-medium text-foreground">
+					{crewName} juga bertugas di {nama} hari ini
+				</p>
+				<p className="text-[12px] text-muted-foreground">
+					{terhubung && on
+						? `Tergabung dengan ${nama} — fee dibayar dalam satu transfer.`
+						: on
+							? "Satu transfer untuk semua event ini. Tersimpan setelah Simpan."
+							: "Mau ditransfer sekalian dalam satu transfer?"}
+				</p>
+			</div>
+			<label className="flex shrink-0 items-center gap-2 text-[12.5px] font-medium text-foreground">
+				Transfer sekalian
+				<Switch checked={on} onCheckedChange={() => onChange(!on)} />
+			</label>
+		</div>
+	);
+}
+
+/**
+ * Angka satu event lain di transfer gabungan. Fee boleh diganti owner (event
+ * belum di-settle): total & potongan uang jalan dihitung ulang dari sisa uang
+ * jalannya — rumus sama dengan potongPraSettle.
+ */
+function hitungLain(s: FeeSekalian, fee: number = s.fee) {
+	const total = fee + s.bonus + s.reimburse;
+	const potong =
+		s.sisaUj === null ? s.potong : Math.max(0, Math.min(s.sisaUj, total));
+	return { total, potong, bersih: Math.max(0, total - potong) };
+}
+
 function DaftarGabungan({
 	awal,
 	items,
@@ -1566,6 +1671,8 @@ function DaftarGabungan({
 	onToggle,
 	total,
 	mode,
+	feeOf,
+	onFee,
 }: {
 	awal: number;
 	items: FeeSekalian[];
@@ -1573,6 +1680,10 @@ function DaftarGabungan({
 	onToggle: (assignmentId: string) => void;
 	total: number;
 	mode: "bayar" | "rencana";
+	/** Fee yang sedang diisi owner (belum disimpan). */
+	feeOf?: (s: FeeSekalian) => number;
+	/** Ada = fee event lain (belum di-settle) bisa diisi manual. */
+	onFee?: (assignmentId: string, fee: number) => void;
 }) {
 	return (
 		<ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-card">
@@ -1585,11 +1696,14 @@ function DaftarGabungan({
 			{items.map((s) => {
 				const on = ikut.includes(s.assignmentId);
 				const bisa = mode === "rencana" || !s.alasan;
+				const fee = feeOf ? feeOf(s) : s.fee;
+				const h = hitungLain(s, fee);
+				const bisaUbah = Boolean(onFee) && s.sisaUj !== null;
 				const rincian = [
-					`Fee ${formatRupiah(s.fee)}`,
+					bisaUbah ? null : `Fee ${formatRupiah(fee)}`,
 					s.bonus > 0 ? `Bonus ${formatRupiah(s.bonus)}` : null,
 					s.reimburse > 0 ? `Reimburse ${formatRupiah(s.reimburse)}` : null,
-					s.potong > 0 ? `dipotong uang jalan ${formatRupiah(s.potong)}` : null,
+					h.potong > 0 ? `dipotong uang jalan ${formatRupiah(h.potong)}` : null,
 				]
 					.filter(Boolean)
 					.join(" · ");
@@ -1607,7 +1721,7 @@ function DaftarGabungan({
 									)}
 									data-nominal
 								>
-									{formatRupiah(Math.max(0, s.total - s.potong))}
+									{formatRupiah(h.bersih)}
 								</span>
 								{bisa && (
 									<button
@@ -1626,9 +1740,22 @@ function DaftarGabungan({
 								)}
 							</div>
 						</div>
-						<p className="text-[12px] text-muted-foreground">
-							<span data-nominal>{rincian}</span>
-							{" · "}
+						<div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-muted-foreground">
+							{bisaUbah && (
+								<span className="inline-flex items-center gap-1.5">
+									Fee
+									<RupiahInput
+										value={fee}
+										onValueChange={(n) => onFee?.(s.assignmentId, n)}
+										prefixLabel={null}
+										aria-label={`Fee ${s.eventName}`}
+										wrapperClassName="w-28"
+										className="h-7 rounded-full px-2.5 text-right text-[12.5px] md:text-[12.5px]"
+									/>
+								</span>
+							)}
+							{rincian ? <span data-nominal>{rincian}</span> : null}
+							{rincian || bisaUbah ? <span aria-hidden>·</span> : null}
 							<a
 								href={`/operations/${s.projectId}/rekap`}
 								target="_blank"
@@ -1637,7 +1764,7 @@ function DaftarGabungan({
 							>
 								Buka rekap
 							</a>
-						</p>
+						</div>
 						{s.alasan && mode === "bayar" && (
 							<p className="text-[12px] text-amber-700 dark:text-amber-300">
 								Belum di-settle — angka bisa berubah, settle dulu supaya bisa

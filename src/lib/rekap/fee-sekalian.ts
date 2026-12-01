@@ -87,6 +87,12 @@ export type FeeSekalian = {
 	admin: number;
 	/** Grup transfer gabungan (crew_assignments.fee_gabungan). */
 	gabungan: string | null;
+	/**
+	 * Sisa uang jalan yang bisa dipotong (event belum di-settle) — supaya fee
+	 * yang diubah owner di kartu langsung terhitung ulang potongannya.
+	 * null = event sudah di-settle (fee tidak bisa diubah dari kartu lain).
+	 */
+	sisaUj: number | null;
 	/** null = siap dibayar; selain itu alasan (mis. belum di-settle). */
 	alasan: string | null;
 };
@@ -138,9 +144,9 @@ export async function loadFeeSekalian(
 				bonus_amount: a.bonus_amount,
 				reimbursement_amount: a.reimbursement_amount,
 			};
-			const { total, potong } =
+			const { total, potong, sisaUj } =
 				e.status === "completed"
-					? await hitungBayarFee(db, src)
+					? { ...(await hitungBayarFee(db, src)), sisaUj: null }
 					: await pratinjauBayarFee(db, src);
 			if (total <= 0) continue;
 			const u = a.user_id as string;
@@ -154,6 +160,7 @@ export async function loadFeeSekalian(
 				reimburse: Number(a.reimbursement_amount ?? 0),
 				admin: Number(a.payment_admin_fee ?? 0),
 				gabungan: (a.fee_gabungan as string | null) ?? null,
+				sisaUj,
 				total,
 				potong,
 				alasan: alasanCache.get(e.id as string) ?? null,
@@ -189,12 +196,12 @@ export async function pratinjauBayarFee(
 			.eq("event_id", a.event_id)
 			.maybeSingle(),
 	]);
+	const mode = rk?.uj_sisa ?? null;
 	return {
 		total,
-		potong: potongPraSettle(
-			uj.sisaUangJalan(a.user_id),
-			total,
-			rk?.uj_sisa ?? null,
-		),
+		potong: potongPraSettle(uj.sisaUangJalan(a.user_id), total, mode),
+		// Crew mengembalikan sisa → tidak ada yang dipotong dari fee.
+		sisaUj:
+			mode === "kembalikan" ? 0 : Math.max(0, uj.sisaUangJalan(a.user_id)),
 	};
 }
