@@ -35,7 +35,9 @@ export function kindOf(category: string | null): Kind {
 	if (/wedding|akad|resepsi|nikah/.test(c)) return "wedding";
 	if (/engage|lamaran|tunangan/.test(c)) return "engagement";
 	if (/birthday|ulang|sweet/.test(c)) return "birthday";
-	if (/corporate|gathering|instansi|expo|event|kantor/.test(c))
+	if (
+		/corporate|gathering|instansi|keagamaan|komunitas|expo|event|kantor/.test(c)
+	)
 		return "corporate";
 	if (/wisuda|graduat|sekolah|lulus/.test(c)) return "wisuda";
 	return "lain";

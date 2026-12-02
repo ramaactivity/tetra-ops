@@ -90,8 +90,8 @@ export function parsePic(raw: string | null | undefined): {
  * wedding / keluarga / korporat / sekolah / keagamaan / lainnya) dibaca dulu;
  * kata kunci nama acara/catatan memperjelas. Jenis terisi tapi tak spesifik →
  * "event" (Yeki 2 Des: "Keagamaan/Komunitas" jatuh ke "" → Buat Event gagal
- * "Tipe Acara minimal 2 karakter"). Jenis kosong & tak ada kata kunci → ""
- * (owner memilih).
+ * "Tipe Acara minimal 2 karakter"). Keagamaan/komunitas → tipe sendiri
+ * (Rama 2 Des). Jenis kosong & tak ada kata kunci → "" (owner memilih).
  */
 export function guessCategory(data: InboxData): string {
 	const byName = guessFromName(data);
@@ -101,9 +101,7 @@ export function guessCategory(data: InboxData): string {
 		return byName === "engagement" ? "engagement" : "wedding";
 	if (/korporat|corporate|perusahaan|kantor/.test(jenis))
 		return byName === "gathering" ? "gathering" : "corporate";
-	// ponytail: keagamaan → "event" sampai Rama memutuskan tipe sendiri
-	// (usulan hermes-f7: event_type "keagamaan").
-	if (/keagamaan|agama|komunitas/.test(jenis)) return "event";
+	if (/keagamaan|agama|komunitas/.test(jenis)) return "keagamaan";
 	return byName || "event";
 }
 
@@ -117,6 +115,12 @@ function guessFromName(data: InboxData): string {
 	if (/gathering|outing/.test(s)) return "gathering";
 	if (/\bpt\b|\bcv\b|corporate|kantor|company|anniversary/.test(s))
 		return "corporate";
+	if (
+		/natal|paskah|gereja|jemaat|pengajian|majelis|masjid|halal\s*bihalal/.test(
+			s,
+		)
+	)
+		return "keagamaan";
 	// "Rizky & Nadia" — pasangan tanpa kata kunci lain.
 	if (/\S\s*&\s*\S/.test(s)) return "wedding";
 	return "";

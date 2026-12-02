@@ -337,6 +337,13 @@ const NAME_TPL: Record<string, NameTpl> = {
 		client: { label: "Instansi", placeholder: "Kemenag DKI" },
 		title: { label: "Nama acara", placeholder: "Rapat Kerja 2026" },
 	},
+	keagamaan: {
+		client: {
+			label: "Gereja / masjid / komunitas",
+			placeholder: "HKBP Jatisampurna",
+		},
+		title: { label: "Nama acara", placeholder: "Perayaan Natal 2026" },
+	},
 };
 NAME_TPL.pernikahan = NAME_TPL.wedding;
 NAME_TPL.gathering = NAME_TPL.corporate;

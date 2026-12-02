@@ -289,7 +289,7 @@ test("backdrop yang masih dibahas tidak ditebak", async () => {
 test("kategori: jenis bot dibaca dulu, nama acara memperjelas", () => {
 	assert.equal(
 		guessCategory({ nama_acara: "Acara Natal", jenis: "Keagamaan/Komunitas" }),
-		"event",
+		"keagamaan",
 	);
 	assert.equal(
 		guessCategory({ nama_acara: "Lamaran Rani", jenis: "Wedding" }),
@@ -308,4 +308,8 @@ test("kategori: jenis bot dibaca dulu, nama acara memperjelas", () => {
 		"event",
 	);
 	assert.equal(guessCategory({ nama_acara: "Arisan" }), "");
+	assert.equal(
+		guessCategory({ nama_acara: "Perayaan Natal Jemaat" }),
+		"keagamaan",
+	);
 });

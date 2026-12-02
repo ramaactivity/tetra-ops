@@ -30,6 +30,7 @@ const LABEL_KATEGORI: Record<string, string> = {
 	corporate: "Korporat",
 	gathering: "Gathering",
 	instansi: "Instansi",
+	keagamaan: "Keagamaan / Komunitas",
 	event: "Event",
 	wisuda: "Wisuda",
 };

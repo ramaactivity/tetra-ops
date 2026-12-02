@@ -108,6 +108,7 @@ const CATEGORY_DOT: Record<string, string> = {
 	reuni: "bg-muted-foreground/50",
 	corporate: "bg-foreground",
 	instansi: "bg-muted-foreground/50",
+	keagamaan: "bg-muted-foreground/50",
 	event: "bg-muted-foreground/50",
 };
 

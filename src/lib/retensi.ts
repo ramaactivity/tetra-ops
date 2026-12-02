@@ -12,6 +12,7 @@ export const KATEGORI_B2B = [
 	"corporate",
 	"gathering",
 	"instansi",
+	"keagamaan",
 	"event",
 	"wisuda",
 ] as const;
