@@ -85,9 +85,31 @@ export function parsePic(raw: string | null | undefined): {
 	return { name, wa: phone ? formatPhoneLocal(phone) : "" };
 }
 
-/** Tebakan kategori dari nama acara/catatan; kosong = owner memilih. */
+/**
+ * Kategori event (master event_types) dari isian bot. `jenis` (6 grup bot:
+ * wedding / keluarga / korporat / sekolah / keagamaan / lainnya) dibaca dulu;
+ * kata kunci nama acara/catatan memperjelas. Jenis terisi tapi tak spesifik →
+ * "event" (Yeki 2 Des: "Keagamaan/Komunitas" jatuh ke "" → Buat Event gagal
+ * "Tipe Acara minimal 2 karakter"). Jenis kosong & tak ada kata kunci → ""
+ * (owner memilih).
+ */
 export function guessCategory(data: InboxData): string {
+	const byName = guessFromName(data);
+	const jenis = (data.jenis ?? "").toLowerCase();
+	if (!jenis) return byName;
+	if (/wedding|nikah|pernikahan/.test(jenis))
+		return byName === "engagement" ? "engagement" : "wedding";
+	if (/korporat|corporate|perusahaan|kantor/.test(jenis))
+		return byName === "gathering" ? "gathering" : "corporate";
+	// ponytail: keagamaan → "event" sampai Rama memutuskan tipe sendiri
+	// (usulan hermes-f7: event_type "keagamaan").
+	if (/keagamaan|agama|komunitas/.test(jenis)) return "event";
+	return byName || "event";
+}
+
+function guessFromName(data: InboxData): string {
 	const s = `${data.nama_acara ?? ""} ${data.catatan ?? ""}`.toLowerCase();
+	if (/lamaran|tunangan|engagement/.test(s)) return "engagement";
 	if (/wedding|nikah|resepsi|akad|pengantin|ngunduh/.test(s)) return "wedding";
 	if (/wisuda|graduation|kelulusan|perpisahan/.test(s)) return "wisuda";
 	if (/ulang tahun|ultah|birthday|sweet\s*\d+|\b\d{1,2}(th|st|nd)\b/.test(s))
@@ -113,7 +135,8 @@ export function parseUnitCount(v: string | null | undefined): number {
 	return Math.min(3, Math.max(1, n));
 }
 
-const NOTE_KEYS: Array<[keyof InboxData, string]> = [
+/** Kunci bot tanpa kolom event sendiri → baris catatan crew (juga dipakai bot-updates). */
+export const NOTE_KEYS: Array<[keyof InboxData, string]> = [
 	["instagram", "Instagram"],
 	["jumlah_tamu", "Jumlah tamu"],
 	["kontak_wo", "Kontak WO"],

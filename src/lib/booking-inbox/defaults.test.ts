@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PackageOption } from "@/components/booking/booking-form";
-import { inboxToBookingDefaults, parsePic, parseUnitCount } from "./defaults";
+import {
+	guessCategory,
+	inboxToBookingDefaults,
+	parsePic,
+	parseUnitCount,
+} from "./defaults";
 
 const pkg = (
 	id: string,
@@ -279,4 +284,28 @@ test("backdrop yang masih dibahas tidak ditebak", async () => {
 	);
 	assert.equal(matchBackdrop("dekorasi dari klien", bds), "client");
 	assert.equal(matchBackdrop("cetak banner desain klien", bds), "banner");
+});
+
+test("kategori: jenis bot dibaca dulu, nama acara memperjelas", () => {
+	assert.equal(
+		guessCategory({ nama_acara: "Acara Natal", jenis: "Keagamaan/Komunitas" }),
+		"event",
+	);
+	assert.equal(
+		guessCategory({ nama_acara: "Lamaran Rani", jenis: "Wedding" }),
+		"engagement",
+	);
+	assert.equal(
+		guessCategory({ nama_acara: "Family Gathering PT X", jenis: "Korporat" }),
+		"gathering",
+	);
+	assert.equal(
+		guessCategory({ nama_acara: "Ultah Kayla 17th", jenis: "Keluarga" }),
+		"birthday",
+	);
+	assert.equal(
+		guessCategory({ nama_acara: "Arisan", jenis: "Keluarga" }),
+		"event",
+	);
+	assert.equal(guessCategory({ nama_acara: "Arisan" }), "");
 });
