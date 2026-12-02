@@ -29,6 +29,7 @@ import {
 } from "@/lib/telegram/client";
 import { tgEscape } from "@/lib/telegram/format";
 import {
+	autoConfirmGates,
 	type BankLite,
 	BotDraftSchema,
 	type DraftRow,
@@ -745,19 +746,26 @@ export async function konfirmasiCore(
 	const banks = await receivingBanks(admin);
 	if (!banks.some((b) => b.id === bankAccountId))
 		return { ok: false, error: "Pilih rekening tujuan yang menerima uang." };
+	// Event dibaca juga lewat Booking Masuk/dokumen: draft yang tertaut ke kartu
+	// yang kemudian jadi event belum tentu punya event_id sendiri.
+	const evId = await eventOfDraft(admin, d);
 	const target = {
 		booking_inbox_id: d.booking_inbox_id,
 		document_id: d.document_id,
-		event_id: d.event_id,
+		event_id: evId,
 	};
 	const sisa = await sisaTagihan(admin, target, d.id);
-	if (sisa == null)
+	// Booking Masuk yang belum jadi event belum punya tagihan untuk dicek →
+	// tetap boleh disetujui; masuk buku saat event dibuat lewat logPaymentCore
+	// (guard lebih bayar & cutoff jalan di sana). Yeki 2 Des: tombol mentok.
+	const tungguEvent = sisa == null && Boolean(d.booking_inbox_id) && !evId;
+	if (sisa == null && !tungguEvent)
 		return {
 			ok: false,
 			error:
-				"Tagihan klien ini belum ketemu (belum ada invoice/quotation). Buat invoice dulu supaya sisa tagihan bisa dicek.",
+				"Bukti ini belum tertaut ke klien mana pun. Klik Ubah lalu pilih event-nya, atau buat event / invoice untuk klien ini dulu.",
 		};
-	if (d.nominal > sisa)
+	if (sisa != null && d.nominal > sisa)
 		return {
 			ok: false,
 			error: `Nominal ${rpx(d.nominal)} melebihi sisa tagihan ${rpx(sisa)}. Koreksi nominal atau tagihannya dulu.`,
@@ -985,6 +993,84 @@ export async function postIfEventExists(
 		return false;
 	}
 	return (await postApprovedDrafts(ev, actor, opts)).posted > 0;
+}
+
+/**
+ * Bukti transfer yang masuk SEBELUM kartu Booking Masuk-nya terbentuk tidak
+ * pernah tertaut — resolveDraftTarget hanya jalan saat bukti masuk (Yeki 2 Des:
+ * bukti 21:31:35, kartu 21:31:45). Dipanggil tiap kali bot membuat/memperbarui
+ * kartu: bukti `menunggu` tanpa tujuan sama sekali, milik klien yang sama
+ * (jid / 9 digit nomor), ≤7 hari → ditautkan ke kartu ini, syarat dihitung
+ * ulang. Klien yang sudah punya acara mendatang dilewati (bisa jadi pelunasan
+ * acara lama — owner yang memilih lewat Ubah). Hasil = jumlah yang ditautkan.
+ */
+export async function linkOrphanDrafts(
+	admin: SupabaseClient,
+	inboxId: string,
+): Promise<number> {
+	const { data: ib, error: ibErr } = await admin
+		.from("booking_inbox")
+		.select("id, wa_jid, client_wa, event_id")
+		.eq("id", inboxId)
+		.maybeSingle();
+	if (ibErr) throw new Error(`booking_inbox: ${ibErr.message}`);
+	if (!ib) return 0;
+	const tail = phoneTail(ib.client_wa as string | null);
+	const ors: string[] = [];
+	if (ib.wa_jid) ors.push(`wa_jid.eq."${ib.wa_jid}"`);
+	if (tail.length === 9) ors.push(`client_wa.like.*${tail}`);
+	if (!ors.length) return 0;
+	const { data, error } = await admin
+		.from("payment_drafts")
+		.select("*")
+		.eq("status", "menunggu")
+		.is("booking_inbox_id", null)
+		.is("event_id", null)
+		.is("document_id", null)
+		.gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString())
+		.or(ors.join(","));
+	if (error) throw new Error(`payment_drafts: ${error.message}`);
+	const drafts = (data ?? []) as DraftRow[];
+	if (!drafts.length) return 0;
+	const evId = (ib.event_id as string | null) ?? null;
+	if (
+		!evId &&
+		(await upcomingEventsByPhone(admin, ib.client_wa as string | null)).length
+	)
+		return 0;
+	const target: DraftTarget = {
+		...((evId && (await targetForEvent(admin, evId))) || {
+			document_id: null,
+			event_id: null,
+		}),
+		booking_inbox_id: ib.id as string,
+	};
+	let linked = 0;
+	for (const d of drafts) {
+		const gerbang = autoConfirmGates({
+			nominal: d.nominal,
+			bankMatched: Boolean(d.bank_account_id),
+			sisa: await sisaTagihan(admin, target, d.id),
+			confidence: d.confidence,
+			duplicate: await hasDuplicate(admin, {
+				draftId: d.id,
+				nominal: d.nominal,
+				target,
+				client_wa: d.client_wa,
+			}),
+		});
+		const { data: up, error: upErr } = await admin
+			.from("payment_drafts")
+			.update({ ...target, gerbang })
+			.eq("id", d.id)
+			.eq("status", "menunggu")
+			.is("booking_inbox_id", null)
+			.select("id")
+			.maybeSingle();
+		if (upErr) throw new Error(`payment_drafts: ${upErr.message}`);
+		if (up) linked++;
+	}
+	return linked;
 }
 
 /** Draft milik satu Booking Masuk (terbaru dulu). `supabase` ber-RLS owner. */

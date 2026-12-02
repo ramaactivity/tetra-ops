@@ -28,6 +28,13 @@ const txt = z
 	.nullish()
 	.transform((v) => (v?.trim() ? v.trim() : null));
 
+/** `catatan` boleh panjang: 3 dari 5 booking aktif (2 Des) 321–538 huruf. */
+const txtPanjang = z
+	.string()
+	.max(2000)
+	.nullish()
+	.transform((v) => (v?.trim() ? v.trim() : null));
+
 export const INBOX_DATA_KEYS = [
 	"nama_acara",
 	/** Jenis acara dari bot (6 grup Hermes: wedding, keluarga, korporat, …). */
@@ -126,7 +133,10 @@ export const BotBookingSchema = z.object({
 	data: z
 		.object(
 			Object.fromEntries(
-				INBOX_DATA_KEYS.map((k) => [k, k === "tanggal_iso" ? isoDate : txt]),
+				INBOX_DATA_KEYS.map((k) => [
+					k,
+					k === "tanggal_iso" ? isoDate : k === "catatan" ? txtPanjang : txt,
+				]),
 			) as Record<InboxDataKey, typeof txt>,
 		)
 		.partial()

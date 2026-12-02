@@ -9,6 +9,7 @@ import {
 	type InboxStore,
 } from "@/lib/booking-inbox/core";
 import { isAuthorizedBot } from "@/lib/bot-auth";
+import { linkOrphanDrafts } from "@/lib/payment-drafts/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -84,6 +85,12 @@ export async function POST(req: NextRequest) {
 			store,
 			appUrl: process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin,
 		});
+		// Bukti DP yang datang lebih dulu dari kartu ini → tautkan (pelengkap:
+		// gagal tidak menggagalkan booking).
+		if (res.status === 200 && "id" in res.body)
+			await linkOrphanDrafts(supabase, res.body.id).catch((e) =>
+				console.error("[api/bot/booking] tautkan bukti DP:", e),
+			);
 		return NextResponse.json(res.body, { status: res.status });
 	} catch (e) {
 		console.error("[api/bot/booking]", e);

@@ -73,8 +73,18 @@ test("body tidak valid → 400", async () => {
 	assert.equal((await call(store, null)).status, 400);
 	assert.equal((await call(store, { ...body, external_id: "" })).status, 400);
 	assert.equal((await call(store, { ...body, sumber: "lain" })).status, 400);
-	const long = { ...body, data: { catatan: "x".repeat(301) } };
+	const long = { ...body, data: { nama_acara: "x".repeat(301) } };
 	assert.equal((await call(store, long)).status, 400);
+	const catatan = { ...body, data: { catatan: "x".repeat(2001) } };
+	assert.equal((await call(store, catatan)).status, 400);
+});
+
+test("catatan panjang (538 huruf) diterima utuh", async () => {
+	const { rows, store } = memStore();
+	const panjang = "y".repeat(538);
+	const res = await call(store, { ...body, data: { catatan: panjang } });
+	assert.equal(res.status, 200);
+	assert.equal([...rows.values()][0].data.catatan, panjang);
 });
 
 test("kolom data kosong/null/tak dikenal tidak ditolak", async () => {
