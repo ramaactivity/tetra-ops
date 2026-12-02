@@ -309,6 +309,7 @@ test("add-on dari master + minimal order; klien organisasi → u.p.", () => {
 	assert.equal(p.items[1].name, "Guest Books Photo");
 	assert.equal(p.items[1].unit_price, 200_000);
 	assert.equal(p.items[2].qty, 100);
+	assert.ok(p.items[2].includes.includes("Minimal order 100 pcs"));
 	assert.equal(p.client.name, "PT Maju");
 	assert.equal(p.client.attn, "Dimas");
 });
@@ -371,6 +372,7 @@ test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, tra
 	assert.equal(bc?.qty, 8);
 	assert.ok(bc?.includes.includes("Rangka multiplex"));
 	assert.ok(bc?.includes.includes("Luas 7,2 m², dibulatkan ke 8 m²"));
+	assert.ok(!bc?.includes.some((s) => s.startsWith("Minimal order")));
 	const lm = items.find((i) => i.addon_id === "lm");
 	assert.equal(lm?.qty, 6);
 	assert.equal(lm?.needs_admin_price, true);

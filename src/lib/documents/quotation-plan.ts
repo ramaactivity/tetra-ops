@@ -408,6 +408,9 @@ export function planQuotation(
 			({ name, qty } = l);
 			luas = l.catatan;
 		}
+		// Klien pesan di bawah minimal → dinaikkan & dijelaskan di dokumen; kalau
+		// sudah di atas minimal, poin "Minimal order" cuma membingungkan.
+		const naikKeMin = Boolean(addon.min_qty && qty < addon.min_qty);
 		if (addon.min_qty && qty < addon.min_qty) {
 			catatan.push(
 				`${addon.name}: minimal order ${addon.min_qty} — qty dinaikkan dari ${qty}.`,
@@ -422,7 +425,11 @@ export function planQuotation(
 				...(addon.unit ? [`Per ${addon.unit}`] : []),
 				...(addon.includes ?? []),
 				...(luas ? [luas] : []),
-				...(addon.min_qty ? [`Minimal order ${addon.min_qty}`] : []),
+				...(naikKeMin
+					? [
+							`Minimal order ${addon.min_qty}${addon.unit ? ` ${addon.unit}` : ""}`,
+						]
+					: []),
 				...(adminPrice ? ["Harga diisi admin"] : []),
 			],
 			qty,
