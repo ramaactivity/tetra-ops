@@ -5,10 +5,12 @@ import type {
 import {
 	INBOX_DATA_KEYS,
 	INBOX_DATA_LABEL,
+	type InboxAddon,
 	type InboxData,
 	type InboxDataKey,
 } from "@/lib/booking-inbox/core";
 import {
+	inboxAddonLine,
 	matchBackdrop,
 	NOTE_KEYS,
 	parseFrameSize,
@@ -18,7 +20,7 @@ import {
 	parseUnitCount,
 } from "@/lib/booking-inbox/defaults";
 import { parseExtraPics } from "@/lib/events/extra-pics";
-import { formatDateID } from "@/lib/format";
+import { formatDateID, formatRupiah as rp } from "@/lib/format";
 import { applyRevisi, type RevisiAddon, type RevisiPackage } from "./revisi";
 
 /**
@@ -33,9 +35,16 @@ import { applyRevisi, type RevisiAddon, type RevisiPackage } from "./revisi";
  *  - skip   → sudah sama / tidak dipakai
  */
 
+/** Kolom event_bot_updates: kunci data bot, atau "addon" (nilai = JSON add-on). */
+export type BotKolom = InboxDataKey | "addon";
+
 /** Label untuk owner (tanggal_iso tampil sebagai "Tanggal"). */
-export const botLabel = (k: InboxDataKey) =>
-	k === "tanggal_iso" ? "Tanggal" : INBOX_DATA_LABEL[k];
+export const botLabel = (k: BotKolom) =>
+	k === "addon"
+		? "Add-on"
+		: k === "tanggal_iso"
+			? "Tanggal"
+			: INBOX_DATA_LABEL[k];
 
 /** Kolom kosong yang boleh langsung diisi tanpa owner. */
 export const AUTO_SET = new Set<InboxDataKey>([
@@ -295,11 +304,96 @@ export function planBotUpdate(
 	}
 }
 
+/** Nilai baris add-on: JSON stabil tanpa kutipan (dasar dedupe). */
+export const addonNilai = (a: InboxAddon) =>
+	JSON.stringify({
+		nama: a.nama,
+		jumlah: a.jumlah ?? null,
+		qty: a.qty ?? null,
+		harga_sepakat: a.harga_sepakat ?? null,
+		disetujui_oleh: a.disetujui_oleh ?? null,
+	});
+
+/**
+ * Add-on dari chat → selalu usulan (mengubah total). Sudah ada di event
+ * dengan jumlah & harga sama → skip ("sama"). Nama tak ada di katalog →
+ * dibuka di Edit booking.
+ */
+export function planAddon(
+	a: InboxAddon,
+	cur: BookingFormDefaults,
+	cat: BotCatalog,
+): BotPlan {
+	const label = "Add-on";
+	const oleh = a.disetujui_oleh
+		? `Disetujui ${a.disetujui_oleh} di chat.`
+		: null;
+	const r = inboxAddonLine(a, cat.addons);
+	if ("error" in r)
+		return {
+			kind: "edit",
+			label,
+			lama: "",
+			baru: [a.nama, a.jumlah].filter(Boolean).join(" "),
+			patch: {},
+			kosong: true,
+			catatan: [r.error, oleh].filter(Boolean).join(" "),
+		};
+	const list = cur.addons ?? [];
+	const i = list.findIndex((x) => x.addon_id === r.addon.id);
+	const fmt = (q: number, unit: number) =>
+		`${r.addon.name} · ${q} × ${rp(unit)}`;
+	const unitBaru = r.line.unit_price ?? r.addon.price;
+	const old = i >= 0 ? list[i] : null;
+	if (
+		old &&
+		old.quantity === r.line.quantity &&
+		(old.unit_price ?? r.addon.price) === unitBaru
+	)
+		return { kind: "skip" };
+	const next = [...list];
+	if (old) next[i] = r.line;
+	else next.push(r.line);
+	return {
+		kind: "set",
+		label,
+		lama: old ? fmt(old.quantity, old.unit_price ?? r.addon.price) : "",
+		baru: fmt(r.line.quantity, unitBaru),
+		patch: { addons: next },
+		kosong: !old,
+		...(r.selisih || oleh
+			? {
+					catatan: [r.selisih && `Selisih: ${r.selisih}.`, oleh]
+						.filter(Boolean)
+						.join(" "),
+				}
+			: {}),
+	};
+}
+
+/** Satu baris tersimpan → rencana dari isi event sekarang. */
+export function planRow(
+	kolom: BotKolom,
+	nilai: string,
+	cur: BookingFormDefaults,
+	cat: BotCatalog,
+	kiriman: InboxData,
+): BotPlan {
+	if (kolom !== "addon") return planBotUpdate(kolom, nilai, cur, cat, kiriman);
+	try {
+		return planAddon(JSON.parse(nilai) as InboxAddon, cur, cat);
+	} catch {
+		return { kind: "skip" };
+	}
+}
+
 export type PlannedRow = {
-	kolom: InboxDataKey;
+	kolom: BotKolom;
 	nilai: string;
 	plan: Exclude<BotPlan, { kind: "skip" }>;
 	mode: "auto" | "usulan";
+	/** Kutipan khusus baris ini (add-on membawa kutipannya sendiri). */
+	kutipan?: string | null;
 };
 
 /** Satu kiriman → baris yang perlu dicatat (urut INBOX_DATA_KEYS). */
@@ -309,9 +403,12 @@ export function planKiriman(
 	cat: BotCatalog,
 	/** `${kolom}\u0000${nilai}` yang sudah pernah dicatat (dedupe). */
 	seen: Set<string>,
-): { rows: PlannedRow[]; sama: InboxDataKey[] } {
+	addons: InboxAddon[] = [],
+	/** Pengirim WO/vendor: tidak ada yang diisi otomatis. */
+	hanyaUsulan = false,
+): { rows: PlannedRow[]; sama: BotKolom[] } {
 	const rows: PlannedRow[] = [];
-	const sama: InboxDataKey[] = [];
+	const sama: BotKolom[] = [];
 	for (const k of INBOX_DATA_KEYS) {
 		const nilai = kiriman[k]?.trim();
 		if (!nilai) continue;
@@ -325,9 +422,25 @@ export function planKiriman(
 			continue;
 		}
 		const auto =
-			plan.kind === "note" ||
-			(plan.kind === "set" && plan.kosong && AUTO_SET.has(k));
+			!hanyaUsulan &&
+			(plan.kind === "note" ||
+				(plan.kind === "set" && plan.kosong && AUTO_SET.has(k)));
 		rows.push({ kolom: k, nilai, plan, mode: auto ? "auto" : "usulan" });
+	}
+	for (const a of addons) {
+		const nilai = addonNilai(a);
+		const plan = seen.has(`addon\u0000${nilai}`)
+			? ({ kind: "skip" } as const)
+			: planAddon(a, cur, cat);
+		if (plan.kind === "skip") sama.push("addon");
+		else
+			rows.push({
+				kolom: "addon",
+				nilai,
+				plan,
+				mode: "usulan",
+				kutipan: a.kutipan,
+			});
 	}
 	return { rows, sama };
 }

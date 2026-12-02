@@ -82,7 +82,10 @@ export function parseRevisiArgs(a: Record<string, unknown>): RevisiArgs | Err {
 	return out;
 }
 
-function resolveAddon(list: RevisiAddon[], q: string): RevisiAddon | Err {
+export function resolveAddon(
+	list: RevisiAddon[],
+	q: string,
+): RevisiAddon | Err {
 	const ql = q.toLowerCase();
 	const exact =
 		list.find((a) => a.id === q) ??

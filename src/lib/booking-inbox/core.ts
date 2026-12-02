@@ -162,6 +162,53 @@ const isoDate = z
 		v && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : null,
 	);
 
+/**
+ * Add-on dari chat. `harga_sepakat` = TOTAL baris yang disebut/disetujui di
+ * chat (Yeki: "Break Time 3 jam Rp300.000" → 300000, qty 3); kosong = harga
+ * katalog. `kutipan` boleh kalimat admin (Rama dari HP), bukan hanya klien.
+ */
+export const BotAddonSchema = z.object({
+	nama: z.string().trim().min(1).max(120),
+	jumlah: z.string().trim().max(60).nullish(),
+	qty: z.number().positive().max(999).nullish(),
+	harga_sepakat: z.number().int().nonnegative().max(100_000_000).nullish(),
+	disetujui_oleh: z.enum(["admin", "klien"]).nullish(),
+	kutipan: z.string().trim().max(1000).nullish(),
+});
+export type InboxAddon = z.output<typeof BotAddonSchema>;
+
+const addonKey = (a: Pick<InboxAddon, "nama">) =>
+	a.nama.trim().toLowerCase().replace(/\s+/g, " ");
+const sameAddon = (a: InboxAddon, b: InboxAddon) =>
+	(a.jumlah ?? null) === (b.jumlah ?? null) &&
+	(a.qty ?? null) === (b.qty ?? null) &&
+	(a.harga_sepakat ?? null) === (b.harga_sepakat ?? null);
+
+/** Gabung per nama add-on: kiriman baru menggantikan yang lama dengan nama sama. */
+export function mergeAddons(
+	prev: InboxAddon[] | null | undefined,
+	incoming: InboxAddon[] | null | undefined,
+): InboxAddon[] {
+	const out = [...(prev ?? [])];
+	for (const a of incoming ?? []) {
+		const i = out.findIndex((x) => addonKey(x) === addonKey(a));
+		if (i >= 0) out[i] = a;
+		else out.push(a);
+	}
+	return out;
+}
+
+/** Add-on kiriman ini yang baru / berubah dibanding isi kartu. */
+export function changedAddons(
+	prev: InboxAddon[] | null | undefined,
+	incoming: InboxAddon[] | null | undefined,
+): InboxAddon[] {
+	return (incoming ?? []).filter((a) => {
+		const old = (prev ?? []).find((x) => addonKey(x) === addonKey(a));
+		return !old || !sameAddon(old, a);
+	});
+}
+
 export const BotBookingSchema = z.object({
 	external_id: z.string().trim().min(3).max(200),
 	wa_jid: z.string().trim().min(3).max(200),
@@ -183,6 +230,10 @@ export const BotBookingSchema = z.object({
 	event_id: z.uuid().nullish(),
 	/** Bukti untuk owner: {kunci data: "cuplikan chat klien"}. */
 	sumber_kutipan: z.record(z.string(), z.string().max(1000)).nullish(),
+	/** Add-on dari chat (terpisah dari `data`). Tidak dikirim = tetap. */
+	addons: z.array(BotAddonSchema).max(20).nullish(),
+	/** Yang chat WO/vendor (bukan klien acaranya) → semua isian jadi usulan owner. */
+	hanya_usulan: z.boolean().nullish(),
 	data: z
 		.object(
 			Object.fromEntries(
@@ -209,6 +260,7 @@ export type InboxRow = {
 	dp_dilaporkan_at: string | null;
 	bukti_url: string | null;
 	data: InboxData;
+	addons: InboxAddon[];
 	lengkap: boolean;
 	status: InboxStatus;
 	event_id: string | null;
@@ -275,6 +327,7 @@ export function planUpsert(
 				client_wa: top.client_wa ?? fill?.client_wa ?? null,
 				client_name: top.client_name ?? fill?.client_name ?? null,
 				data: fillEmpty(incoming, fill?.data ?? {}),
+				addons: body.addons ?? [],
 				lengkap: body.lengkap ?? false,
 				status: "baru",
 				event_id: null,
@@ -296,10 +349,13 @@ export function planUpsert(
 		dp_dilaporkan_at: top.dp_dilaporkan_at ?? existing.dp_dilaporkan_at,
 		bukti_url: top.bukti_url ?? existing.bukti_url,
 		data,
+		addons: mergeAddons(existing.addons, body.addons),
 		lengkap: body.lengkap ?? existing.lengkap,
 	};
 	if (existing.status === "jadi_event") {
-		const changed = !sameData(existing.data, data);
+		const changed =
+			!sameData(existing.data, data) ||
+			changedAddons(existing.addons, body.addons).length > 0;
 		patch.berubah_setelah_event = existing.berubah_setelah_event || changed;
 	}
 	return { action: "update", patch };
@@ -359,6 +415,10 @@ export type BotBookingResponse = {
 		| { error: string; issues?: unknown };
 	/** Isian yang dikirim bot kali ini (yang terisi saja) + kutipannya. */
 	kiriman?: InboxData;
+	/** Add-on yang baru / berubah dibanding kartu. */
+	kirimanAddons?: InboxAddon[];
+	/** Tidak ada yang diisi otomatis ke event (pengirim WO/vendor). */
+	hanyaUsulan?: boolean;
 	kutipan?: Record<string, string> | null;
 };
 
@@ -435,6 +495,8 @@ export async function handleBotBooking(params: {
 					filled(v) && (existing?.data?.[k as InboxDataKey] ?? null) !== v,
 			),
 		) as InboxData,
+		kirimanAddons: changedAddons(existing?.addons, body.addons),
+		hanyaUsulan: body.hanya_usulan === true,
 		kutipan: body.sumber_kutipan ?? null,
 	};
 }

@@ -177,3 +177,68 @@ test("callback tombol Telegram", () => {
 	assert.deepEqual(parseBotUpdateCallback(`bu:c:${id}`)?.action, "cadangan");
 	assert.equal(parseBotUpdateCallback(`dp:k:${id}`), null);
 });
+
+test("add-on dari chat: harga sepakat = total baris, sama → tidak jadi usulan", () => {
+	const c: BotCatalog = {
+		...cat,
+		addons: [{ id: "bt", name: "Break Time", price: 150_000 }],
+	};
+	const yeki = {
+		nama: "Break Time",
+		jumlah: "3 jam",
+		qty: 3,
+		harga_sepakat: 300_000,
+		disetujui_oleh: "admin" as const,
+		kutipan: "ok kak break time 3 jam 300rb",
+	};
+	const r = planKiriman({}, ev(), c, new Set(), [yeki]);
+	assert.equal(r.rows.length, 1);
+	const row = r.rows[0];
+	assert.equal(row.kolom, "addon");
+	assert.equal(row.mode, "usulan");
+	assert.equal(row.kutipan, yeki.kutipan);
+	assert.ok(row.plan.kind === "set");
+	if (row.plan.kind !== "set") return;
+	assert.deepEqual(row.plan.patch.addons, [
+		{ addon_id: "bt", quantity: 3, unit_price: 100_000 },
+	]);
+	assert.match(String(row.plan.catatan), /katalog Rp\s?150\.000/);
+	// Sudah ada di event dengan jumlah & harga sama → "sama".
+	const same = planKiriman(
+		{},
+		ev({ addons: [{ addon_id: "bt", quantity: 3, unit_price: 100_000 }] }),
+		c,
+		new Set(),
+		[yeki],
+	);
+	assert.deepEqual(same, { rows: [], sama: ["addon"] });
+	// Total tak habis dibagi → 1 × total; nama asing → lewat Edit booking.
+	const odd = planKiriman({}, ev(), c, new Set(), [
+		{ nama: "Break Time", qty: 3, harga_sepakat: 250_000 },
+		{ nama: "Karaoke", qty: 1 },
+	]);
+	assert.ok(odd.rows[0].plan.kind === "set");
+	if (odd.rows[0].plan.kind === "set")
+		assert.deepEqual(odd.rows[0].plan.patch.addons, [
+			{ addon_id: "bt", quantity: 1, unit_price: 250_000 },
+		]);
+	assert.equal(odd.rows[1].plan.kind, "edit");
+});
+
+test("pengirim WO/vendor (hanya_usulan): tidak ada yang diisi otomatis", () => {
+	const r = planKiriman(
+		{ pic: "Dimas 0813-1111-2222", catatan: "booth dekat pelaminan" },
+		ev(),
+		cat,
+		new Set(),
+		[],
+		true,
+	);
+	assert.deepEqual(
+		r.rows.map((x) => [x.kolom, x.plan.kind, x.mode]),
+		[
+			["pic", "set", "usulan"],
+			["catatan", "note", "usulan"],
+		],
+	);
+});

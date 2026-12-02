@@ -130,6 +130,8 @@ export async function POST(req: NextRequest) {
 					inboxId: res.body.id,
 					kiriman: res.kiriman ?? {},
 					kutipan: res.kutipan,
+					addons: res.kirimanAddons ?? [],
+					hanyaUsulan: res.hanyaUsulan,
 				}).catch((e) => {
 					console.error("[api/bot/booking] pembaruan event:", e);
 					return {

@@ -129,6 +129,11 @@ export default async function NewBookingPage({
 				inboxItem,
 				(packages ?? []) as PackageOption[],
 				(backdrops ?? []) as BackdropOption[],
+				(addons ?? []).map((a) => ({
+					id: a.id as string,
+					name: a.name as string,
+					price: Number(a.price),
+				})),
 			)
 		: undefined;
 	// Dokumen + Booking Masuk sekaligus → gabungan (harga dari dokumen, jam/PIC

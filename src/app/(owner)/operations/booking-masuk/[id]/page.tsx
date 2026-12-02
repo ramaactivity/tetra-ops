@@ -26,9 +26,12 @@ import {
 	inboxJudul,
 	inboxKlien,
 } from "@/lib/booking-inbox/core";
-import { inboxToBookingDefaults } from "@/lib/booking-inbox/defaults";
+import {
+	inboxAddonLine,
+	inboxToBookingDefaults,
+} from "@/lib/booking-inbox/defaults";
 import { openSourceDoc } from "@/lib/booking-inbox/klien-data";
-import { formatDateID, formatPhoneLocal } from "@/lib/format";
+import { formatDateID, formatPhoneLocal, formatRupiah } from "@/lib/format";
 import {
 	loadDraftsForBooking,
 	upcomingEventsByPhone,
@@ -301,6 +304,8 @@ export default async function BookingMasukDetailPage({
 				</dl>
 			</section>
 
+			{item.addons?.length ? <InboxAddons item={item} /> : null}
+
 			{draftViews.length > 0 ? (
 				<DpDraftsSection
 					drafts={draftViews}
@@ -328,6 +333,71 @@ export default async function BookingMasukDetailPage({
 				)}
 			</section>
 		</Container>
+	);
+}
+
+/** Add-on dari chat: harga kesepakatan vs katalog (ditandai, bukan diblokir). */
+async function InboxAddons({ item }: { item: InboxRow }) {
+	const supabase = await createClient();
+	const { data } = await supabase
+		.from("addons")
+		.select("id, name, price")
+		.eq("is_active", true)
+		.is("deleted_at", null);
+	const catalog = (data ?? []).map((a) => ({
+		id: a.id as string,
+		name: a.name as string,
+		price: Number(a.price),
+	}));
+	return (
+		<section className={cn(CARD, "space-y-2")}>
+			<h2 className="text-[15px] font-semibold">Add-on dari chat</h2>
+			<ul className="divide-y divide-border-subtle">
+				{item.addons.map((a) => {
+					const r = inboxAddonLine(a, catalog);
+					const total =
+						"error" in r
+							? a.harga_sepakat
+							: r.line.quantity * (r.line.unit_price ?? r.addon.price);
+					return (
+						<li key={a.nama} className="py-2 first:pt-0 last:pb-0">
+							<div className="flex items-baseline justify-between gap-3">
+								<p className="min-w-0 text-[14px]">
+									<span className="font-medium">
+										{"error" in r ? a.nama : r.addon.name}
+									</span>{" "}
+									<span className="text-muted-foreground">
+										{"error" in r
+											? (a.jumlah ?? "")
+											: `${r.line.quantity} × ${formatRupiah(r.line.unit_price ?? r.addon.price)}`}
+									</span>
+								</p>
+								{total != null ? (
+									<span className="tabular shrink-0 text-[14px] font-medium">
+										{formatRupiah(total)}
+									</span>
+								) : null}
+							</div>
+							{"error" in r ? (
+								<p className="text-[12.5px] text-amber-800">
+									Belum ada di katalog — tambahkan manual di form.
+								</p>
+							) : r.selisih ? (
+								<p className="text-[12.5px] text-amber-800">
+									Selisih: {r.selisih}
+									{a.disetujui_oleh ? ` · disetujui ${a.disetujui_oleh}` : ""}
+								</p>
+							) : null}
+							{a.kutipan ? (
+								<p className="truncate text-[12.5px] italic text-muted-foreground">
+									“{a.kutipan}”
+								</p>
+							) : null}
+						</li>
+					);
+				})}
+			</ul>
+		</section>
 	);
 }
 

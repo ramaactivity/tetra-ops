@@ -1,11 +1,13 @@
 import type {
+	AddonSelection,
 	BackdropOption,
 	BookingFormDefaults,
 	PackageOption,
 } from "@/components/booking/booking-form";
 import { parseTimeRange } from "@/lib/documents/booking-defaults";
-import { formatPhoneLocal } from "@/lib/format";
-import type { InboxData, InboxRow } from "./core";
+import { type RevisiAddon, resolveAddon } from "@/lib/events/revisi";
+import { formatPhoneLocal, formatRupiah } from "@/lib/format";
+import type { InboxAddon, InboxData, InboxRow } from "./core";
 
 /** Jam dari teks bebas: "11.00 - 14.00" → [11:00, 14:00]; "19.00" → [19:00, ""]. */
 export const parseInboxTime = parseTimeRange;
@@ -163,9 +165,12 @@ export const NOTE_KEYS: Array<[keyof InboxData, string]> = [
  * ke kolom events masuk crew_notes sebagai satu blok "Dari bot WA".
  */
 export function inboxToBookingDefaults(
-	item: Pick<InboxRow, "client_name" | "client_wa" | "data">,
+	item: Pick<InboxRow, "client_name" | "client_wa" | "data"> & {
+		addons?: InboxAddon[] | null;
+	},
 	packages: PackageOption[],
 	backdrops: Pick<BackdropOption, "id" | "code">[],
+	addonCatalog: RevisiAddon[] = [],
 ): BookingFormDefaults {
 	const d = item.data ?? {};
 	const category = guessCategory(d);
@@ -206,6 +211,18 @@ export function inboxToBookingDefaults(
 	if (d.jumlah_unit && Number(/\d+/.exec(d.jumlah_unit)?.[0]) > 3)
 		notes.push(`- Jumlah unit diminta: ${d.jumlah_unit} (maks 3 per event)`);
 	if (d.tanggal && isEstimate) notes.push(`- Tanggal dari klien: ${d.tanggal}`);
+	// Add-on: yang cocok katalog masuk form (harga kesepakatan ikut); yang tidak
+	// cocok dicatat TANPA harga (catatan crew dibaca crew).
+	const addonLines: AddonSelection[] = [];
+	for (const a of item.addons ?? []) {
+		const r = inboxAddonLine(a, addonCatalog);
+		if ("error" in r)
+			notes.push(
+				`- Add-on diminta (belum ada di katalog): ${[a.nama, a.jumlah].filter(Boolean).join(" ")}`,
+			);
+		else if (!addonLines.some((x) => x.addon_id === r.line.addon_id))
+			addonLines.push(r.line);
+	}
 
 	const lokasi = d.lokasi?.trim() ?? "";
 	const cityPart = lokasi.includes(",") ? lokasi.split(",").pop()?.trim() : "";
@@ -241,6 +258,45 @@ export function inboxToBookingDefaults(
 		pic_name: pic.name,
 		pic_wa: pic.wa,
 		crew_notes: notes.length ? `Dari bot WA:\n${notes.join("\n")}` : "",
+		...(addonLines.length ? { addons: addonLines } : {}),
+	};
+}
+
+/**
+ * Add-on dari chat → baris form. `harga_sepakat` = total baris: satuan =
+ * total ÷ qty; tidak habis dibagi → 1 × total. Harga sama dengan katalog →
+ * unit_price kosong (harga master). `selisih` untuk owner, bukan crew.
+ */
+export function inboxAddonLine(
+	a: InboxAddon,
+	catalog: RevisiAddon[],
+):
+	| { line: AddonSelection; addon: RevisiAddon; selisih: string | null }
+	| { error: string } {
+	const addon = resolveAddon(catalog, a.nama);
+	if ("error" in addon)
+		return {
+			error: addon.error.includes("tidak ditemukan")
+				? `Add-on "${a.nama}" belum ada di katalog.`
+				: addon.error,
+		};
+	let quantity = a.qty && Number.isInteger(a.qty) ? a.qty : 1;
+	let unit = addon.price;
+	if (a.harga_sepakat != null) {
+		if (a.harga_sepakat % quantity !== 0) quantity = 1;
+		unit = a.harga_sepakat / quantity;
+	}
+	return {
+		line: {
+			addon_id: addon.id,
+			quantity,
+			...(unit !== addon.price ? { unit_price: unit } : {}),
+		},
+		addon,
+		selisih:
+			unit !== addon.price
+				? `harga katalog ${formatRupiah(addon.price)}, disepakati ${formatRupiah(unit)}`
+				: null,
 	};
 }
 

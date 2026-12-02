@@ -3,10 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BookingFormDefaults } from "@/components/booking/booking-form";
 import { resolveOwnerActorId } from "@/lib/auth/owner-actor";
-import {
-	type InboxData,
-	type InboxDataKey,
-} from "@/lib/booking-inbox/core";
+import type { InboxAddon, InboxData } from "@/lib/booking-inbox/core";
 import { todayWIB } from "@/lib/dates";
 import { offerSendToOwner, ownerGroupChatId } from "@/lib/documents/approval";
 import { isOwnerTg } from "@/lib/documents/approval-auth";
@@ -26,11 +23,12 @@ import {
 	applyAuto,
 	asExtraPic,
 	type BotCatalog,
+	type BotKolom,
 	type BotUpdateTap,
 	botLabel,
 	type PlannedRow,
-	planBotUpdate,
 	planKiriman,
+	planRow,
 } from "./bot-updates";
 
 /**
@@ -44,7 +42,7 @@ export type BotUpdateRow = {
 	id: string;
 	event_id: string;
 	booking_inbox_id: string | null;
-	kolom: InboxDataKey;
+	kolom: BotKolom;
 	nilai: string;
 	nilai_lama: string | null;
 	nilai_baru: string | null;
@@ -143,9 +141,9 @@ const formErrors = (errors: Record<string, string[] | undefined>) =>
 	Object.values(errors).flat().filter(Boolean).join("; ");
 
 export type BotUpdateSummary = {
-	diisi: InboxDataKey[];
-	usulan: InboxDataKey[];
-	sama: InboxDataKey[];
+	diisi: BotKolom[];
+	usulan: BotKolom[];
+	sama: BotKolom[];
 	peringatan?: string;
 };
 
@@ -161,6 +159,8 @@ export async function processBotUpdates(
 		inboxId: string | null;
 		kiriman: InboxData;
 		kutipan?: Record<string, string> | null;
+		addons?: InboxAddon[];
+		hanyaUsulan?: boolean;
 	},
 ): Promise<BotUpdateSummary> {
 	const ctx = await loadCtx(admin, q.eventId);
@@ -172,7 +172,14 @@ export async function processBotUpdates(
 		.eq("event_id", q.eventId);
 	if (prevErr) throw new Error(`event_bot_updates: ${prevErr.message}`);
 	const seen = new Set((prev ?? []).map((r) => `${r.kolom}\u0000${r.nilai}`));
-	const { rows, sama } = planKiriman(q.kiriman, ctx.cur, ctx.cat, seen);
+	const { rows, sama } = planKiriman(
+		q.kiriman,
+		ctx.cur,
+		ctx.cat,
+		seen,
+		q.addons,
+		q.hanyaUsulan,
+	);
 	if (!rows.length) return { diisi: [], usulan: [], sama };
 
 	// AUTO: satu simpan lewat inti Edit booking. Gagal → jadi usulan (owner
@@ -200,7 +207,7 @@ export async function processBotUpdates(
 			nilai: r.nilai,
 			nilai_lama: p.kind === "note" ? null : p.lama || null,
 			nilai_baru: p.kind === "note" ? r.nilai : p.baru,
-			kutipan: q.kutipan?.[r.kolom]?.slice(0, 500) ?? null,
+			kutipan: (r.kutipan ?? q.kutipan?.[r.kolom])?.slice(0, 500) || null,
 			kiriman: q.kiriman,
 			mode: r.mode,
 			status:
@@ -267,7 +274,9 @@ async function kabarOwner(
 	if (wait.length) {
 		lines.push("", "Perlu keputusan:");
 		for (const r of wait) {
-			const plan = rows.find((x) => x.kolom === r.kolom)?.plan;
+			const plan = rows.find(
+				(x) => x.kolom === r.kolom && x.nilai === r.nilai,
+			)?.plan;
 			const arah = r.nilai_lama
 				? `${tgEscape(r.nilai_lama)} → ${tgEscape(r.nilai_baru ?? r.nilai)}`
 				: tgEscape(r.nilai_baru ?? r.nilai);
@@ -275,7 +284,7 @@ async function kabarOwner(
 			if (r.kutipan) lines.push(`   <i>“${tgEscape(r.kutipan)}”</i>`);
 			if (r.catatan) lines.push(`   ⚠️ ${tgEscape(r.catatan)}`);
 			const row: Btn[] =
-				plan?.kind === "set"
+				plan && plan.kind !== "edit"
 					? [{ text: `✅ ${label(r.kolom)}`, callback_data: `bu:t:${r.id}` }]
 					: app.startsWith("https://")
 						? [
@@ -354,20 +363,31 @@ export async function terapkanCore(
 		return { ok: false, error: `Usulan ini sudah ${r.status}.` };
 	const ctx = await loadCtx(admin, r.event_id);
 	if ("error" in ctx) return { ok: false, error: ctx.error };
-	const plan = planBotUpdate(r.kolom, r.nilai, ctx.cur, ctx.cat, r.kiriman);
+	const plan = planRow(r.kolom, r.nilai, ctx.cur, ctx.cat, r.kiriman);
 	const label = botLabel(r.kolom);
 	if (plan.kind === "skip") {
 		await mark(admin, id, "diterapkan", actorId, "Isi event sudah sama.");
 		return { ok: true, pesan: `${label} di event sudah sesuai.` };
 	}
-	if (plan.kind !== "set")
+	if (plan.kind === "edit")
 		return {
 			ok: false,
 			error: `${label} diubah lewat Edit booking (cek bentrok jadwal di sana).`,
 			editUrl: editUrl(ctx.ev.project_id, id),
 		};
+	// Catatan crew yang jadi usulan (pengirim WO/vendor) → ditambahkan ke catatan.
 	const patch =
-		action === "cadangan" ? asExtraPic(ctx.cur, plan.patch) : plan.patch;
+		plan.kind === "note"
+			? {
+					crew_notes: applyAuto(
+						ctx.cur,
+						[{ kolom: r.kolom, nilai: r.nilai, plan, mode: "auto" }],
+						formatDateID(todayWIB()),
+					).crew_notes,
+				}
+			: action === "cadangan"
+				? asExtraPic(ctx.cur, plan.patch)
+				: plan.patch;
 	if (!patch)
 		return { ok: false, error: "Tidak ada PIC untuk dijadikan cadangan." };
 	const res = await updateBookingCore(
@@ -471,11 +491,11 @@ export async function loadBotUpdates(
 	const ctx = await loadCtx(supabase, eventId);
 	if ("error" in ctx) return rows;
 	for (const r of wait) {
-		const plan = planBotUpdate(r.kolom, r.nilai, ctx.cur, ctx.cat, r.kiriman);
+		const plan = planRow(r.kolom, r.nilai, ctx.cur, ctx.cat, r.kiriman);
 		if (plan.kind === "skip") {
 			await mark(supabase, r.id, "diterapkan", null, "Sudah diubah di event.");
 			r.status = "diterapkan";
-		} else r.langsung = plan.kind === "set";
+		} else r.langsung = plan.kind !== "edit";
 	}
 	return rows;
 }
@@ -495,7 +515,7 @@ export async function editDefaultsWithUsulan(
 	if (!r || r.event_id !== eventId || r.status !== "menunggu") return null;
 	const ctx = await loadCtx(admin, eventId);
 	if ("error" in ctx) return null;
-	const plan = planBotUpdate(r.kolom, r.nilai, cur, ctx.cat, r.kiriman);
+	const plan = planRow(r.kolom, r.nilai, cur, ctx.cat, r.kiriman);
 	if (plan.kind !== "set" && plan.kind !== "edit") return null;
 	return {
 		defaults: { ...cur, ...plan.patch },

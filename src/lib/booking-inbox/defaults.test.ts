@@ -313,3 +313,24 @@ test("kategori: jenis bot dibaca dulu, nama acara memperjelas", () => {
 		"keagamaan",
 	);
 });
+
+test("add-on chat → baris form dengan harga kesepakatan; asing → catatan tanpa harga", () => {
+	const d = inboxToBookingDefaults(
+		{
+			...item({}),
+			addons: [
+				{ nama: "break time", qty: 3, harga_sepakat: 300_000 },
+				{ nama: "Karaoke", jumlah: "2 jam", harga_sepakat: 500_000 },
+			],
+		},
+		packages,
+		backdrops,
+		[{ id: "bt", name: "Break Time", price: 150_000 }],
+	);
+	assert.deepEqual(d.addons, [
+		{ addon_id: "bt", quantity: 3, unit_price: 100_000 },
+	]);
+	const n = String(d.crew_notes);
+	assert.match(n, /Add-on diminta \(belum ada di katalog\): Karaoke 2 jam/);
+	assert.doesNotMatch(n, /500/);
+});

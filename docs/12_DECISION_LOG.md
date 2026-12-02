@@ -1735,3 +1735,25 @@ meninggalkan type=number untuk alasan yang sama → `type="text" inputmode="nume
   jumlah barang/jam/persen tetap input angka.
 - Tampilan: nominal yang dibaca selalu `formatRupiah` ("Rp 150.000"); daftar pengeluaran di rekap crew yang sudah
   disetujui kini memakai "Rp". Label "(Rp)" dihapus di kolom yang sudah punya awalan Rp.
+
+## DR-074: Add-on dari chat WA — harga kesepakatan ditandai, bukan diblokir
+
+**Tanggal:** 2 Des 2026 · **Status:** diterapkan · **Pemutus:** Rama (lewat sesi HERMES hermes-f7; kasus Yeki,
+Break Time 3 jam dinego Rp150rb → Rp100rb/jam)
+
+**Konteks.** Bot WA sudah mengirim isian acara ke Booking Masuk, tapi add-on (dan harga negonya) hanya tertulis di
+chat — owner mengetik ulang, dan harga nego gampang hilang.
+
+**Keputusan.**
+- Kontrak POST /api/bot/booking menerima `addons: [{nama, jumlah, qty, harga_sepakat, disetujui_oleh, kutipan}]`.
+  `harga_sepakat` = TOTAL baris (bukan per satuan); satuan = total ÷ qty, tidak habis dibagi → 1 × total; qty kosong
+  → 1; harga kosong → harga katalog. `kutipan` boleh kalimat admin. Disimpan di `booking_inbox.addons`, digabung per
+  nama.
+- Add-on di bawah harga katalog **cukup ditandai selisihnya** (harga katalog sebagai pembanding), tanpa persetujuan
+  ulang. Tampil di Booking Masuk (kartu "Add-on dari chat") dan di usulan event.
+- Buat Event: add-on yang cocok katalog langsung masuk form dengan harga kesepakatan (`unit_price`); nama yang tidak
+  cocok masuk catatan crew TANPA harga. Kalau ada invoice/quotation, add-on dokumen tetap menang.
+- Event yang sudah ada: add-on baru/berubah selalu jadi usulan owner (mengubah total → invoice ditawarkan ulang
+  setelah Terapkan). Sudah ada di event dengan jumlah & harga sama → "sama", bukan usulan.
+- `/api/bot/klien` (data_klien) tetap TANPA nominal (aturan cs-wa); total add-on untuk rekap klien menunggu
+  kesepakatan dengan HERMES.

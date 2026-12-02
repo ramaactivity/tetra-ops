@@ -277,3 +277,14 @@ test("event_id: kiriman ditempel ke kartu event (dibuat jadi_event), hanya isian
 	assert.deepEqual(again.kiriman, { pose: "3" });
 	assert.equal(rows.size, 2);
 });
+
+test("add-on: gabung per nama, yang berubah saja dikirim ulang", async () => {
+	const { mergeAddons, changedAddons } = await import("./core");
+	const a = { nama: "Break Time", qty: 3, harga_sepakat: 300_000 };
+	const b = { nama: "Cetak Banner", qty: 1 };
+	assert.deepEqual(mergeAddons([a], [{ ...a, qty: 2 }, b]), [
+		{ ...a, qty: 2 },
+		b,
+	]);
+	assert.deepEqual(changedAddons([a], [{ ...a, nama: "break  time" }, b]), [b]);
+});
