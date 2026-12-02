@@ -71,6 +71,35 @@ test("contoh kontrak bot terpetakan lengkap", () => {
 	);
 });
 
+test("isian frame & visual dari bot ikut ke catatan crew", () => {
+	const d = inboxToBookingDefaults(
+		{
+			client_name: "Yeki",
+			client_wa: null,
+			data: {
+				nama_frame: "Y & K",
+				tanggal_frame: "19.12.2026",
+				hashtag: "#NatalHKBP",
+				pose: "3",
+				tema: "flyer natal biru",
+				logo: "ada",
+			},
+		},
+		packages,
+		backdrops,
+	);
+	const n = String(d.crew_notes);
+	for (const s of [
+		"Nama di frame: Y & K",
+		"Tanggal di frame: 19.12.2026",
+		"Hashtag: #NatalHKBP",
+		"Jumlah pose: 3",
+		"Tema / key visual: flyer natal biru",
+		"Logo & elemen visual: ada",
+	])
+		assert.ok(n.includes(s), s);
+});
+
 test("frame tak jelas → paket jadi durasi sementara", () => {
 	const d = inboxToBookingDefaults(
 		item({ paket: "3 jam", ukuran_frame: "belum tau" }),

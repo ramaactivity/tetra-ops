@@ -120,6 +120,12 @@ const NOTE_KEYS: Array<[keyof InboxData, string]> = [
 	["orientasi", "Orientasi frame"],
 	["desain_frame", "Desain frame"],
 	["teks_frame", "Teks frame"],
+	["nama_frame", "Nama di frame"],
+	["tanggal_frame", "Tanggal di frame"],
+	["hashtag", "Hashtag"],
+	["pose", "Jumlah pose"],
+	["tema", "Tema / key visual"],
+	["logo", "Logo & elemen visual"],
 	["catatan", "Catatan"],
 ];
 

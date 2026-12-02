@@ -56,8 +56,13 @@ export const INBOX_DATA_KEYS = [
 	"orientasi",
 	"desain_frame",
 	"teks_frame",
+	/** Form wedding: "Nama / Inisial di Frame", "Tanggal di Frame", "Hashtag". */
+	"nama_frame",
+	"tanggal_frame",
+	"hashtag",
+	/** Non-wedding: key visual acara (banner/flyer/poster referensi tema). */
 	"tema",
-	/** Teks: "ada" / nama file logo. */
+	/** Teks: "ada" / nama file logo & elemen visual lain. */
 	"logo",
 	/** Jumlah pose/layout frame. */
 	"pose",
@@ -86,8 +91,11 @@ export const INBOX_DATA_LABEL: Record<InboxDataKey, string> = {
 	orientasi: "Orientasi",
 	desain_frame: "Desain frame",
 	teks_frame: "Teks frame",
-	tema: "Tema",
-	logo: "Logo",
+	nama_frame: "Nama di frame",
+	tanggal_frame: "Tanggal di frame",
+	hashtag: "Hashtag",
+	tema: "Tema / key visual",
+	logo: "Logo & elemen visual",
 	pose: "Jumlah pose",
 	backdrop: "Backdrop",
 	catatan: "Catatan",
