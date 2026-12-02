@@ -260,7 +260,7 @@ const PHOTOBOOTH_CLASSIC = [
 	"Peralatan: kamera, printer, dan lighting",
 	"2 kru bertugas selama acara",
 	"Instalasi booth dan properti foto",
-	"Softcopy foto via QR code",
+	"Softcopy foto dan GIF via QR code",
 	"Flashdisk kayu berisi seluruh file foto",
 	"Menyusul: Backdrop: basic Tetra atau disediakan klien",
 	"Sudah termasuk transportasi area Jabodetabek",

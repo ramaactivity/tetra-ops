@@ -473,16 +473,19 @@ export function planQuotation(
 	// menyebut luar area dihitung terpisah.
 	const kota = r.acara.kota?.trim() || null;
 	const luar = kota !== null && !isJabodetabek(kota);
+	const customBackdrop = items.some(
+		(it) =>
+			catalog.addons.find((x) => x.id === it.addon_id)?.addon_group ===
+			BACKDROP_CUSTOM_GROUP,
+	);
+	// Backdrop Custom dipesan → poin "Menyusul: Backdrop basic/klien" bawaan paket salah.
+	if (customBackdrop)
+		items[0].includes = items[0].includes.filter(
+			(s) => !s.startsWith(`${PENDING_PREFIX} Backdrop`),
+		);
 	// Backdrop Custom dikerjakan vendor rekanan: luar Jabodetabek = transport
 	// vendor baris sendiri, diisi admin (Rama 2 Des).
-	if (
-		luar &&
-		items.some(
-			(it) =>
-				catalog.addons.find((x) => x.id === it.addon_id)?.addon_group ===
-				BACKDROP_CUSTOM_GROUP,
-		)
-	)
+	if (luar && customBackdrop)
 		items.push({
 			name: "Transport backdrop custom",
 			includes: [`Luar Jabodetabek (${kota})`, "Harga diisi admin"],

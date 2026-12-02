@@ -375,6 +375,7 @@ test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, tra
 	assert.equal(lm?.qty, 6);
 	assert.equal(lm?.needs_admin_price, true);
 	assert.ok(items.some((i) => i.name === "Transport backdrop custom"));
+	assert.ok(!items[0].includes.some((s) => s.includes("Backdrop: basic")));
 	// Dalam Jabodetabek: tanpa baris transport.
 	const bogor = planQuotation(
 		req([{ nama: "Backdrop Custom", ukuran: "3x3" }], "Bogor"),
