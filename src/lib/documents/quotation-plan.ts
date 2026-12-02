@@ -12,6 +12,11 @@
  */
 import { z } from "zod";
 import { isJabodetabek } from "@/lib/availability";
+import {
+	BACKDROP_CUSTOM_GROUP,
+	parseUkuranM,
+	ukuranLine,
+} from "./backdrop-custom";
 import { computeTotals } from "./totals";
 import {
 	addDays,
@@ -114,6 +119,8 @@ export const QuotationRequestSchema = z.object({
 				addon_id: z.uuid().nullish(),
 				nama: opt(120),
 				qty: z.number().int().min(1).max(999).default(1),
+				/** Add-on per m² (Backdrop Custom, lantai): "3x3" meter → qty = luas. */
+				ukuran: opt(30),
 			}),
 		)
 		.max(20)
@@ -156,6 +163,9 @@ export type CatalogAddon = {
 	price: number;
 	is_active?: boolean;
 	min_qty?: number | null;
+	/** Rincian isi (katalog) untuk klien. */
+	includes?: string[] | null;
+	addon_group?: string | null;
 };
 export type CatalogBackdrop = {
 	code: string;
@@ -385,21 +395,40 @@ export function planQuotation(
 		if (addon.is_active === false)
 			return { ok: false, error: `addons[${i}]: ${addon.name} nonaktif` };
 		let qty = a.qty;
+		let name = addon.name;
+		let luas: string | null = null;
+		if (a.ukuran) {
+			const uk = parseUkuranM(a.ukuran);
+			if (!uk)
+				return {
+					ok: false,
+					error: `addons[${i}]: ukuran "${a.ukuran}" tidak terbaca — tulis lebar×tinggi dalam meter, mis. 3x3`,
+				};
+			const l = ukuranLine(addon.name, uk.w, uk.h);
+			({ name, qty } = l);
+			luas = l.catatan;
+		}
 		if (addon.min_qty && qty < addon.min_qty) {
 			catatan.push(
 				`${addon.name}: minimal order ${addon.min_qty} — qty dinaikkan dari ${qty}.`,
 			);
 			qty = addon.min_qty;
 		}
+		// Harga katalog 0 (mis. lantai backdrop) = diisi admin per dokumen.
+		const adminPrice = !(addon.price > 0);
 		items.push({
-			name: addon.name,
+			name,
 			includes: [
 				...(addon.unit ? [`Per ${addon.unit}`] : []),
+				...(addon.includes ?? []),
+				...(luas ? [luas] : []),
 				...(addon.min_qty ? [`Minimal order ${addon.min_qty}`] : []),
+				...(adminPrice ? ["Harga diisi admin"] : []),
 			],
 			qty,
 			unit_price: addon.price,
 			addon_id: addon.id,
+			...(adminPrice ? { needs_admin_price: true } : {}),
 		});
 	}
 
@@ -444,6 +473,23 @@ export function planQuotation(
 	// menyebut luar area dihitung terpisah.
 	const kota = r.acara.kota?.trim() || null;
 	const luar = kota !== null && !isJabodetabek(kota);
+	// Backdrop Custom dikerjakan vendor rekanan: luar Jabodetabek = transport
+	// vendor baris sendiri, diisi admin (Rama 2 Des).
+	if (
+		luar &&
+		items.some(
+			(it) =>
+				catalog.addons.find((x) => x.id === it.addon_id)?.addon_group ===
+				BACKDROP_CUSTOM_GROUP,
+		)
+	)
+		items.push({
+			name: "Transport backdrop custom",
+			includes: [`Luar Jabodetabek (${kota})`, "Harga diisi admin"],
+			qty: 1,
+			unit_price: 0,
+			needs_admin_price: true,
+		});
 	if (magazine || luar) {
 		const why = [
 			magazine ? "Magazine Box" : null,

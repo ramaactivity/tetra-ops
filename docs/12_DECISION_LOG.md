@@ -1757,3 +1757,27 @@ chat — owner mengetik ulang, dan harga nego gampang hilang.
   setelah Terapkan). Sudah ada di event dengan jumlah & harga sama → "sama", bukan usulan.
 - `/api/bot/klien` (data_klien) tetap TANPA nominal (aturan cs-wa); total add-on untuk rekap klien menunggu
   kesepakatan dengan HERMES.
+
+## DR-075: Backdrop Custom jadi item katalog (dinding + lantai per m²)
+
+**Tanggal:** 2 Des 2026 · **Status:** tahap 1 diterapkan (katalog, quotation/invoice, jalur bot) · **Pemutus:** Rama
+(lewat sesi HERMES hermes-f7, "sesuai rekomendasi")
+
+**Konteks.** Tetra hanya punya backdrop kain polos. Backdrop custom (rangka, cetak, lampu, pasang-bongkar) dikerjakan
+vendor rekanan, tapi ke klien selalu layanan Tetra. Bot menolak quotation Labiru Tour karena item ini tidak ada di
+katalog.
+
+**Keputusan.**
+- Tiga add-on per m² di addon_group `backdrop_custom`: **Backdrop Custom** (dinding, Rp300.000/m², minimal 4 m²),
+  **Lantai Melaminto** dan **Lantai Karpet** (harga 0 = diisi admin per dokumen sampai Rama menetapkan harga).
+  Lantai selalu baris sendiri; karpet tidak termasuk harga dinding.
+- qty = luas dibulatkan ke atas ke m² bulat (event_addons.quantity integer): 3×2,4 = 7,2 → 8 m², ditulis di rincian.
+  Ukuran standar 2×2, 3×2, 3×3, 4×3, 6×3; kedalaman lantai bawaan 2 m. Desain final H-7.
+- Rincian isi ada di `addons.includes` (kolom baru) → tampil di quotation & invoice. Nama vendor tidak pernah ada di
+  dokumen klien. Bot/MCP: `addons[].ukuran` "3x3" → nama baris "Backdrop Custom 3×3 m (9 m²)".
+- Add-on berharga katalog 0 → `needs_admin_price` (dokumen tak bisa dikirim sebelum diisi). Luar Jabodetabek →
+  baris "Transport backdrop custom" diisi admin.
+- Klien bayar ke Tetra (invoice penuh). Modal (rahasia, owner saja): rangka + pasang dari vendor rangka (untung =
+  komisi), cetak banner dari percetakan (Tetra ambil markup). Margin backdrop = harga ke klien − biaya vendor event.
+- Menyusul: booking engine klien (pilih ukuran + jenis lantai), pencatatan biaya vendor + komisi di rekap/laporan
+  untung event.

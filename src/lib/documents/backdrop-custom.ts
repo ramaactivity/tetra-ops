@@ -1,0 +1,55 @@
+/**
+ * Backdrop Custom & lantainya (DR-075): add-on per m², qty = luas dibulatkan ke
+ * atas ke m² bulat (event_addons.quantity integer; Rama 2 Des: 3×2,4 → 8 m²).
+ * Kalimat untuk klien — nama vendor tidak pernah muncul.
+ */
+export const BACKDROP_CUSTOM_GROUP = "backdrop_custom";
+
+/** Ukuran standar dinding (meter). */
+export const BACKDROP_SIZES: ReadonlyArray<readonly [number, number]> = [
+	[2, 2],
+	[3, 2],
+	[3, 3],
+	[4, 3],
+	[6, 3],
+];
+
+/** Kedalaman lantai bawaan bila klien hanya menyebut ukuran dinding (m). */
+export const FLOOR_DEPTH_M = 2;
+
+/** "3x3", "3 × 2,4 m", "300x240 cm" → meter. null = tak terbaca. */
+export function parseUkuranM(
+	raw: string | null | undefined,
+): { w: number; h: number } | null {
+	const m = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(cm|m)?/i.exec(
+		raw ?? "",
+	);
+	if (!m) return null;
+	const cm = m[3]?.toLowerCase() === "cm" || Number(m[1]) >= 50;
+	const n = (s: string) => Number(s.replace(",", ".")) / (cm ? 100 : 1);
+	const w = n(m[1]);
+	const h = n(m[2]);
+	return w > 0 && h > 0 && w <= 30 && h <= 30 ? { w, h } : null;
+}
+
+const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+
+/** Luas ditagih (m² bulat, ke atas). */
+export const luasM2 = (w: number, h: number) =>
+	Math.ceil(Math.round(w * h * 100) / 100);
+
+/** Nama baris dokumen + catatan pembulatan. */
+export function ukuranLine(
+	name: string,
+	w: number,
+	h: number,
+): { name: string; qty: number; catatan: string | null } {
+	const qty = luasM2(w, h);
+	const exact = Math.round(w * h * 100) / 100;
+	return {
+		name: `${name} ${fmt(w)}×${fmt(h)} m (${qty} m²)`,
+		qty,
+		catatan:
+			exact !== qty ? `Luas ${fmt(exact)} m², dibulatkan ke ${qty} m²` : null,
+	};
+}

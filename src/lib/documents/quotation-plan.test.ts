@@ -324,3 +324,71 @@ test("splitIncludes: poin 'Menyusul:' dipisah, sisanya tetap urut", () => {
 		{ fixed: ["Cetak unlimited", "Free transport"], pending: ["Format cetak"] },
 	);
 });
+
+test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, transport luar kota", () => {
+	const cat2: Catalog = {
+		...catalog,
+		addons: [
+			...catalog.addons,
+			{
+				id: "bc",
+				name: "Backdrop Custom",
+				unit: "m²",
+				price: 300_000,
+				min_qty: 4,
+				includes: ["Rangka multiplex"],
+				addon_group: "backdrop_custom",
+			},
+			{
+				id: "lm",
+				name: "Lantai Melaminto",
+				unit: "m²",
+				price: 0,
+				addon_group: "backdrop_custom",
+			},
+		],
+	};
+	const req = (addons: unknown[], kota = "Bandung") =>
+		QuotationRequestSchema.parse({
+			klien: { nama: "Nadia" },
+			acara: { kota },
+			sumber: { jenis: "telegram" },
+			layanan: [{ kategori: "photobooth_classic", jam: 3, format: "4r" }],
+			addons,
+		});
+	const r = planQuotation(
+		req([
+			{ nama: "Backdrop Custom", ukuran: "3x2,4" },
+			{ nama: "Lantai Melaminto", ukuran: "3x2" },
+		]),
+		cat2,
+		opts,
+	);
+	if (!r.ok) throw new Error(r.error);
+	const items = r.plan.items;
+	const bc = items.find((i) => i.addon_id === "bc");
+	assert.equal(bc?.name, "Backdrop Custom 3×2,4 m (8 m²)");
+	assert.equal(bc?.qty, 8);
+	assert.ok(bc?.includes.includes("Rangka multiplex"));
+	assert.ok(bc?.includes.includes("Luas 7,2 m², dibulatkan ke 8 m²"));
+	const lm = items.find((i) => i.addon_id === "lm");
+	assert.equal(lm?.qty, 6);
+	assert.equal(lm?.needs_admin_price, true);
+	assert.ok(items.some((i) => i.name === "Transport backdrop custom"));
+	// Dalam Jabodetabek: tanpa baris transport.
+	const bogor = planQuotation(
+		req([{ nama: "Backdrop Custom", ukuran: "3x3" }], "Bogor"),
+		cat2,
+		opts,
+	);
+	if (!bogor.ok) throw new Error(bogor.error);
+	assert.ok(!bogor.plan.items.some((i) => i.name.startsWith("Transport")));
+	assert.equal(
+		planQuotation(
+			req([{ nama: "Backdrop Custom", ukuran: "besar" }]),
+			cat2,
+			opts,
+		).ok,
+		false,
+	);
+});

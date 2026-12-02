@@ -280,7 +280,8 @@ export function inboxAddonLine(
 				? `Add-on "${a.nama}" belum ada di katalog.`
 				: addon.error,
 		};
-	let quantity = a.qty && Number.isInteger(a.qty) ? a.qty : 1;
+	// Qty pecahan (luas m² backdrop 7,2) → dibulatkan ke atas (qty integer).
+	let quantity = a.qty ? Math.ceil(a.qty) : 1;
 	let unit = addon.price;
 	if (a.harga_sepakat != null) {
 		if (a.harga_sepakat % quantity !== 0) quantity = 1;

@@ -132,7 +132,7 @@ export function eventInfoFromEvent(ev: EventForPdf): DocEventInfo {
 export function itemsFromEvent(ev: EventForPdf): DocItem[] {
 	return buildLineItems(ev).map((li) => ({
 		name: li.label,
-		includes: li.detail ? [li.detail] : [],
+		includes: [...(li.detail ? [li.detail] : []), ...(li.includes ?? [])],
 		qty: li.quantity,
 		unit_price: li.unitPrice,
 	}));

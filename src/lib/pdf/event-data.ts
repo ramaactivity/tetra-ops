@@ -75,6 +75,8 @@ export type EventForPdf = {
 		total_price: number;
 		addon_name: string | null;
 		addon_unit: string | null;
+		/** Rincian isi add-on (katalog), kalimat klien. */
+		addon_includes: string[];
 	}>;
 	bank_account: {
 		bank_name: string;
@@ -123,7 +125,7 @@ export async function fetchEventForPdf(
 			package:packages(name, duration_hours),
 			event_addons(
 				quantity, unit_price, total_price,
-				addon:addons(name, unit)
+				addon:addons(name, unit, includes)
 			),
 			crew_assignments(
 				role_in_event,
@@ -145,8 +147,8 @@ export async function fetchEventForPdf(
 			unit_price: number;
 			total_price: number;
 			addon:
-				| { name: string; unit: string }
-				| Array<{ name: string; unit: string }>
+				| { name: string; unit: string; includes: string[] | null }
+				| Array<{ name: string; unit: string; includes: string[] | null }>
 				| null;
 		}>
 	).map((a) => {
@@ -157,6 +159,7 @@ export async function fetchEventForPdf(
 			total_price: a.total_price,
 			addon_name: ad?.name ?? null,
 			addon_unit: ad?.unit ?? null,
+			addon_includes: ad?.includes ?? [],
 		};
 	});
 
@@ -289,6 +292,7 @@ export function buildLineItems(ev: EventForPdf) {
 	const items: Array<{
 		label: string;
 		detail?: string;
+		includes?: string[];
 		quantity: number;
 		unitPrice: number;
 		total: number;
@@ -329,6 +333,7 @@ export function buildLineItems(ev: EventForPdf) {
 		items.push({
 			label: a.addon_name ?? "Addon",
 			detail: a.addon_unit ?? undefined,
+			includes: a.addon_includes,
 			quantity: a.quantity,
 			unitPrice: a.unit_price,
 			total: a.total_price,

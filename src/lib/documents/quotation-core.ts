@@ -31,7 +31,9 @@ export async function loadCatalog(supabase: SupabaseClient): Promise<Catalog> {
 				.is("deleted_at", null),
 			supabase
 				.from("addons")
-				.select("id, name, unit, price, is_active, min_qty")
+				.select(
+					"id, name, unit, price, is_active, min_qty, includes, addon_group",
+				)
 				.is("deleted_at", null),
 			supabase.from("backdrops").select("code, name, type, is_active"),
 		]);

@@ -202,6 +202,9 @@ const QUOTATION_PARAMS: AiSchema = {
 					addon_id: S("Id add-on (opsional)."),
 					nama: S("Nama add-on, mis. 'Guest Books'."),
 					qty: { type: "INTEGER", nullable: true },
+					ukuran: S(
+						"Khusus add-on per m² (Backdrop Custom, Lantai Melaminto, Lantai Karpet): lebar×tinggi dalam meter, mis. '3x3' → qty = luas (dibulatkan ke atas). Lantai: lebar dinding × kedalaman (default 2 m).",
+					),
 				},
 			},
 		},
