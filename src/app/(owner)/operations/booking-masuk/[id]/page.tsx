@@ -22,6 +22,8 @@ import {
 	INBOX_DATA_LABEL,
 	INBOX_REQUIRED,
 	type InboxRow,
+	inboxJudul,
+	inboxKlien,
 } from "@/lib/booking-inbox/core";
 import { inboxToBookingDefaults } from "@/lib/booking-inbox/defaults";
 import { openSourceDoc } from "@/lib/booking-inbox/klien-data";
@@ -102,9 +104,10 @@ export default async function BookingMasukDetailPage({
 		: null;
 
 	// Bukti DP dari WA (DR-055) + rekening penerima untuk tombol Konfirmasi.
+	const drafts = await loadDraftsForBooking(supabase, item.id);
 	const { views: draftViews, banks: bankOptions } = await draftViewsAndBanks(
 		supabase,
-		await loadDraftsForBooking(supabase, item.id),
+		drafts,
 	);
 
 	const diffs =
@@ -124,7 +127,11 @@ export default async function BookingMasukDetailPage({
 			? "Bukti transfer"
 			: (draftViews.find((v) => v.jenis)?.jenis ?? "DP");
 
-	const title = d.nama_acara || item.client_name || "Booking masuk";
+	const title = inboxJudul(item);
+	const klien = inboxKlien(
+		item,
+		drafts.map((x) => x.nama_klien),
+	);
 	const waLink = item.client_wa
 		? whatsappUrl(item.client_wa, `Halo ${item.client_name ?? ""}`.trim())
 		: null;
@@ -143,8 +150,11 @@ export default async function BookingMasukDetailPage({
 							{title}
 						</h1>
 						<p className="mt-1 text-[13px] text-muted-foreground">
-							{item.client_name ?? "—"}
-							{item.client_wa ? ` · ${formatPhoneLocal(item.client_wa)}` : ""}
+							{klien}
+							{item.client_wa &&
+							!klien.includes(formatPhoneLocal(item.client_wa))
+								? ` · ${formatPhoneLocal(item.client_wa)}`
+								: ""}
 							{item.dp_dilaporkan_at
 								? ` · ${jenisLapor} dilaporkan ${formatDateID(item.dp_dilaporkan_at)}`
 								: ""}

@@ -5,6 +5,7 @@
  * prompt "Booking Masuk" + WHATSAPP bot `src/lib/booking.js`.
  */
 import { z } from "zod";
+import { formatPhoneLocal } from "@/lib/format";
 
 export const INBOX_STATUSES = [
 	"baru",
@@ -113,6 +114,38 @@ export const INBOX_REQUIRED: InboxDataKey[] = [
 	// ukuran selama durasinya sama — ukuran boleh menyusul.
 	"backdrop",
 ];
+
+/**
+ * Judul kartu: nama acara, ditambah instansi kalau belum tersebut ("Acara
+ * Natal · HKBP Jatisampurna"). Rama 2 Des: "Acara Natal" saja tidak jelas.
+ */
+export function inboxJudul(
+	item: Pick<InboxRow, "client_name" | "client_wa" | "data">,
+): string {
+	const d = item.data ?? {};
+	const acara = d.nama_acara?.trim() ?? "";
+	const instansi = d.instansi?.trim() ?? "";
+	if (acara && instansi && !acara.toLowerCase().includes(instansi.toLowerCase()))
+		return `${acara} · ${instansi}`;
+	return acara || instansi || inboxKlien(item);
+}
+
+/**
+ * Nama klien yang selalu terisi: nama di kartu → nama klien terbaca dari bukti
+ * transfer yang tertaut → nomor WA. Nama pengirim transfer sengaja tidak
+ * dipakai (sering orang lain — Yeki 2 Des: transfer a.n. Kayla).
+ */
+export function inboxKlien(
+	item: Pick<InboxRow, "client_name" | "client_wa">,
+	namaDariBukti?: Array<string | null | undefined>,
+): string {
+	return (
+		item.client_name?.trim() ||
+		namaDariBukti?.find((n) => n?.trim())?.trim() ||
+		(item.client_wa ? formatPhoneLocal(item.client_wa) : "") ||
+		"Klien belum dikenali"
+	);
+}
 
 export function missingFields(data: InboxData): InboxDataKey[] {
 	return INBOX_REQUIRED.filter((k) => !data[k]?.trim());

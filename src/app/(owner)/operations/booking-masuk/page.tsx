@@ -18,6 +18,8 @@ import { FilterSearchInput } from "@/components/ui/filter-search-input";
 import {
 	INBOX_DATA_LABEL,
 	type InboxRow,
+	inboxJudul,
+	inboxKlien,
 	missingFields,
 } from "@/lib/booking-inbox/core";
 import { formatDateID } from "@/lib/format";
@@ -189,6 +191,12 @@ export default async function BookingMasukPage({
 							item={it}
 							dpWaiting={dpWaiting.get(it.id) ?? 0}
 							eventLain={eventLain(it).map((e) => e.project_id)}
+							klien={inboxKlien(
+								it,
+								drafts
+									.filter((x) => x.booking_inbox_id === it.id)
+									.map((x) => x.nama_klien),
+							)}
 						/>
 					))}
 				</ul>
@@ -201,7 +209,9 @@ function InboxCard({
 	item,
 	dpWaiting,
 	eventLain,
+	klien,
 }: {
+	klien: string;
 	item: InboxRow;
 	dpWaiting: number;
 	eventLain: string[];
@@ -209,8 +219,7 @@ function InboxCard({
 	const d = item.data ?? {};
 	const missing = missingFields(d);
 	const open = item.status === "baru" || item.status === "diproses";
-	const title =
-		d.nama_acara || item.client_name || item.client_wa || "Tanpa nama";
+	const title = inboxJudul(item);
 	return (
 		<li>
 			<Link
@@ -221,7 +230,7 @@ function InboxCard({
 					<div className="min-w-0">
 						<p className="truncate text-[15px] font-semibold">{title}</p>
 						<p className="truncate text-[12.5px] text-muted-foreground">
-							{item.client_name ?? "—"}
+							{klien}
 							{item.dp_dilaporkan_at
 								? ` · ${eventLain.length ? "Bukti transfer" : "DP"} dilaporkan ${formatDateID(item.dp_dilaporkan_at)}`
 								: ""}

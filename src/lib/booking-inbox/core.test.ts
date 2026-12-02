@@ -4,7 +4,13 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { handleBotBooking, type InboxRow, type InboxStore } from "./core";
+import {
+	handleBotBooking,
+	type InboxRow,
+	type InboxStore,
+	inboxJudul,
+	inboxKlien,
+} from "./core";
 
 function memStore() {
 	const rows = new Map<string, InboxRow>();
@@ -216,4 +222,26 @@ test("dibatalkan: diabaikan, status dikembalikan", async () => {
 	assert.equal(res.status, 200);
 	assert.equal((res.body as { status: string }).status, "dibatalkan");
 	assert.equal(rows.get("id-1")?.data.jam, "11.00 - 14.00");
+});
+
+test("judul kartu gabung instansi; nama klien tidak pernah kosong", () => {
+	const yeki = {
+		client_name: null,
+		client_wa: "6281388172734",
+		data: { nama_acara: "Acara Natal", instansi: "HKBP Jatisampurna" },
+	};
+	assert.equal(inboxJudul(yeki), "Acara Natal · HKBP Jatisampurna");
+	assert.equal(inboxKlien(yeki, [null, "yehezkiel"]), "yehezkiel");
+	assert.equal(inboxKlien(yeki), "081388172734");
+	assert.equal(
+		inboxJudul({
+			...yeki,
+			data: {
+				nama_acara: "Natal HKBP Jatisampurna",
+				instansi: "HKBP Jatisampurna",
+			},
+		}),
+		"Natal HKBP Jatisampurna",
+	);
+	assert.equal(inboxJudul({ ...yeki, data: {} }), "081388172734");
 });
