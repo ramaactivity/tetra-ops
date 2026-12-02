@@ -22,14 +22,19 @@ import {
 	BOOKING_EDIT_SELECT,
 	bookingDefaultsFromEvent,
 } from "@/lib/events/booking-defaults";
+import { editDefaultsWithUsulan } from "@/lib/events/bot-updates-server";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function EditBookingPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ projectId: string }>;
+	/** `usulan` = id event_bot_updates: isian dari chat klien dimasukkan ke form. */
+	searchParams: Promise<{ usulan?: string }>;
 }) {
 	const { projectId } = await params;
+	const { usulan: usulanId } = await searchParams;
 	const supabase = await createClient();
 
 	const [
@@ -127,6 +132,19 @@ export default async function EditBookingPage({
 
 	const action = updateBooking.bind(null, event.id);
 
+	const baseDefaults = bookingDefaultsFromEvent(event);
+	const usulan = usulanId
+		? await editDefaultsWithUsulan(
+				supabase,
+				event.id,
+				baseDefaults,
+				usulanId,
+			).catch((e) => {
+				console.error("[edit booking] usulan chat:", e);
+				return null;
+			})
+		: null;
+
 	return (
 		<Container size="xl" className="space-y-3">
 			<PageHeader
@@ -135,6 +153,12 @@ export default async function EditBookingPage({
 				backLabel={event.project_id}
 				meta={<MetaBadge projectId={event.project_id} />}
 			/>
+			{usulan ? (
+				<p className="rounded-[16px] border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900">
+					<span className="font-semibold">Dari chat klien:</span> {usulan.label}{" "}
+					→ {usulan.baru}. Sudah dimasukkan ke form — cek lalu Simpan perubahan.
+				</p>
+			) : null}
 			<div>
 				<BookingForm
 					action={action}
@@ -148,7 +172,7 @@ export default async function EditBookingPage({
 					venueOptions={venueOptions}
 					grossupRate={parseGrossUpRate(grossupConfig?.value)}
 					submitLabel="Simpan perubahan"
-					defaults={bookingDefaultsFromEvent(event)}
+					defaults={usulan?.defaults ?? baseDefaults}
 				/>
 			</div>
 		</Container>

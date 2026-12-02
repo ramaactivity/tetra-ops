@@ -5,6 +5,8 @@ import {
 	parseDocSendCallback,
 	parseDraftCallback,
 } from "@/lib/documents/approval-auth";
+import { parseBotUpdateCallback } from "@/lib/events/bot-updates";
+import { handleBotUpdateTap } from "@/lib/events/bot-updates-server";
 import { handleDraftTap } from "@/lib/payment-drafts/tap";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -401,6 +403,20 @@ export async function POST(request: Request) {
 			);
 			if (out.clear && cb.message)
 				await clearKeyboard(chat.id, cb.message.message_id);
+			await sendTelegramMessage(chat.id, out.reply);
+			return NextResponse.json({ ok: true });
+		}
+		// Kartu "Info baru dari chat klien": terapkan / jadikan cadangan / abaikan.
+		const buTap = parseBotUpdateCallback(cb?.data);
+		if (cb && buTap) {
+			await answerCallbackQuery(cb.id);
+			const chat = cb.message?.chat;
+			if (!chat) return NextResponse.json({ ok: true });
+			const out = await handleBotUpdateTap(
+				createAdminClient(),
+				buTap,
+				cb.from?.id ?? null,
+			);
 			await sendTelegramMessage(chat.id, out.reply);
 			return NextResponse.json({ ok: true });
 		}

@@ -9,6 +9,7 @@ import {
 	type InboxStore,
 } from "@/lib/booking-inbox/core";
 import { isAuthorizedBot } from "@/lib/bot-auth";
+import { processBotUpdates } from "@/lib/events/bot-updates-server";
 import { linkOrphanDrafts } from "@/lib/payment-drafts/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -28,12 +29,41 @@ export async function POST(req: NextRequest) {
 	const json = authorized ? await req.json().catch(() => null) : null;
 
 	const supabase = createAdminClient();
+	// event_id dari bot yang tidak (lagi) valid → diproses seperti biasa tanpa
+	// event (datanya tetap masuk Booking Masuk), bot diberi peringatan.
+	const peringatan: string[] = [];
+	const evId = (json as { event_id?: unknown } | null)?.event_id;
+	if (typeof evId === "string" && evId) {
+		const { data: ev } = await supabase
+			.from("events")
+			.select("id, status, deleted_at")
+			.eq("id", evId)
+			.maybeSingle();
+		if (!ev || ev.deleted_at || ev.status === "cancelled") {
+			peringatan.push(
+				`event_id ${evId} tidak ditemukan / dibatalkan — data masuk Booking Masuk biasa.`,
+			);
+			delete (json as { event_id?: unknown }).event_id;
+		}
+	}
 	const store: InboxStore = {
 		async findByExternalId(externalId) {
 			const { data, error } = await supabase
 				.from("booking_inbox")
 				.select("*")
 				.eq("external_id", externalId)
+				.maybeSingle();
+			if (error) throw new Error(error.message);
+			return (data as InboxRow | null) ?? null;
+		},
+		async findByEventId(eventId) {
+			const { data, error } = await supabase
+				.from("booking_inbox")
+				.select("*")
+				.eq("event_id", eventId)
+				.neq("status", "dibatalkan")
+				.order("updated_at", { ascending: false })
+				.limit(1)
 				.maybeSingle();
 			if (error) throw new Error(error.message);
 			return (data as InboxRow | null) ?? null;
@@ -87,11 +117,46 @@ export async function POST(req: NextRequest) {
 		});
 		// Bukti DP yang datang lebih dulu dari kartu ini → tautkan (pelengkap:
 		// gagal tidak menggagalkan booking).
-		if (res.status === 200 && "id" in res.body)
-			await linkOrphanDrafts(supabase, res.body.id).catch((e) =>
-				console.error("[api/bot/booking] tautkan bukti DP:", e),
-			);
-		return NextResponse.json(res.body, { status: res.status });
+		if (res.status !== 200 || !("id" in res.body))
+			return NextResponse.json(res.body, { status: res.status });
+		await linkOrphanDrafts(supabase, res.body.id).catch((e) =>
+			console.error("[api/bot/booking] tautkan bukti DP:", e),
+		);
+		// Kartu milik event → info klien diterapkan ke event (isi otomatis /
+		// usulan owner). Gagal tidak menggagalkan kiriman; dilaporkan ke bot.
+		const pembaruan = res.body.event_id
+			? await processBotUpdates(supabase, {
+					eventId: res.body.event_id,
+					inboxId: res.body.id,
+					kiriman: res.kiriman ?? {},
+					kutipan: res.kutipan,
+				}).catch((e) => {
+					console.error("[api/bot/booking] pembaruan event:", e);
+					return {
+						diisi: [],
+						usulan: [],
+						sama: [],
+						peringatan: "Gagal memproses pembaruan event — dicek owner.",
+					};
+				})
+			: null;
+		if (pembaruan?.peringatan) peringatan.push(pembaruan.peringatan);
+		return NextResponse.json(
+			{
+				...res.body,
+				...(pembaruan
+					? {
+							pembaruan_event: {
+								diisi: pembaruan.diisi,
+								usulan: pembaruan.usulan,
+								sama: pembaruan.sama,
+							},
+						}
+					: {}),
+				...(peringatan.length ? { peringatan } : {}),
+			},
+			{ status: 200 },
+		);
 	} catch (e) {
 		console.error("[api/bot/booking]", e);
 		return NextResponse.json(

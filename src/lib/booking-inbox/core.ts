@@ -125,7 +125,11 @@ export function inboxJudul(
 	const d = item.data ?? {};
 	const acara = d.nama_acara?.trim() ?? "";
 	const instansi = d.instansi?.trim() ?? "";
-	if (acara && instansi && !acara.toLowerCase().includes(instansi.toLowerCase()))
+	if (
+		acara &&
+		instansi &&
+		!acara.toLowerCase().includes(instansi.toLowerCase())
+	)
 		return `${acara} · ${instansi}`;
 	return acara || instansi || inboxKlien(item);
 }
@@ -171,6 +175,14 @@ export const BotBookingSchema = z.object({
 	bukti_url: z.url().max(1000).nullish(),
 	/** Tidak dikirim = pertahankan nilai lama (bot hanya mengirim yang terisi). */
 	lengkap: z.boolean().nullish(),
+	/**
+	 * Klien yang SUDAH punya event (dari /api/bot/klien): kiriman ditempel ke
+	 * kartu milik event itu (dibuat berstatus jadi_event kalau belum ada), lalu
+	 * diproses aturan isi-otomatis / usulan (src/lib/events/bot-updates.ts).
+	 */
+	event_id: z.uuid().nullish(),
+	/** Bukti untuk owner: {kunci data: "cuplikan chat klien"}. */
+	sumber_kutipan: z.record(z.string(), z.string().max(1000)).nullish(),
 	data: z
 		.object(
 			Object.fromEntries(
@@ -323,6 +335,8 @@ function sameData(a: InboxData, b: InboxData): boolean {
 /** Penyimpanan yang disuntikkan ke handler (Supabase di route, Map di tes). */
 export type InboxStore = {
 	findByExternalId(externalId: string): Promise<InboxRow | null>;
+	/** Kartu milik event ini (jadi_event), kalau ada. */
+	findByEventId?(eventId: string): Promise<InboxRow | null>;
 	/** Record klien yang sama (wa_jid atau 9 digit nomor), terbaru dulu. */
 	findForClient?(q: {
 		wa_jid: string;
@@ -343,6 +357,9 @@ export type BotBookingResponse = {
 	body:
 		| { id: string; status: InboxStatus; event_id: string | null; url: string }
 		| { error: string; issues?: unknown };
+	/** Isian yang dikirim bot kali ini (yang terisi saja) + kutipannya. */
+	kiriman?: InboxData;
+	kutipan?: Record<string, string> | null;
 };
 
 export async function handleBotBooking(params: {
@@ -363,25 +380,42 @@ export async function handleBotBooking(params: {
 	}
 	const body = parsed.data;
 	const { store } = params;
-	const existing =
-		(await store.findByExternalId(body.external_id)) ??
-		pickClientMatch(
-			(await store.findForClient?.({
+	const byExternal = await store.findByExternalId(body.external_id);
+	const existing = body.event_id
+		? ((await store.findByEventId?.(body.event_id)) ?? null)
+		: (byExternal ??
+			pickClientMatch(
+				(await store.findForClient?.({
+					wa_jid: body.wa_jid,
+					client_wa: body.client_wa ?? null,
+				})) ?? [],
+				body.data.tanggal_iso,
+			));
+	// Kartu event: isian dokumen tidak dipakai (event sudah punya datanya).
+	const fill = body.event_id
+		? null
+		: ((await store.docFill?.({
 				wa_jid: body.wa_jid,
-				client_wa: body.client_wa ?? null,
-			})) ?? [],
-			body.data.tanggal_iso,
-		);
-	const fill =
-		(await store.docFill?.({
-			wa_jid: body.wa_jid,
-			client_wa: body.client_wa ?? existing?.client_wa ?? null,
-			tanggal_iso: body.data.tanggal_iso ?? existing?.data?.tanggal_iso ?? null,
-		})) ?? null;
+				client_wa: body.client_wa ?? existing?.client_wa ?? null,
+				tanggal_iso:
+					body.data.tanggal_iso ?? existing?.data?.tanggal_iso ?? null,
+			})) ?? null);
 	const plan = planUpsert(existing, body, fill);
 	const row =
 		plan.action === "insert"
-			? await params.store.insert(plan.row)
+			? await params.store.insert(
+					body.event_id
+						? {
+								...plan.row,
+								// external_id sudah dipakai kartu lain → kartu event dapat id sendiri.
+								external_id: byExternal
+									? `${body.external_id}:ev:${body.event_id.slice(0, 8)}`
+									: body.external_id,
+								status: "jadi_event",
+								event_id: body.event_id,
+							}
+						: plan.row,
+				)
 			: plan.action === "update" && existing
 				? await params.store.update(existing.id, plan.patch)
 				: (existing as InboxRow);
@@ -393,5 +427,14 @@ export async function handleBotBooking(params: {
 			event_id: row.event_id,
 			url: `${params.appUrl.replace(/\/$/, "")}/operations/booking-masuk/${row.id}`,
 		},
+		// Hanya yang BARU dibanding isi kartu: bot sering mengirim ulang seluruh
+		// data terkumpul; yang sudah ada tidak boleh jadi usulan ulang ke event.
+		kiriman: Object.fromEntries(
+			Object.entries(body.data).filter(
+				([k, v]) =>
+					filled(v) && (existing?.data?.[k as InboxDataKey] ?? null) !== v,
+			),
+		) as InboxData,
+		kutipan: body.sumber_kutipan ?? null,
 	};
 }

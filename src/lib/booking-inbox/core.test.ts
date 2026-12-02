@@ -29,6 +29,9 @@ function memStore() {
 				)
 				.reverse();
 		},
+		async findByEventId(eventId) {
+			return [...rows.values()].find((r) => r.event_id === eventId) ?? null;
+		},
 		async insert(row) {
 			const r = {
 				...row,
@@ -244,4 +247,33 @@ test("judul kartu gabung instansi; nama klien tidak pernah kosong", () => {
 		"Natal HKBP Jatisampurna",
 	);
 	assert.equal(inboxJudul({ ...yeki, data: {} }), "081388172734");
+});
+
+test("event_id: kiriman ditempel ke kartu event (dibuat jadi_event), hanya isian baru diteruskan", async () => {
+	const { rows, store } = memStore();
+	const evId = "0d4b7c3e-1111-4222-8333-444455556666";
+	await call(store, body); // kartu booking biasa memakai external_id ini
+	const first = await call(store, {
+		...body,
+		event_id: evId,
+		data: { pic: "Dimas 0813-1111-2222", hashtag: "#RN" },
+		sumber_kutipan: { pic: "PIC nanti Dimas ya kak" },
+	});
+	assert.equal(first.status, 200);
+	const card = [...rows.values()].find((r) => r.event_id === evId);
+	assert.equal(card?.status, "jadi_event");
+	assert.equal(card?.external_id, `${body.external_id}:ev:0d4b7c3e`);
+	assert.deepEqual(first.kiriman, {
+		pic: "Dimas 0813-1111-2222",
+		hashtag: "#RN",
+	});
+	assert.deepEqual(first.kutipan, { pic: "PIC nanti Dimas ya kak" });
+	// Kirim ulang data lama + satu isian baru → hanya yang baru diteruskan.
+	const again = await call(store, {
+		...body,
+		event_id: evId,
+		data: { pic: "Dimas 0813-1111-2222", hashtag: "#RN", pose: "3" },
+	});
+	assert.deepEqual(again.kiriman, { pose: "3" });
+	assert.equal(rows.size, 2);
 });

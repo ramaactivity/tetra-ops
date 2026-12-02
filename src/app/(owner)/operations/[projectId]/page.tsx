@@ -27,6 +27,7 @@ import { InboxDpReminder } from "@/components/booking-inbox/inbox-dp-reminder";
 import { DocumentMenu } from "@/components/documents/document-menu";
 import { EventDriveCard } from "@/components/drive/event-drive-card";
 import { DesignCard } from "@/components/event-design/design-card";
+import { BotUpdatesPanel } from "@/components/events/bot-updates-panel";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
 import { FollowupButton } from "@/components/leads/followup-button";
@@ -613,6 +614,8 @@ export default async function EventDetailPage({
 					totalPaid={Number(event.total_paid ?? 0)}
 					grandTotal={Number(event.grand_total ?? 0)}
 				/>
+
+				<BotUpdatesPanel eventId={event.id} projectId={event.project_id} />
 
 				{/* Action toolbar — one horizontal-scroll row (no stacking) */}
 				{!isMigratedLegacy && (

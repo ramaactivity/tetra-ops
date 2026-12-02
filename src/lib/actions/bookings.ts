@@ -1499,7 +1499,8 @@ export async function updateBookingCore(
 	supabase: Awaited<ReturnType<typeof createClient>>,
 	id: string,
 	formData: FormData,
-	opts: { dryRun?: boolean } = {},
+	/** `silent` = tanpa notif perubahan ke grup owner (pemanggil mengirim kabarnya sendiri). */
+	opts: { dryRun?: boolean; silent?: boolean } = {},
 ): Promise<UpdateBookingCoreResult> {
 	const parsed = parseFormData(formData);
 	if (!parsed.success) {
@@ -1750,7 +1751,7 @@ export async function updateBookingCore(
 		try {
 			changes = await changeLines();
 			if (changes.length > 0) {
-				await notifyTelegramEventUpdated(id, changes);
+				if (!opts.silent) await notifyTelegramEventUpdated(id, changes);
 				await emitBoothEvent("booking.updated", id);
 			} else if (
 				(curEvent.guest_card_design ?? null) !==

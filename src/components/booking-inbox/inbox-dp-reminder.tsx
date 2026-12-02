@@ -32,6 +32,9 @@ export async function InboxDpReminder({
 		.select("id, dp_dilaporkan_at, created_at, bukti_url")
 		.eq("event_id", eventId)
 		.eq("status", "jadi_event")
+		// Kartu yang dibuat bot untuk event lama (info klien, bukan DP) tidak
+		// membawa laporan DP → jangan memicu pengingat palsu.
+		.not("dp_dilaporkan_at", "is", null)
 		.maybeSingle();
 	if (!inbox) return null;
 	const { data: banks } = await supabase

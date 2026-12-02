@@ -13,6 +13,7 @@ import {
 } from "@/components/booking-inbox/inbox-actions";
 import { InboxExistingEventBanner } from "@/components/booking-inbox/inbox-existing-event-banner";
 import { InboxStatusBadge } from "@/components/booking-inbox/inbox-status-badge";
+import { BotUpdatesPanel } from "@/components/events/bot-updates-panel";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
 import { DpDraftsSection } from "@/components/payment-drafts/dp-drafts-section";
@@ -110,8 +111,16 @@ export default async function BookingMasukDetailPage({
 		drafts,
 	);
 
-	const diffs =
-		event && item.berubah_setelah_event ? await diffWithEvent(item, event) : [];
+	// Kiriman yang sudah lewat aturan isi-otomatis/usulan (panel "Info dari chat
+	// klien") tidak ditampilkan lagi sebagai tabel beda — satu fakta satu tempat.
+	const { count: botUpdates } = item.event_id
+		? await supabase
+				.from("event_bot_updates")
+				.select("id", { count: "exact", head: true })
+				.eq("event_id", item.event_id)
+		: { count: 0 };
+	const showDiff = Boolean(event && item.berubah_setelah_event && !botUpdates);
+	const diffs = showDiff && event ? await diffWithEvent(item, event) : [];
 
 	// Kartu dari bot untuk klien yang sudah punya acara mendatang (hermes-ff
 	// 25 Nov) → tawarkan Gabungkan / Batalkan. Gagal baca = tanpa tawaran, dicatat.
@@ -204,7 +213,11 @@ export default async function BookingMasukDetailPage({
 				</div>
 			</section>
 
-			{item.berubah_setelah_event && event ? (
+			{item.event_id && event ? (
+				<BotUpdatesPanel eventId={item.event_id} projectId={event.project_id} />
+			) : null}
+
+			{showDiff ? (
 				<section
 					className={cn(CARD, "space-y-3 border-orange-200 bg-orange-50/60")}
 				>
