@@ -302,7 +302,7 @@ export const ADDON: Record<string, AddonContent> = {
 		icon: Layers,
 		tint: "#D6EEF8",
 		benefit: "Lantai hitam mengilap di depan backdrop.",
-		desc: "Lantai melaminto hitam mengilap di depan backdrop, termasuk pemasangan dan pembongkaran. Luasnya = lebar backdrop × kedalaman, biasanya 2 m (backdrop 3 m → 6 m²). Harga dikonfirmasi admin.",
+		desc: "Lantai melaminto hitam mengilap di depan backdrop, termasuk pemasangan dan pembongkaran. Luasnya = lebar backdrop × kedalaman, biasanya 2 m (backdrop 3 m → 6 m²).",
 	},
 	"Flooring Karpet": {
 		name: "Flooring karpet",
@@ -310,7 +310,7 @@ export const ADDON: Record<string, AddonContent> = {
 		icon: Layers,
 		tint: "#D6EEF8",
 		benefit: "Karpet hitam di depan backdrop.",
-		desc: "Karpet hitam di depan backdrop, termasuk pemasangan dan pembongkaran. Luasnya = lebar backdrop × kedalaman, biasanya 2 m (backdrop 3 m → 6 m²). Harga dikonfirmasi admin.",
+		desc: "Karpet hitam di depan backdrop, termasuk pemasangan dan pembongkaran. Luasnya = lebar backdrop × kedalaman, biasanya 2 m (backdrop 3 m → 6 m²).",
 	},
 	"Custom Sleeve": {
 		name: "Custom sleeve",

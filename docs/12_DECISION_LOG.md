@@ -1788,3 +1788,5 @@ katalog.
   untung event & dasar bagi hasil seperti pengeluaran lain. Baris "Backdrop custom" (dijual · biaya · margin) di
   "Sehat nggak event ini?" dan "Vendor backdrop custom" di laporan bulanan **hanya tampil kalau event menjual
   Backdrop Custom** (Rama 2 Des: "dependent"). Biaya vendor belum dicatat → diingatkan.
+- Harga katalog flooring (Rama 2 Des): **Melaminto Rp50.000/m²**, **Karpet Rp25.000/m²** — tidak lagi
+  "harga diisi admin". Karpet gratis dari vendor → tombol "Termasuk (Rp0)" di dokumen.
