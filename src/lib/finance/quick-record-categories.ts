@@ -150,6 +150,18 @@ export const KELUAR_CATEGORIES: readonly CatatCategory[] = [
 		entryType: "expense",
 	},
 	{
+		// DR-075: biaya vendor Backdrop Custom per event. Margin backdrop =
+		// harga ke klien − baris-baris ini (tampil di hitungan untung event).
+		id: "vendor-backdrop",
+		label: "Bayar vendor backdrop custom",
+		icon: Store,
+		coa: "5-290",
+		entryType: "expense",
+		warning:
+			"Catat dari kartu rekap event yang menjual Backdrop Custom supaya margin backdrop-nya terhitung. Rangka & pasang: isi yang benar-benar dibayar (sudah dipotong komisi). Cetak banner: isi harga cetak + ongkir.",
+		presets: ["Rangka & pasang", "Cetak banner + ongkir"],
+	},
+	{
 		// Fee transfer/admin yang berdiri sendiri (mis. "admin fee rangga") —
 		// beda dari field "Biaya admin" yang nempel di transaksi lain.
 		id: "admin-bank",

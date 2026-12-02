@@ -436,7 +436,8 @@ export default async function EventDetailPage({
 					bahan: p.hpp.total,
 					operasional: p.opex.total - komisi,
 					komisi,
-					lain: p.extra.expenseTotal,
+					lain: p.extra.expenseTotal - (p.backdrop?.biaya ?? 0),
+					backdrop: p.backdrop,
 					untung: uangMasuk - p.total_biaya - p.extra.expenseTotal,
 				};
 			})()

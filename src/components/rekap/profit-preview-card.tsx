@@ -165,7 +165,8 @@ export function ProfitPreviewCard({
 				bahan={preview.hpp.total}
 				operasional={preview.opex.total - komisiTotal}
 				komisi={komisiTotal}
-				lain={lainTotal}
+				lain={lainTotal - (preview.backdrop?.biaya ?? 0)}
+				backdrop={preview.backdrop}
 				untung={untung}
 			/>
 

@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+	BACKDROP_CUSTOM_GROUP,
+	BACKDROP_VENDOR_COA,
+} from "@/lib/documents/backdrop-custom";
 import { fetchAllJournalLines } from "@/lib/finance/balance-guard";
 import {
 	EXPENSE_GROUP_LABEL,
@@ -41,6 +45,9 @@ export type PnlEvent = {
 	/** Bagian opex yang komisi (vendor + relasi + sales) — ditampilkan terpisah. */
 	komisi: number;
 	extra: number;
+	/** Backdrop Custom (DR-075): add-on dijual & biaya vendor (5-290, bagian `extra`). */
+	backdropJual: number;
+	backdropBiaya: number;
 	profit: number;
 };
 
@@ -67,6 +74,8 @@ export type MonthlyPnl = {
 	komisi: number;
 	/** Biaya lain event (bersih: keluar − masuk) yang dicatat di luar settle. */
 	eventExtra: number;
+	/** Backdrop Custom di event bulan ini: dijual vs biaya vendor (bagian eventExtra). */
+	backdrop: { jual: number; biaya: number };
 	eventProfit: number;
 	overhead: number;
 	overheadGroups: OverheadGroup[];
@@ -159,6 +168,8 @@ export async function getMonthlyPnl(
 					Number(s.komisi_relasi ?? 0) +
 					Number(s.komisi_sales_direct ?? 0),
 				extra: 0,
+				backdropJual: 0,
+				backdropBiaya: 0,
 				profit: 0,
 			});
 		} else if (!cutoff || (e.event_date as string) >= cutoff) {
@@ -172,17 +183,31 @@ export async function getMonthlyPnl(
 	}
 
 	const settledIds = [...settled.keys()];
-	const [monthLines, extraLines, { data: coaRows }] = await Promise.all([
-		fetchAllJournalLines<Line>(supabase, LINE_COLS, (q) =>
-			q.gte("entry.entry_date", start).lte("entry.entry_date", end),
-		),
-		settledIds.length > 0
-			? fetchAllJournalLines<Line>(supabase, LINE_COLS, (q) =>
-					q.in("entry.source_event_id", settledIds),
-				)
-			: Promise.resolve([] as Line[]),
-		supabase.from("chart_of_accounts").select("code, account_type"),
-	]);
+	const [monthLines, extraLines, { data: coaRows }, { data: bdRows }] =
+		await Promise.all([
+			fetchAllJournalLines<Line>(supabase, LINE_COLS, (q) =>
+				q.gte("entry.entry_date", start).lte("entry.entry_date", end),
+			),
+			settledIds.length > 0
+				? fetchAllJournalLines<Line>(supabase, LINE_COLS, (q) =>
+						q.in("entry.source_event_id", settledIds),
+					)
+				: Promise.resolve([] as Line[]),
+			supabase.from("chart_of_accounts").select("code, account_type"),
+			settledIds.length > 0
+				? supabase
+						.from("event_addons")
+						.select("event_id, total_price, addon:addons!inner(addon_group)")
+						.in("event_id", settledIds)
+						.eq("addon.addon_group", BACKDROP_CUSTOM_GROUP)
+				: Promise.resolve({
+						data: [] as Array<{ event_id: string; total_price: number }>,
+					}),
+		]);
+	for (const r of bdRows ?? []) {
+		const ev = settled.get(r.event_id as string);
+		if (ev) ev.backdropJual += Number(r.total_price ?? 0);
+	}
 	const typeOf = new Map(
 		(coaRows ?? []).map((c) => [c.code as string, c.account_type as string]),
 	);
@@ -199,6 +224,7 @@ export async function getMonthlyPnl(
 		const t = typeOf.get(l.account_code);
 		const d = Number(l.debit_amount) - Number(l.credit_amount);
 		if (t === "expense" || t === "revenue") ev.extra += d;
+		if (l.account_code === BACKDROP_VENDOR_COA) ev.backdropBiaya += d;
 	}
 
 	let overhead = 0;
@@ -241,8 +267,17 @@ export async function getMonthlyPnl(
 		...e,
 		profit: e.revenue - e.hpp - e.opex - e.extra,
 	}));
-	const sum = (k: "revenue" | "hpp" | "opex" | "komisi" | "extra" | "profit") =>
-		events.reduce((s, e) => s + e[k], 0);
+	const sum = (
+		k:
+			| "revenue"
+			| "hpp"
+			| "opex"
+			| "komisi"
+			| "extra"
+			| "profit"
+			| "backdropJual"
+			| "backdropBiaya",
+	) => events.reduce((s, e) => s + e[k], 0);
 	const eventProfit = sum("profit");
 
 	return {
@@ -254,6 +289,7 @@ export async function getMonthlyPnl(
 		opex: sum("opex"),
 		komisi: sum("komisi"),
 		eventExtra: sum("extra"),
+		backdrop: { jual: sum("backdropJual"), biaya: sum("backdropBiaya") },
 		eventProfit,
 		overhead,
 		overheadGroups: [...groups.entries()]

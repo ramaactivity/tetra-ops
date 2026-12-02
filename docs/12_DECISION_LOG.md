@@ -1781,5 +1781,10 @@ katalog.
   baris "Transport backdrop custom" diisi admin.
 - Klien bayar ke Tetra (invoice penuh). Modal (rahasia, owner saja): rangka + pasang dari vendor rangka (untung =
   komisi), cetak banner dari percetakan (Tetra ambil markup). Margin backdrop = harga ke klien − biaya vendor event.
-- Menyusul: booking engine klien (pilih ukuran + jenis lantai), pencatatan biaya vendor + komisi di rekap/laporan
-  untung event.
+- Booking engine klien: kartu Backdrop custom (min 4 m²) + Flooring (muncul setelah backdrop dipilih, satu jenis,
+  "Harga dikonfirmasi admin"). Aturan sama di wizard & server.
+- Pembukuan: biaya vendor dicatat di kartu "Pengeluaran lain" rekap event, kategori **Bayar vendor backdrop custom**
+  → akun baru **5-290** (rangka & pasang = yang dibayar setelah komisi; cetak banner + ongkir). Ikut dihitung di
+  untung event & dasar bagi hasil seperti pengeluaran lain. Baris "Backdrop custom" (dijual · biaya · margin) di
+  "Sehat nggak event ini?" dan "Vendor backdrop custom" di laporan bulanan **hanya tampil kalau event menjual
+  Backdrop Custom** (Rama 2 Des: "dependent"). Biaya vendor belum dicatat → diingatkan.

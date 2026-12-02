@@ -53,6 +53,7 @@ export function EventHealth({
 	operasional,
 	komisi = 0,
 	lain,
+	backdrop = null,
 	untung,
 	href,
 	className,
@@ -64,8 +65,10 @@ export function EventHealth({
 	operasional: number;
 	/** Komisi vendor + relasi + sales (bagian OpEx, ditampilkan terpisah). */
 	komisi?: number;
-	/** Pengeluaran lain (kartu rekap + dibayar owner belum dicatat). */
+	/** Pengeluaran lain (kartu rekap + dibayar owner belum dicatat), TANPA biaya vendor backdrop. */
 	lain: number;
+	/** Backdrop Custom dijual di event ini (DR-075). null = tidak tampil. */
+	backdrop?: { jual: number; biaya: number; margin: number } | null;
 	untung: number;
 	/** Di luar halaman rekap: tautan ke rincian lengkapnya. */
 	href?: string;
@@ -125,6 +128,31 @@ export function EventHealth({
 						status: "baik" as Status,
 						tip: "",
 						cls: "bg-violet-400",
+					},
+				]
+			: []),
+		...(backdrop
+			? [
+					{
+						key: "backdrop",
+						label: "Backdrop custom",
+						title: "Biaya vendor backdrop",
+						amount: backdrop.biaya,
+						pct: (backdrop.biaya / uangMasuk) * 100,
+						ideal:
+							backdrop.biaya > 0
+								? `Dijual ${formatRupiah(backdrop.jual)} · margin ${formatSignedRupiah(backdrop.margin)}`
+								: `Dijual ${formatRupiah(backdrop.jual)} · biaya vendor belum dicatat`,
+						status: (backdrop.biaya === 0
+							? "cek"
+							: backdrop.margin < 0
+								? "buruk"
+								: "baik") as Status,
+						tip:
+							backdrop.biaya === 0
+								? "Catat pembayaran vendor backdrop di Pengeluaran lain (kategori Bayar vendor backdrop custom) supaya untungnya benar."
+								: "Biaya vendor lebih besar dari harga backdrop ke klien.",
+						cls: "bg-orange-400",
 					},
 				]
 			: []),

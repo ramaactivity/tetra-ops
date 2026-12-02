@@ -59,8 +59,10 @@ export function MonthlyReport({
 }) {
 	const pendapatan = pnl.revenue + pnl.otherIncome;
 	// Komisi (vendor/relasi/sales) bukan biaya crew & jalan — dipisah.
-	const crewJalan = pnl.opex - pnl.komisi + pnl.eventExtra;
-	const biayaEvent = pnl.hpp + crewJalan + pnl.komisi;
+	// Biaya vendor backdrop custom (bagian eventExtra) dipisah dari crew & jalan.
+	const bd = pnl.backdrop;
+	const crewJalan = pnl.opex - pnl.komisi + pnl.eventExtra - bd.biaya;
+	const biayaEvent = pnl.hpp + crewJalan + pnl.komisi + bd.biaya;
 	const totalBiaya = biayaEvent + pnl.overhead;
 	const rugi = pnl.net < 0;
 	const n = pnl.events.length;
@@ -151,12 +153,22 @@ export function MonthlyReport({
 				...(pnl.komisi
 					? [{ label: "Komisi vendor, relasi & sales", value: pnl.komisi }]
 					: []),
-				...(pnl.eventExtra
+				...(pnl.eventExtra - bd.biaya
 					? [
 							{
 								label: "Pengeluaran lain event",
-								value: pnl.eventExtra,
+								value: pnl.eventExtra - bd.biaya,
 								note: "dicatat terpisah, mis. sewa mobil",
+							},
+						]
+					: []),
+				// Hanya kalau ada event yang menjual Backdrop Custom (DR-075).
+				...(bd.jual > 0 || bd.biaya
+					? [
+							{
+								label: "Vendor backdrop custom",
+								value: bd.biaya,
+								note: `dijual ${formatRupiah(bd.jual)} · margin ${formatRupiah(bd.jual - bd.biaya)}`,
 							},
 						]
 					: []),

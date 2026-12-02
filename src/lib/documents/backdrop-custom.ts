@@ -7,6 +7,11 @@ export const BACKDROP_CUSTOM_GROUP = "backdrop_custom";
 /** Nama add-on dinding (katalog). Anggota grup lain = flooring (pilih satu). */
 export const BACKDROP_WALL = "Backdrop Custom";
 
+/** Akun beban biaya vendor backdrop custom (rangka/pasang + cetak banner). */
+export const BACKDROP_VENDOR_COA = "5-290";
+/** Kategori Catat/kartu rekap untuk biaya itu. */
+export const BACKDROP_VENDOR_CATEGORY = "vendor-backdrop";
+
 /** Ukuran standar dinding (meter). */
 export const BACKDROP_SIZES: ReadonlyArray<readonly [number, number]> = [
 	[2, 2],

@@ -3,6 +3,11 @@
 import { previewRekapHpp } from "@/lib/actions/rekap";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import {
+	BACKDROP_CUSTOM_GROUP,
+	BACKDROP_VENDOR_CATEGORY,
+	BACKDROP_VENDOR_COA,
+} from "@/lib/documents/backdrop-custom";
+import {
 	allocateProfit,
 	allocationBase,
 	type ProfitAllocation,
@@ -85,6 +90,12 @@ export type ProfitPreview = {
 	extra: ExtraCashFlow;
 	/** net_profit − pengeluaran lain + pemasukan lain. */
 	net_profit_after_extra: number;
+	/**
+	 * Backdrop Custom (DR-075): dijual ke klien vs biaya vendor yang dicatat di
+	 * pengeluaran lain (akun 5-290). null = event ini tidak menjual backdrop
+	 * custom → tidak ditampilkan. Margin = komisi vendor + markup cetak.
+	 */
+	backdrop: { jual: number; biaya: number; margin: number } | null;
 	/** Rincian pembagian untung (target vs yang benar-benar dibagi). */
 	allocation: ProfitAllocation;
 };
@@ -213,22 +224,31 @@ export async function getProfitPreview(
 
 	// Uang keluar/masuk lain yang menempel di event ini — yang sudah dibukukan
 	// (jurnal manual) maupun yang masih antre di kartu rekap.
-	const [{ data: manualEntries }, { data: queued }] = await Promise.all([
-		supabase
-			.from("journal_entries")
-			.select("entry_type, total_amount, description, created_at")
-			.eq("source_event_id", eventId)
-			.eq("source_type", "manual")
-			.eq("is_reversed", false)
-			.order("created_at", { ascending: true }),
-		supabase
-			.from("event_settle_queue")
-			.select("direction, amount, note, created_at")
-			.eq("event_id", eventId)
-			.eq("kind", "expense")
-			.is("posted_at", null)
-			.order("created_at", { ascending: true }),
-	]);
+	const [{ data: manualEntries }, { data: queued }, { data: bdLines }] =
+		await Promise.all([
+			supabase
+				.from("journal_entries")
+				.select(
+					"entry_type, total_amount, description, created_at, lines:journal_lines(account_code, debit_amount)",
+				)
+				.eq("source_event_id", eventId)
+				.eq("source_type", "manual")
+				.eq("is_reversed", false)
+				.order("created_at", { ascending: true }),
+			supabase
+				.from("event_settle_queue")
+				.select("direction, amount, note, created_at, category_id")
+				.eq("event_id", eventId)
+				.eq("kind", "expense")
+				.is("posted_at", null)
+				.order("created_at", { ascending: true }),
+			supabase
+				.from("event_addons")
+				.select("total_price, addon:addons!inner(addon_group)")
+				.eq("event_id", eventId)
+				.eq("addon.addon_group", BACKDROP_CUSTOM_GROUP),
+		]);
+	let bdBiaya = 0;
 	// "Pulsa — PT Mitra … — Team Building" → "Pulsa": nama event sudah jelas
 	// dari halamannya.
 	const shortLabel = (s: string | null | undefined) =>
@@ -245,6 +265,12 @@ export async function getProfitPreview(
 		const keluar = e.entry_type === "expense";
 		if (keluar) expensePosted += amt;
 		else incomePosted += amt;
+		for (const l of (e.lines ?? []) as Array<{
+			account_code: string;
+			debit_amount: number | null;
+		}>)
+			if (l.account_code === BACKDROP_VENDOR_COA)
+				bdBiaya += Number(l.debit_amount ?? 0);
 		items.push({
 			label: shortLabel(e.description as string | null),
 			amount: amt,
@@ -259,6 +285,7 @@ export async function getProfitPreview(
 		const keluar = q.direction === "keluar";
 		if (keluar) expenseQueued += amt;
 		else incomeQueued += amt;
+		if (keluar && q.category_id === BACKDROP_VENDOR_CATEGORY) bdBiaya += amt;
 		items.push({
 			label: shortLabel(q.note as string | null),
 			amount: amt,
@@ -277,6 +304,14 @@ export async function getProfitPreview(
 	};
 	const net_profit_after_extra =
 		net_profit - extra.expenseTotal + extra.incomeTotal;
+	const bdJual = (bdLines ?? []).reduce(
+		(s, r) => s + Number(r.total_price ?? 0),
+		0,
+	);
+	const backdrop =
+		bdJual > 0
+			? { jual: bdJual, biaya: bdBiaya, margin: bdJual - bdBiaya }
+			: null;
 
 	// 4–5) Pembagian untung — aturan yang SAMA dengan settle_event_impl:
 	// dasar = untung setelah pengeluaran lain; dana cadangan dikorbankan dulu,
@@ -338,6 +373,7 @@ export async function getProfitPreview(
 			addon_revenue,
 			discount_total,
 			revenue_net,
+			backdrop,
 			hpp,
 			opex,
 			total_biaya,
