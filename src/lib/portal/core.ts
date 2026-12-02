@@ -4,6 +4,10 @@
  */
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
+import {
+	BACKDROP_CUSTOM_GROUP,
+	BACKDROP_WALL,
+} from "@/lib/documents/backdrop-custom";
 
 // ── Katalog publik ──────────────────────────────────────────────────────────
 
@@ -201,6 +205,13 @@ export function addonFits(a: PublicAddonRow, x: AddonCtx): boolean {
 			return station;
 		case "tv":
 			return (cat !== GUEST_CAM_PKG && cat !== "magazine_box_only") || station;
+		case BACKDROP_CUSTOM_GROUP:
+			// Flooring hanya bersama backdrop custom.
+			return (
+				cat !== GUEST_CAM_PKG &&
+				(a.name === BACKDROP_WALL ||
+					x.chosen.some((c) => c.name === BACKDROP_WALL))
+			);
 		default:
 			return cat !== GUEST_CAM_PKG;
 	}
@@ -212,6 +223,8 @@ export const addonMax = (a: PublicAddonRow): number | null =>
 
 /** Pilihan yang dilepas saat `a` dipilih (satu keluarga hanya satu baris). */
 export const addonSiblings = (a: PublicAddonRow, all: PublicAddonRow[]) => {
+	if (a.addon_group === BACKDROP_CUSTOM_GROUP)
+		return a.name === BACKDROP_WALL ? [] : all.filter((o) => isFloorOf(o, a));
 	const f = family(a.addon_group);
 	return f && SINGLE.includes(f)
 		? all.filter((o) => o.id !== a.id && family(o.addon_group) === f)
@@ -279,6 +292,12 @@ export function pickAddon(
 }
 
 /** Aturan lintas add-on untuk server; null = lolos. */
+/** Flooring lain di grup backdrop custom (melaminto ↔ karpet: pilih satu). */
+const isFloorOf = (o: PublicAddonRow, a: PublicAddonRow) =>
+	o.id !== a.id &&
+	o.addon_group === BACKDROP_CUSTOM_GROUP &&
+	o.name !== BACKDROP_WALL;
+
 export function addonRuleError(
 	chosen: PublicAddonRow[],
 	x: Omit<AddonCtx, "chosen">,
@@ -290,6 +309,13 @@ export function addonRuleError(
 	for (const f of SINGLE)
 		if (chosen.filter((a) => family(a.addon_group) === f).length > 1)
 			return "Ada pilihan yang hanya boleh satu (Snapbook, cetak, Print Station, atau TV).";
+	if (
+		chosen.filter(
+			(a) =>
+				a.addon_group === BACKDROP_CUSTOM_GROUP && a.name !== BACKDROP_WALL,
+		).length > 1
+	)
+		return "Pilih satu jenis flooring saja.";
 	if (
 		x.category === GUEST_CAM_PKG &&
 		!chosen.some((a) => a.addon_group === "guest_cam")

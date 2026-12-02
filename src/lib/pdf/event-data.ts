@@ -77,6 +77,8 @@ export type EventForPdf = {
 		addon_unit: string | null;
 		/** Rincian isi add-on (katalog), kalimat klien. */
 		addon_includes: string[];
+		/** Harga katalog (0 = belum punya harga tetap, mis. flooring backdrop). */
+		addon_price: number | null;
 	}>;
 	bank_account: {
 		bank_name: string;
@@ -125,7 +127,7 @@ export async function fetchEventForPdf(
 			package:packages(name, duration_hours),
 			event_addons(
 				quantity, unit_price, total_price,
-				addon:addons(name, unit, includes)
+				addon:addons(name, unit, includes, price)
 			),
 			crew_assignments(
 				role_in_event,
@@ -147,8 +149,18 @@ export async function fetchEventForPdf(
 			unit_price: number;
 			total_price: number;
 			addon:
-				| { name: string; unit: string; includes: string[] | null }
-				| Array<{ name: string; unit: string; includes: string[] | null }>
+				| {
+						name: string;
+						unit: string;
+						includes: string[] | null;
+						price: number;
+				  }
+				| Array<{
+						name: string;
+						unit: string;
+						includes: string[] | null;
+						price: number;
+				  }>
 				| null;
 		}>
 	).map((a) => {
@@ -160,6 +172,7 @@ export async function fetchEventForPdf(
 			addon_name: ad?.name ?? null,
 			addon_unit: ad?.unit ?? null,
 			addon_includes: ad?.includes ?? [],
+			addon_price: ad ? Number(ad.price) : null,
 		};
 	});
 
@@ -293,6 +306,8 @@ export function buildLineItems(ev: EventForPdf) {
 		label: string;
 		detail?: string;
 		includes?: string[];
+		/** Rp0 karena katalog belum berharga → wajib diisi admin, bukan "Termasuk". */
+		needsPrice?: boolean;
 		quantity: number;
 		unitPrice: number;
 		total: number;
@@ -334,6 +349,7 @@ export function buildLineItems(ev: EventForPdf) {
 			label: a.addon_name ?? "Addon",
 			detail: a.addon_unit ?? undefined,
 			includes: a.addon_includes,
+			needsPrice: a.unit_price === 0 && a.addon_price === 0,
 			quantity: a.quantity,
 			unitPrice: a.unit_price,
 			total: a.total_price,

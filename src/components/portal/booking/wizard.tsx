@@ -297,7 +297,11 @@ function useBooking(p: Props) {
 					return {
 						...a,
 						c,
-						priceLine: `${rp(a.price)} / ${c.unit}`,
+						// Harga katalog 0 (flooring backdrop) = belum ada harga tetap.
+						priceLine:
+							a.price > 0
+								? `${rp(a.price)} / ${c.unit}`
+								: "Harga dikonfirmasi admin",
 						min: Math.max(1, a.min_qty ?? 1),
 						step: c.step ?? 1,
 						max: addonMax(a),

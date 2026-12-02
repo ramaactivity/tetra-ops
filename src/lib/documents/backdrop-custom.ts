@@ -4,6 +4,8 @@
  * Kalimat untuk klien — nama vendor tidak pernah muncul.
  */
 export const BACKDROP_CUSTOM_GROUP = "backdrop_custom";
+/** Nama add-on dinding (katalog). Anggota grup lain = flooring (pilih satu). */
+export const BACKDROP_WALL = "Backdrop Custom";
 
 /** Ukuran standar dinding (meter). */
 export const BACKDROP_SIZES: ReadonlyArray<readonly [number, number]> = [

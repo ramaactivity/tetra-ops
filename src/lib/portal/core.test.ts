@@ -578,3 +578,66 @@ test("akses dashboard WO ↔ klien: siapa melihat & membayar tagihan", () => {
 	assert.equal(payerFromCommissionMode("commission"), "klien");
 	assert.equal(payerFromCommissionMode(null), null);
 });
+
+test("backdrop custom: flooring hanya bersama backdrop, pilih satu jenis, min 4 m²", () => {
+	const bd = (
+		id: string,
+		name: string,
+		price: number,
+		min_qty: number | null,
+	) => ({
+		id,
+		name,
+		unit: "m²",
+		price,
+		min_qty,
+		addon_group: "backdrop_custom",
+	});
+	const wall = bd(
+		"33333333-3333-4333-8333-333333333333",
+		"Backdrop Custom",
+		300_000,
+		4,
+	);
+	const mel = bd(
+		"44444444-4444-4444-8444-444444444444",
+		"Flooring Melaminto",
+		0,
+		null,
+	);
+	const kar = bd(
+		"55555555-5555-4555-8555-555555555555",
+		"Flooring Karpet",
+		0,
+		null,
+	);
+	const cat = [wall, mel, kar];
+	const quote = (sel: Selection["addons"]) =>
+		quoteSelection({ ...base, units: 1, addons: sel }, groupCatalog(rows), cat);
+	const okQ = quote([
+		{ id: wall.id, qty: 9 },
+		{ id: kar.id, qty: 6 },
+	]);
+	assert.ok(okQ.ok);
+	if (okQ.ok) assert.equal(okQ.total, 2_500_000 + 2_700_000);
+	assert.equal(quote([{ id: kar.id, qty: 6 }]).ok, false);
+	assert.equal(quote([{ id: wall.id, qty: 3 }]).ok, false);
+	assert.equal(
+		quote([
+			{ id: wall.id, qty: 9 },
+			{ id: mel.id, qty: 6 },
+			{ id: kar.id, qty: 6 },
+		]).ok,
+		false,
+	);
+	// Memilih karpet melepas melaminto; backdrop tetap.
+	const qty: Record<string, number> = { [wall.id]: 9, [mel.id]: 6 };
+	const patch = pickAddon(cat, (id) => qty[id] ?? 0, kar.id, 6, {
+		category: "photobooth_classic",
+		frame: null,
+		city: "Bogor",
+	});
+	assert.equal(patch[mel.id], 0);
+	assert.equal(patch[kar.id], 6);
+	assert.equal(patch[wall.id], undefined);
+});

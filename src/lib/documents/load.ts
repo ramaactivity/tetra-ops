@@ -135,6 +135,7 @@ export function itemsFromEvent(ev: EventForPdf): DocItem[] {
 		includes: [...(li.detail ? [li.detail] : []), ...(li.includes ?? [])],
 		qty: li.quantity,
 		unit_price: li.unitPrice,
+		...(li.needsPrice ? { needs_admin_price: true } : {}),
 	}));
 }
 
