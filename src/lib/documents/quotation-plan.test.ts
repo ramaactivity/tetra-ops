@@ -395,3 +395,52 @@ test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, tra
 		false,
 	);
 });
+
+test("tenggat 'paling lambat H-7' jadi tanggal pasti; lewat → catatan owner (Labiru 3 Des)", async () => {
+	const { tenggatPasti } = await import("./backdrop-custom");
+	const inc = ["Rangka multiplex", "Desain final paling lambat H-7"];
+	assert.deepEqual(tenggatPasti(inc, "2026-12-10"), {
+		includes: [
+			"Rangka multiplex",
+			"Desain final paling lambat 3 Desember 2026",
+		],
+		tenggat: "2026-12-03",
+	});
+	assert.deepEqual(tenggatPasti(inc, null).includes, inc);
+	const cat2: Catalog = {
+		...catalog,
+		addons: [
+			{
+				id: "bc",
+				name: "Backdrop Custom",
+				unit: "m²",
+				price: 300_000,
+				includes: inc,
+				addon_group: "backdrop_custom",
+			},
+		],
+	};
+	const plan = (tanggal: string) =>
+		planQuotation(
+			QuotationRequestSchema.parse({
+				klien: { nama: "Hani" },
+				acara: { kota: "Bogor", tanggal },
+				sumber: { jenis: "wa_bot" },
+				layanan: [{ kategori: "photobooth_classic", jam: 4, format: "4r" }],
+				addons: [{ nama: "Backdrop Custom", ukuran: "3x3" }],
+			}),
+			cat2,
+			{ today: "2026-12-03", grossUpRate: 2.5 },
+		);
+	const jauh = plan("2027-01-20");
+	if (!jauh.ok) throw new Error(jauh.error);
+	assert.ok(
+		jauh.plan.items[1].includes.includes(
+			"Desain final paling lambat 13 Januari 2027",
+		),
+	);
+	assert.ok(!jauh.plan.catatan_server.some((c) => c.includes("tenggat")));
+	const mepet = plan("2026-12-10");
+	if (!mepet.ok) throw new Error(mepet.error);
+	assert.ok(mepet.plan.catatan_server.some((c) => c.includes("sudah lewat")));
+});

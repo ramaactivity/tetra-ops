@@ -1,3 +1,6 @@
+import { ID_MONTH_NAMES } from "@/lib/dates";
+import { addDays } from "./types";
+
 /**
  * Backdrop Custom & lantainya (DR-075): add-on per m², qty = luas dibulatkan ke
  * atas ke m² bulat (event_addons.quantity integer; Rama 2 Des: 3×2,4 → 8 m²).
@@ -59,4 +62,26 @@ export function ukuranLine(
 		catatan:
 			exact !== qty ? `Luas ${fmt(exact)} m², dibulatkan ke ${qty} m²` : null,
 	};
+}
+
+/**
+ * "Desain final paling lambat H-7" → tanggal pasti dari tanggal acara, mis.
+ * "… paling lambat 3 Desember 2026" (Rama 3 Des: quotation acara mepet menulis
+ * H-7 yang ternyata sudah lewat). Tanpa tanggal acara → teks katalog apa adanya.
+ */
+export function tenggatPasti(
+	includes: readonly string[],
+	eventDate: string | null | undefined,
+): { includes: string[]; tenggat: string | null } {
+	let tenggat: string | null = null;
+	const out = includes.map((s) =>
+		eventDate
+			? s.replace(/paling lambat H-(\d+)\b/, (_, n: string) => {
+					tenggat = addDays(eventDate, -Number(n));
+					const [y, m, d] = tenggat.split("-").map(Number);
+					return `paling lambat ${d} ${ID_MONTH_NAMES[m - 1]} ${y}`;
+				})
+			: s,
+	);
+	return { includes: out, tenggat };
 }

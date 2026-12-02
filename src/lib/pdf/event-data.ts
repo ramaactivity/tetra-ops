@@ -8,6 +8,7 @@
  * already gated.
  */
 
+import { tenggatPasti } from "@/lib/documents/backdrop-custom";
 import { createClient } from "@/lib/supabase/server";
 
 export type EventForPdf = {
@@ -348,7 +349,7 @@ export function buildLineItems(ev: EventForPdf) {
 		items.push({
 			label: a.addon_name ?? "Addon",
 			detail: a.addon_unit ?? undefined,
-			includes: a.addon_includes,
+			includes: tenggatPasti(a.addon_includes, ev.event_date).includes,
 			needsPrice: a.unit_price === 0 && a.addon_price === 0,
 			quantity: a.quantity,
 			unitPrice: a.unit_price,

@@ -15,6 +15,7 @@ import { isJabodetabek } from "@/lib/availability";
 import {
 	BACKDROP_CUSTOM_GROUP,
 	parseUkuranM,
+	tenggatPasti,
 	ukuranLine,
 } from "./backdrop-custom";
 import { computeTotals } from "./totals";
@@ -419,11 +420,16 @@ export function planQuotation(
 		}
 		// Harga katalog 0 (mis. lantai backdrop) = diisi admin per dokumen.
 		const adminPrice = !(addon.price > 0);
+		const tp = tenggatPasti(addon.includes ?? [], r.acara.tanggal);
+		if (tp.tenggat && tp.tenggat <= opts.today)
+			catatan.push(
+				`${addon.name}: tenggat desain ${tp.tenggat} sudah lewat/hari ini — tanyakan vendor, lalu ubah tanggalnya di editor.`,
+			);
 		items.push({
 			name,
 			includes: [
 				...(addon.unit ? [`Per ${addon.unit}`] : []),
-				...(addon.includes ?? []),
+				...tp.includes,
 				...(luas ? [luas] : []),
 				...(naikKeMin
 					? [
