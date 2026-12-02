@@ -374,6 +374,10 @@ export const ADDON_ORDER = [
 	"Album Photostripe",
 	"Break Time",
 	"Voucher Photobooth",
+	// Flooring tepat di bawah backdrop custom (hanya muncul setelah backdrop dipilih).
+	"Backdrop Custom",
+	"Flooring Melaminto",
+	"Flooring Karpet",
 ];
 
 const PRINT_LABEL: Record<string, string> = {
