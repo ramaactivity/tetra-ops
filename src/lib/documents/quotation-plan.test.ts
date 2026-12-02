@@ -341,7 +341,7 @@ test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, tra
 			},
 			{
 				id: "lm",
-				name: "Lantai Melaminto",
+				name: "Flooring Melaminto",
 				unit: "m²",
 				price: 0,
 				addon_group: "backdrop_custom",
@@ -359,7 +359,7 @@ test("Backdrop Custom: ukuran → luas, rincian katalog, lantai diisi admin, tra
 	const r = planQuotation(
 		req([
 			{ nama: "Backdrop Custom", ukuran: "3x2,4" },
-			{ nama: "Lantai Melaminto", ukuran: "3x2" },
+			{ nama: "Flooring Melaminto", ukuran: "3x2" },
 		]),
 		cat2,
 		opts,

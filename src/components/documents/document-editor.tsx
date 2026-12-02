@@ -1145,9 +1145,24 @@ export function DocumentEditor({
 													aria-label="Harga satuan"
 												/>
 												{it.needs_admin_price && !(it.unit_price > 0) ? (
-													<span className="absolute -top-2 left-2 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
-														Diisi admin
-													</span>
+													<>
+														<span className="absolute -top-2 left-2 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
+															Diisi admin
+														</span>
+														{/* Rp0 disengaja (mis. karpet gratis dari vendor) → tampil "Termasuk". */}
+														<button
+															type="button"
+															onClick={() =>
+																updateItem(i, {
+																	unit_price: 0,
+																	needs_admin_price: false,
+																})
+															}
+															className="absolute -bottom-2 right-2 rounded-full bg-secondary px-1.5 text-[10px] font-semibold text-foreground hover:bg-secondary/70"
+														>
+															Termasuk (Rp0)
+														</button>
+													</>
 												) : null}
 											</div>
 											{/* Jumlah baris: blok tersendiri, bukan teks lepas di ujung */}

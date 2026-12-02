@@ -264,6 +264,8 @@ function PriceTable({
 			/>
 			{d.items.map((it, i) => {
 				const noPrice = it.needs_admin_price && !(it.unit_price > 0);
+				// Rp0 yang sudah diputuskan (mis. karpet gratis dari vendor) → "Termasuk".
+				const included = !noPrice && it.unit_price === 0;
 				return (
 					<Row
 						// biome-ignore lint/suspicious/noArrayIndexKey: urutan item stabil saat render
@@ -286,7 +288,11 @@ function PriceTable({
 						<Col span={1}>
 							{/* Draft: harga belum diisi admin — dokumen tak bisa dikirim. */}
 							<Text style={noPrice ? { color: C.warn } : undefined}>
-								{noPrice ? "Diisi admin" : n(it.unit_price)}
+								{noPrice
+									? "Diisi admin"
+									: included
+										? "Termasuk"
+										: n(it.unit_price)}
 							</Text>
 						</Col>
 						<Col span={1}>
@@ -294,7 +300,11 @@ function PriceTable({
 						</Col>
 						<Col span={1}>
 							<Text style={[S.num, noPrice ? { color: C.warn } : {}]}>
-								{noPrice ? "—" : n(it.qty * it.unit_price)}
+								{noPrice
+									? "—"
+									: included
+										? "Termasuk"
+										: n(it.qty * it.unit_price)}
 							</Text>
 						</Col>
 					</Row>

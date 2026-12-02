@@ -1769,12 +1769,14 @@ katalog.
 
 **Keputusan.**
 - Tiga add-on per m² di addon_group `backdrop_custom`: **Backdrop Custom** (dinding, Rp300.000/m², minimal 4 m²),
-  **Lantai Melaminto** dan **Lantai Karpet** (harga 0 = diisi admin per dokumen sampai Rama menetapkan harga).
+  **Flooring Melaminto** dan **Flooring Karpet** (istilah quotation lama Rama) (harga 0 = diisi admin per dokumen sampai Rama menetapkan harga).
   Lantai selalu baris sendiri; karpet tidak termasuk harga dinding.
 - qty = luas dibulatkan ke atas ke m² bulat (event_addons.quantity integer): 3×2,4 = 7,2 → 8 m², ditulis di rincian.
   Ukuran standar 2×2, 3×2, 3×3, 4×3, 6×3; kedalaman lantai bawaan 2 m. Desain final H-7.
 - Rincian isi ada di `addons.includes` (kolom baru) → tampil di quotation & invoice. Nama vendor tidak pernah ada di
   dokumen klien. Bot/MCP: `addons[].ukuran` "3x3" → nama baris "Backdrop Custom 3×3 m (9 m²)".
+- Rp0 yang disengaja (vendor kadang memberi karpet gratis): di editor dokumen tombol **Termasuk (Rp0)** → baris
+  dianggap terisi, PDF menulis "Termasuk" (bukan "Rp0").
 - Add-on berharga katalog 0 → `needs_admin_price` (dokumen tak bisa dikirim sebelum diisi). Luar Jabodetabek →
   baris "Transport backdrop custom" diisi admin.
 - Klien bayar ke Tetra (invoice penuh). Modal (rahasia, owner saja): rangka + pasang dari vendor rangka (untung =
