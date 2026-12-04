@@ -4300,7 +4300,7 @@ export function BookingForm({
 							<RichTextarea
 								name="crew_notes"
 								rows={2}
-								maxLength={500}
+								maxLength={2000}
 								defaultValue={get("crew_notes")}
 								placeholder="cth. Akses parkir di basement, tanya security PIC: Pak Agus"
 								toolbar={false}

@@ -318,7 +318,9 @@ const BookingInputSchema = z.object({
 		.optional()
 		.or(z.literal(""))
 		.transform((v) => (v ? v : null)),
-	crew_notes: optionalString(500),
+	// 2.000: catatan dari chat klien (bot) ditambahkan ke sini; 500 membuat isi
+	// otomatis gagal "Invalid input" (Shella 4 Des: catatan 514 + catatan lama).
+	crew_notes: optionalString(2000),
 });
 
 export type BookingInput = z.infer<typeof BookingInputSchema>;
