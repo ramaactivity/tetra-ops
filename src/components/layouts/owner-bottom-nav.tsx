@@ -11,6 +11,7 @@ import {
 	type LucideIcon,
 	MessageCircle,
 	Moon,
+	Newspaper,
 	NotebookText,
 	Package,
 	Palette,
@@ -19,6 +20,7 @@ import {
 	Repeat,
 	Settings,
 	Sun,
+	TrendingUp,
 	Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -68,6 +70,8 @@ const MORE: NavItem[] = [
 	{ href: "/finance/tagihan-rutin", label: "Tagihan rutin", icon: Repeat },
 	{ href: "/warehouse", label: "Warehouse", icon: Package },
 	{ href: "/reminders", label: "Reminders", icon: MessageCircle },
+	{ href: "/website/seo-geo", label: "SEO & GEO", icon: TrendingUp },
+	{ href: "/website/artikel", label: "Artikel Website", icon: Newspaper },
 	{ href: "/reports", label: "Reports", icon: FileText },
 	{ href: "/settings", label: "Settings", icon: Settings },
 ];

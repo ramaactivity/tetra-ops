@@ -1858,3 +1858,20 @@ katalog.
 - **Hasil Yessi:** tagihan 2.350.000 (sisa 50.000, tenggat 11 Des), INV-TP-02-04122026; untung settle 895.950 →
   945.950; setelah pengeluaran lain (transport 250rb + cetak 33rb) 645.950 → 662.950 (+17.000 = 50rb − 33rb).
   Jurnal "cetak voucher" JE-20261201-FA4B215B ditautkan ke event. Bukti transfer 50rb di Uang Masuk belum dikonfirmasi.
+
+## DR-080: Menu Website — SEO & GEO + Artikel Website (Rama 4 Des 2026)
+
+- **Permintaan:** dashboard SEO/GEO tetraphoto.com disimpan di Tetra Ops, bentuknya seperti Tiska Ops & Atapura Ops.
+- **Halaman:** grup menu baru **Website** → `/website/seo-geo` dan `/website/artikel` (owner/super_admin saja).
+  - SEO & GEO: "Minta Google mampir" di paling atas (pola Atapura: jatah ±10/hari, Salin/Buka/Tandai + Batalkan 24 jam),
+    lalu angka 28 hari Search Console, kata kunci & halaman yang membawa klik, peringkat per kata kunci (+ dikutip
+    AI Overview), pesaing yang sering muncul, kesehatan teknis situs.
+  - Artikel Website: daftar artikel dari website lewat `GET tetraphoto.com/api/artikel` (header `x-ops-secret`);
+    tanpa tombol Tahan (website belum punya penyimpanan untuk itu — menahan = majukan tanggal terbit lalu push).
+- **Data:** tabel `seo_checks` (hasil cek) + `website_index_requests` (tanda "sudah diminta"), migrasi
+  `20261204g_seo_website.sql`. Cron `/api/cron/seo` 06.45 WIB: cek teknis + status indeks tiap hari, peringkat
+  (SerpApi) tiap Senin atau bila >6 hari basi, dengan cek sisa kuota SerpApi dulu.
+- **Env:** `WEBSITE_OPS_SECRET` terpasang (sama dengan `OPS_SECRET` website). Belum ada: `GSC_SA_KEY` (service account
+  Search Console), `SERPAPI_KEY`, `PSI_KEY` opsional — sampai diisi, bagian terkait menampilkan "belum tersambung".
+- **Alasan "Minta pengindeksan" tetap manual:** Google tidak menyediakan API minta-indeks untuk situs biasa
+  (Indexing API hanya untuk lowongan kerja/siaran langsung). Bing/Yandex sudah otomatis lewat IndexNow dari website.

@@ -29,6 +29,7 @@ import {
 	LayoutTemplate,
 	type LucideIcon,
 	MessageCircle,
+	Newspaper,
 	NotebookText,
 	Package,
 	Palette,
@@ -39,6 +40,7 @@ import {
 	Settings,
 	ShoppingCart,
 	Sparkles,
+	TrendingUp,
 	Truck,
 	Users,
 	Wallet,
@@ -267,6 +269,21 @@ const NAV_SECTIONS: NavSection[] = [
 					{ href: "/contacts", label: "Daftar Kontak", icon: Users },
 					{ href: "/vendors", label: "Vendor", icon: Handshake },
 					{ href: "/venues", label: "Venue", icon: Building2 },
+				],
+			},
+			// Website tetraphoto.com (owner 4 Des 2026, pola Tiska/Atapura Ops):
+			// pantau Google + AI dan jadwal artikel.
+			{
+				href: "/website/seo-geo",
+				label: "Website",
+				icon: Globe,
+				children: [
+					{ href: "/website/seo-geo", label: "SEO & GEO", icon: TrendingUp },
+					{
+						href: "/website/artikel",
+						label: "Artikel Website",
+						icon: Newspaper,
+					},
 				],
 			},
 		],
