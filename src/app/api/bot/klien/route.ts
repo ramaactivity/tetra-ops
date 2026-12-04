@@ -94,7 +94,9 @@ export async function POST(req: NextRequest) {
 		.is("deleted_at", null)
 		.eq("is_demo", false)
 		.neq("status", "cancelled")
-		.gte("event_date", today)
+		// Acara lewat yang masih ada sisa tagihan (mis. tagihan tambahan setelah
+		// lunas) tetap dibaca bot supaya bisa menjawab "sisanya berapa".
+		.or(`event_date.gte.${today},remaining_balance.gt.0`)
 		.order("event_date");
 	if (error)
 		return NextResponse.json({ ok: false, error: "gagal" }, { status: 500 });
