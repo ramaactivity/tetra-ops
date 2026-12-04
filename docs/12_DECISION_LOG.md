@@ -1803,3 +1803,17 @@ katalog.
   cetak (2 paket)"; "Break Time — 3 jam". Form booking: baris bonus barang satuan berlabel "pcs".
 - **Ikutan:** isi otomatis rekap (photomagnet/keychain) dan potongan stok bonus mengikuti per pcs. Data lama: satu-
   satunya bonus paket (PRJ-20261226-3246, 2 Photomagnet) memang dimaksudkan 2 pcs — tanpa migrasi.
+
+## DR-077: Final checker jadwal event (Rama 4 Des 2026)
+
+- **Masalah:** bot membaca jam acara Shella 11.00–13.00 padahal paket 3 jam; briefing crew sempat memuat jam salah.
+  Rama juga khawatir klien pindah tanggal/jam, bot jawab "oke", admin belum baca, sistem belum berubah.
+- **Aturan (tetap):** info sederhana yang pasti benar (catatan, kontak WO, sleeve, dll.) boleh langsung diisi bot;
+  tanggal/jam/paket/lokasi/add-on dari chat selalu usulan yang wajib di-approve owner di dashboard/Telegram.
+- **Checker** `src/lib/events/periksa.ts` (satu definisi): jam aktif ≠ paket + Tambahan Durasi; setup tidak sebelum
+  mulai; usulan dari chat yang masih `menunggu`. Tampil di banner merah halaman event (usulan tetap di panel chat),
+  field `periksa` di `POST /api/bot/booking` dan `POST /api/bot/klien`, dan kabar ke grup owner saat briefing crew
+  terkirim dengan data bermasalah.
+- **Tidak ditahan:** briefing crew tetap terkirim (rem baru butuh persetujuan Rama). Gagal baca data = dilaporkan.
+- **Sisi Hermes (belum):** skill cs-wa harus membaca `periksa` + `pembaruan_event.usulan` — konfirmasi ulang ke klien
+  kalau ada yang bertentangan, dan menjawab "dicatat, dikonfirmasi admin dulu" untuk usulan, bukan "sudah diubah".
