@@ -1833,3 +1833,8 @@ katalog.
 - **Voucher Photobooth** 25rb → 35rb (event lama tetap: `event_addons.unit_price` snapshot).
 - **Langsung publik** (wizard booking). Modul Booth: `modules: ["mingle"]` untuk kedua kategori (dicatat di
   OPS-BOOTH-SYNC). Revenue tetap 4-100 (fallback).
+- **Sinkron lintas sistem (4 Des):** Booking Masuk memetakan teks bot "Mingle …" → mingle / "… File Only" →
+  mingle_file (dulu jatuh ke Photobooth Classic). Booth web: wizard tidak lagi mematikan tombol Cetak Mingle,
+  mingle_file → Cetak mati (Booth DECISIONS #365). Bot WA (tetra-wa-bot/Hermes): FAQ, penjaga harga, enum kategori,
+  form backdrop, dan pricelist Mingle diserahkan ke sesi Hermes; restart bot menunggu izin Rama, gambar pricelist
+  menunggu PDF final dari Rama.
