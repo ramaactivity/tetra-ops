@@ -1871,7 +1871,10 @@ katalog.
 - **Data:** tabel `seo_checks` (hasil cek) + `website_index_requests` (tanda "sudah diminta"), migrasi
   `20261204g_seo_website.sql`. Cron `/api/cron/seo` 06.45 WIB: cek teknis + status indeks tiap hari, peringkat
   (SerpApi) tiap Senin atau bila >6 hari basi, dengan cek sisa kuota SerpApi dulu.
-- **Env:** `WEBSITE_OPS_SECRET` terpasang (sama dengan `OPS_SECRET` website). Belum ada: `GSC_SA_KEY` (service account
-  Search Console), `SERPAPI_KEY`, `PSI_KEY` opsional — sampai diisi, bagian terkait menampilkan "belum tersambung".
+- **Env:** `WEBSITE_OPS_SECRET` terpasang (sama dengan `OPS_SECRET` website). `GSC_SA_KEY` terpasang 4 Des (base64
+  JSON kunci `tetra-seo@tetra-photobooth.iam.gserviceaccount.com`, pengguna "Penuh" di Search Console
+  sc-domain:tetraphoto.com). Organisasi Google Cloud `tetraphotobooth-org` melarang kunci JSON secara bawaan
+  (Secure by Default) → larangan `iam.disableServiceAccountKeyCreation` di-override Off khusus project
+  `tetra-photobooth`. Belum ada: `SERPAPI_KEY`, `PSI_KEY` opsional — sampai diisi, bagian terkait "belum tersambung".
 - **Alasan "Minta pengindeksan" tetap manual:** Google tidak menyediakan API minta-indeks untuk situs biasa
   (Indexing API hanya untuk lowongan kerja/siaran langsung). Bing/Yandex sudah otomatis lewat IndexNow dari website.
