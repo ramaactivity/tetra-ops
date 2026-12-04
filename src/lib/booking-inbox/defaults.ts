@@ -40,6 +40,11 @@ export function parseFrameSize(raw: string | null | undefined): string {
 /** Kategori paket dari teks paket bot; default photobooth classic. */
 function packageCategory(paket: string): string {
 	const s = paket.toLowerCase();
+	// Mingle duluan: "Mingle Photobooth" memuat kata photobooth (DR-078).
+	if (/mingle/.test(s))
+		return /file\s*only|soft\s*file|tanpa cetak/.test(s)
+			? "mingle_file"
+			: "mingle";
 	if (/video|360/.test(s)) return "videobooth_360";
 	if (/magazine/.test(s)) return "magazine_combo";
 	if (/photo\s*stage/.test(s)) return "photostage_combo";

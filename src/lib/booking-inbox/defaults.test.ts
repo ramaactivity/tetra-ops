@@ -26,6 +26,8 @@ const packages = [
 	pkg("4r-3", "photobooth_classic", "4R", 3),
 	pkg("2r-3", "photobooth_classic", "2R", 3),
 	pkg("vb-3", "videobooth_360", "none", 3),
+	pkg("mg-4r-3", "mingle", "4R", 3),
+	pkg("mgf-3", "mingle_file", "none", 3),
 ];
 const backdrops = [
 	{ id: "gold", code: "BG-BASIC-GOLD" },
@@ -135,6 +137,15 @@ test("videobooth cocok tanpa ukuran frame", () => {
 		backdrops,
 	);
 	assert.equal(d.package_id, "vb-3");
+});
+
+test("Mingle dari teks bot tidak jatuh ke Photobooth Classic", () => {
+	const d = (paket: string, ukuran_frame: string | null = null) =>
+		inboxToBookingDefaults(item({ paket, ukuran_frame }), packages, backdrops)
+			.package_id;
+	assert.equal(d("Mingle Photobooth (Cetak + File) 3 jam", "4R"), "mg-4r-3");
+	assert.equal(d("Mingle Photobooth (File Only) 3 jam"), "mgf-3");
+	assert.equal(d("Photobooth Unlimited 3 jam", "4R"), "4r-3");
 });
 
 test("backdrop: putih, dekorasi acara, dan warna yang tak ada", () => {
