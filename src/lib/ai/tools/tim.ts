@@ -502,13 +502,17 @@ export async function cariGaleriData(
 					null,
 				tanggal: e.event_date as string,
 				galeri: (booth ?? [])
-					.filter((b) => b.gallery_url || b.guest_gallery_url)
+					.filter(
+						(b) => b.gallery_url || b.guest_gallery_url || b.drive_folder_url,
+					)
 					.map((b) => ({
 						url: b.gallery_url,
 						url_tamu: b.guest_gallery_url ?? null,
 						tamu_aktif_sampai: b.guest_expires_at ?? null,
 						jumlah_foto: b.photo_count ?? null,
 						aktif_sampai: b.client_expires_at,
+						// Booth #371: folder Drive klien (siapa pun dengan link), tetap ada setelah galeri Booth berakhir.
+						url_drive: b.drive_folder_url ?? null,
 					})),
 				...(booth === null && {
 					catatan: "Booth tidak bisa dihubungi, coba lagi",
@@ -526,7 +530,7 @@ export const cariGaleri: AiTool = {
 	name: "cari_galeri",
 	description:
 		"Cari link galeri foto photobooth sebuah acara dari nama klien/judul acara dan/atau tanggal (YYYY-MM-DD). " +
-		"url = galeri klien; url_tamu = galeri publik untuk tamu (kirim yang ini ke tamu; null = galeri tamu tidak aktif). Hanya baca.",
+		"url = galeri klien; url_tamu = galeri publik untuk tamu (kirim yang ini ke tamu; null = galeri tamu tidak aktif); url_drive = folder Google Drive klien yang bisa dibuka lewat link (dipakai kalau galeri sudah berakhir). Hanya baca.",
 	scope: "ops",
 	parameters: {
 		type: "OBJECT",
