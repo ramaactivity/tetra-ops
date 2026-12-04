@@ -5,6 +5,7 @@ import {
 	Bell,
 	Briefcase,
 	Ellipsis,
+	Eye,
 	FileText,
 	LayoutDashboard,
 	LogOut,
@@ -72,6 +73,7 @@ const MORE: NavItem[] = [
 	{ href: "/reminders", label: "Reminders", icon: MessageCircle },
 	{ href: "/website/seo-geo", label: "SEO & GEO", icon: TrendingUp },
 	{ href: "/website/artikel", label: "Artikel Website", icon: Newspaper },
+	{ href: "/website/pengunjung", label: "Pengunjung", icon: Eye },
 	{ href: "/reports", label: "Reports", icon: FileText },
 	{ href: "/settings", label: "Settings", icon: Settings },
 ];

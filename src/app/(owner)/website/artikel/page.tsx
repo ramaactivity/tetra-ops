@@ -22,6 +22,7 @@ import {
 	SITUS,
 	tokenGsc,
 } from "@/lib/seo/seo";
+import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Artikel Website" };
@@ -111,7 +112,23 @@ export default async function ArtikelWebsitePage({
 		);
 	}
 
-	const kinerja = await kinerjaPerHalaman(data.hari);
+	const supabase = await createClient();
+	const [kinerja, dibacaR] = await Promise.all([
+		kinerjaPerHalaman(data.hari),
+		supabase.rpc("website_dibaca", { p_hari: 30 }),
+	]);
+	// Penghitung kunjungan website (DR-081). Galat ditampilkan "—" per baris, tidak dianggap 0.
+	const dibaca = dibacaR.error
+		? null
+		: new Map(
+				((dibacaR.data ?? []) as { path: string; jumlah: number }[]).map(
+					(x) => [x.path, Number(x.jumlah)],
+				),
+			);
+	const teksDibaca = (a: ArtikelWebsite) =>
+		a.keadaan !== "tayang" || !dibaca
+			? "—"
+			: new Intl.NumberFormat("id-ID").format(dibaca.get(a.path) ?? 0);
 	const semua = [...data.artikel].sort((a, b) =>
 		a.terbit < b.terbit ? 1 : -1,
 	);
@@ -222,13 +239,13 @@ export default async function ArtikelWebsitePage({
 									<p className="text-muted-foreground text-xs">
 										{a.keyword}
 										{a.keadaan === "tayang" &&
-											` · klik / tampil Google: ${teksKinerja(a)}`}
+											` · dibaca 30 hari: ${teksDibaca(a)} · klik / tampil Google: ${teksKinerja(a)}`}
 									</p>
 								</li>
 							))}
 						</ul>
 						<div className="hidden overflow-x-auto md:block">
-							<table className="w-full min-w-[760px] text-sm">
+							<table className="w-full min-w-[860px] text-sm">
 								<thead className="border-border-subtle text-muted-foreground border-b text-left text-xs">
 									<tr>
 										<th className="px-4 py-3 font-medium sm:pl-6">Tayang</th>
@@ -237,6 +254,9 @@ export default async function ArtikelWebsitePage({
 										</th>
 										<th className="px-4 py-3 font-medium">Kategori</th>
 										<th className="px-4 py-3 font-medium">Keadaan</th>
+										<th className="px-4 py-3 text-right font-medium">
+											Dibaca 30 hari
+										</th>
 										<th className="px-4 py-3 text-right font-medium sm:pr-6">
 											Klik / tampil Google
 										</th>
@@ -271,6 +291,9 @@ export default async function ArtikelWebsitePage({
 												<td className="px-4 py-3">{a.kategori}</td>
 												<td className="px-4 py-3">
 													<BadgeKeadaan keadaan={a.keadaan} />
+												</td>
+												<td className="px-4 py-3 text-right tabular-nums">
+													{teksDibaca(a)}
 												</td>
 												<td className="px-4 py-3 text-right tabular-nums sm:pr-6">
 													{teksKinerja(a)}

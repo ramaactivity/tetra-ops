@@ -1879,3 +1879,20 @@ katalog.
   kata kunci + susulan AI ≤10, tiap Senin → muat). `PSI_KEY` opsional, belum.
 - **Alasan "Minta pengindeksan" tetap manual:** Google tidak menyediakan API minta-indeks untuk situs biasa
   (Indexing API hanya untuk lowongan kerja/siaran langsung). Bing/Yandex sudah otomatis lewat IndexNow dari website.
+
+## DR-081: Website → Pengunjung — penghitung kunjungan tanpa cookie + klik WhatsApp (Rama 4 Des 2026)
+
+- **Permintaan:** halaman pengunjung website seperti Atapura Ops (D-157/D-170 di sana). Dipilih **penghitung sendiri**
+  (gratis, tanpa akun baru): Vercel Analytics tidak punya API baca di Hobby; GA4 butuh banner cookie & akun.
+- **Alur:** website tetraphoto.com mengirim beacon kecil tiap halaman dibuka (termasuk pindah halaman di dalam situs
+  Next) dan tiap klik WhatsApp ke fungsinya sendiri `/api/kunjungan` → fungsi itu menambah kota dari header Vercel,
+  mengubah IP + browser jadi kode acak harian (sha256 + OPS_SECRET + tanggal; IP tidak disimpan/diteruskan) → POST ke
+  Ops `/api/website/kunjungan` dengan `x-ops-secret` (= `WEBSITE_OPS_SECRET`, kunci yang sama dengan jembatan artikel).
+- **Data:** `website_visits` + `website_events` (migrasi `20261204h_website_kunjungan.sql`, aditif, RLS owner, ditulis
+  admin client). Klik WA dua tahap karena tombol WA Tetra membuka mini-form dulu: `buka-form` (tombol diklik) dan
+  `klik-wa` (WhatsApp benar-benar dibuka); label = tombol asal (`asal` di WaButton). Ringkasan satu RPC
+  `website_pengunjung(p_hari)`; `website_dibaca(p_hari)` untuk kolom "Dibaca 30 hari" di Artikel Website.
+- **Halaman** `/website/pengunjung`: periode 7/30/90 hari; halaman dibuka, pengunjung (per hari), rata-rata, lanjut ke
+  WA; grafik per hari; klik WA per tombol/halaman/sumber; halaman terpopuler; asal; perangkat; kota.
+- **Batas jujur (ditulis di halaman):** orang yang sama di hari berbeda terhitung lagi; kota = perkiraan jaringan;
+  WhatsApp terbuka ≠ chat terkirim. Robot, pratinjau tautan, dan browser otomatis tidak dihitung (`uaRobot`).
