@@ -100,8 +100,8 @@ test("detail terbaru dari chat menimpa, yang kosong tetap dari quotation", () =>
 		quo(),
 		req({
 			perubahan: {
-				acara: { jam_mulai: "18.00", venue: "Villa Puncak" },
-				catatan: "Tamu 150",
+				acara: { jam_mulai: "18.00", venue: "Villa Puncak", jumlah_tamu: 80 },
+				catatan: "Backdrop tidak diambil",
 			},
 		}),
 	);
@@ -109,7 +109,7 @@ test("detail terbaru dari chat menimpa, yang kosong tetap dari quotation", () =>
 	assert.equal(r.event_info.time, "18:00–21:00");
 	assert.equal(r.event_info.venue, "Villa Puncak");
 	assert.equal(r.event_info.city, "Bogor");
-	assert.equal(r.notes, "Tamu 150");
+	assert.equal(r.notes, "Perkiraan tamu: 80 orang\nBackdrop tidak diambil");
 });
 
 test("DP ≥ total tidak dicetak; data kosong masuk tbc", () => {

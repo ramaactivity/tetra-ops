@@ -144,6 +144,7 @@ export const BotInvoiceSchema = z
 						jam_selesai: s(5),
 						venue: s(200),
 						kota: s(100),
+						jumlah_tamu: z.number().int().min(1).max(100000).nullish(),
 					})
 					.strict()
 					.nullish(),
@@ -230,7 +231,14 @@ export function rencanaInvoice(
 		venue: pakai(a.venue, q.event_info?.venue),
 		city: pakai(a.kota, q.event_info?.city),
 	};
-	const notes = [q.notes, p.catatan].filter(Boolean).join("\n") || null;
+	const notes =
+		[
+			q.notes,
+			a.jumlah_tamu ? `Perkiraan tamu: ${a.jumlah_tamu} orang` : null,
+			p.catatan,
+		]
+			.filter(Boolean)
+			.join("\n") || null;
 	const discount = semua ? q.discount : 0;
 	const total = computeTotals(items, discount, {
 		enabled: q.gross_up_enabled,

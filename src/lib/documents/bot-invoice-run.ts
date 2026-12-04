@@ -41,7 +41,7 @@ export async function bacaQuotationBot(
 	q: { wa: string | null; jid: string | null; doc: string | null },
 ): Promise<Res> {
 	if (!q.doc && !q.jid && (q.wa ?? "").replace(/\D/g, "").length < 9)
-		return { status: 400, body: { error: "wa/doc wajib" } };
+		return { status: 400, body: { alasan: "wa/doc wajib" } };
 	// ponytail: nomor WA tersimpan di jsonb dengan format bebas → saring 300 quotation terbaru di JS; indeks kolom kalau lambat.
 	const { data, error } = await supabase
 		.from("documents")
@@ -55,8 +55,7 @@ export async function bacaQuotationBot(
 		(data ?? []) as unknown as Parameters<typeof pilihQuotation>[0],
 		q,
 	);
-	if (!quo)
-		return { status: 404, body: { error: "quotation tidak ditemukan" } };
+	if (!quo) return { status: 404, body: { alasan: "belum ada quotation" } };
 	return {
 		status: 200,
 		body: quotationView(quo, await invoiceDari(supabase, quo.id)),
@@ -70,7 +69,8 @@ function ringkas(
 ) {
 	return {
 		doc_number: docNumber,
-		status: baru ? "baru" : "diperbarui",
+		status: "draft",
+		diperbarui: !baru,
 		total: r.total,
 		dp: r.dp_amount,
 		sisa: r.dp_amount ? r.total - r.dp_amount : r.total,
@@ -111,7 +111,7 @@ export async function buatDraftInvoiceBot(
 	if (!parsed.success)
 		return {
 			status: 400,
-			body: { error: "Body tidak valid", issues: parsed.error.issues },
+			body: { alasan: "body tidak valid", issues: parsed.error.issues },
 		};
 	const req = parsed.data;
 
@@ -141,17 +141,17 @@ export async function buatDraftInvoiceBot(
 		| (Parameters<typeof rencanaInvoice>[0] &
 				Pick<DocumentRow, "signer_id" | "signer_name" | "signer_position">)
 		| null;
-	if (!q) return { status: 404, body: { error: "quotation tidak ditemukan" } };
+	if (!q) return { status: 404, body: { alasan: "belum ada quotation" } };
 
 	const prior = await invoiceDari(supabase, q.id);
 	if (prior && invoiceTerkunci(prior))
 		return {
 			status: 409,
-			body: { error: "invoice sudah terkirim", doc_number: prior.doc_number },
+			body: { alasan: "invoice sudah terkirim", doc_number: prior.doc_number },
 		};
 
 	const r = rencanaInvoice(q, req);
-	if (!r.ok) return { status: r.status, body: { error: r.alasan } };
+	if (!r.ok) return { status: r.status, body: { alasan: r.alasan } };
 
 	const fields = {
 		client: r.client,
