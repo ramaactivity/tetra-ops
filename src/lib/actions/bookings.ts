@@ -1695,6 +1695,19 @@ export async function updateBookingCore(
 
 	if (error) return { ok: false, errors: { _form: [error.message] } };
 
+	// Tagihan berubah setelah ada pembayaran → status bayar ikut (lunas → kurang
+	// bayar). Sebelumnya hanya dihitung saat pembayaran masuk, sehingga event
+	// yang harganya naik setelah lunas tetap "Lunas" (Yessi 4 Des 2026).
+	const { error: recalcErr } = await supabase.rpc(
+		"recalculate_event_payment_status",
+		{ p_event_id: id },
+	);
+	if (recalcErr)
+		console.error(
+			"[updateBookingCore] recalc status bayar:",
+			recalcErr.message,
+		);
+
 	// Replace existing addons with the current selection.
 	const { error: deleteError } = await supabase
 		.from("event_addons")
