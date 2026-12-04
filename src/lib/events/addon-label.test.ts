@@ -3,14 +3,14 @@ import { test } from "node:test";
 import { addonLabel, addonPieces } from "./addon-label";
 
 const magnet = { name: "Photomagnet", unit: "50 cetak" };
-const keychain = { name: "Keychain Photobooth Station", unit: "pcs" };
+const keychain = { name: "Keychain Photobooth", unit: "pcs" };
 
 test("bonus barang satuan = per pcs (Rama 4 Des: 2 magnet, bukan 100)", () => {
 	assert.equal(addonLabel(2, magnet, true), "Photomagnet — 2 pcs");
 	assert.equal(addonPieces(2, "50 cetak", true), 2);
 	assert.equal(
 		addonLabel(3, keychain, true),
-		"Keychain Photobooth Station — 3 pcs",
+		"Keychain Photobooth — 3 pcs",
 	);
 	assert.equal(addonPieces(3, "pcs", true), 3);
 });

@@ -56,7 +56,7 @@ const catalog: Catalog = {
 		{ id: "gb", name: "Guest Books Photo", unit: "25 lembar", price: 200_000 },
 		{
 			id: "22222222-2222-4222-8222-222222222222",
-			name: "Keychain Photobooth Station",
+			name: "Keychain Photobooth",
 			unit: "pcs",
 			price: 10_000,
 			min_qty: 100,

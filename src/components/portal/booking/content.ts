@@ -352,14 +352,14 @@ export const ADDON: Record<string, AddonContent> = {
 		benefit: "Voucher fisik untuk dibagikan ke tamu.",
 		desc: "Voucher fisik yang bisa dibagikan ke tamu. Isi 100 pcs.",
 	},
-	"Keychain Photobooth Station": {
+	"Keychain Photobooth": {
 		name: "Keychain photobooth",
 		unit: "pcs",
 		step: 10,
 		icon: KeyRound,
 		tint: "#D6F1EA",
 		benefit: "Tamu membuat gantungan kunci dari fotonya.",
-		desc: "Stasiun gantungan kunci: foto tamu dicetak lalu dipasang jadi keychain. Dihitung per pcs.",
+		desc: "Foto tamu dicetak lalu dipasang jadi gantungan kunci di lokasi. Dihitung per pcs.",
 	},
 };
 

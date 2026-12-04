@@ -217,7 +217,7 @@ CRUD for foundational business data. Lives in Settings menu but documented separ
 - Break Time / 1 Jam: Rp 150k
 - Album Photostripe 20 halaman: Rp 100k
 - Costume Sleeve 1000 lembar: Rp 1.5jt
-- Keychain Photobooth Station: Rp 10k/pcs (`requires_extra_crew = true`)
+- Keychain Photobooth: Rp 10k/pcs (`requires_extra_crew = true`)
 
 ### 3.4 Master Crew
 
