@@ -165,6 +165,7 @@ export type BoothModule =
 	| "photobooth"
 	| "photo_stage"
 	| "guest_cam"
+	| "mingle"
 	| "videobooth_360"
 	| "magazine";
 
@@ -220,6 +221,9 @@ function modulesOfPackage(serviceType: string | null): BoothModule[] {
 			return ["photo_stage", "photobooth"];
 		case "guest_cam":
 			return ["guest_cam"];
+		case "mingle":
+		case "mingle_file":
+			return ["mingle"];
 		default:
 			return [];
 	}

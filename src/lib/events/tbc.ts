@@ -1,3 +1,4 @@
+import { noBackdrop } from "@/lib/portal/core";
 import { eventSpots, unitCountOf } from "./spots";
 
 /**
@@ -38,7 +39,7 @@ export type TbcSnapshot = {
 	 * size — paketnya memang tidak punya ukuran.
 	 */
 	package_frame_size?: string | null;
-	/** Kategori paket; `guest_cam` (tanpa booth) tidak butuh backdrop. */
+	/** Kategori paket; `guest_cam` / `mingle*` (tanpa booth) tidak butuh backdrop. */
 	package_category?: string | null;
 	/** Event multi-unit: tiap spot butuh backdrop sendiri (lib/events/spots.ts). */
 	unit_count?: number | null;
@@ -75,8 +76,8 @@ export function listMissingFields(ev: TbcSnapshot): string[] {
 		// konkret (mis. data lama). Jangan diam — harga & HPP ikut paket.
 		missing.push("paket final (ukuran sudah pasti, paket belum dikunci)");
 	}
-	if (ev.package_category === "guest_cam") {
-		// Guest Cam tanpa booth: tidak ada backdrop yang perlu dipastikan.
+	if (noBackdrop(ev.package_category)) {
+		// Guest Cam / Mingle tanpa booth: tidak ada backdrop yang perlu dipastikan.
 	} else if (unitCountOf(ev) > 1) {
 		for (const sp of eventSpots(ev)) {
 			if (!sp.backdrop_id) missing.push(`backdrop spot ${sp.spot}`);

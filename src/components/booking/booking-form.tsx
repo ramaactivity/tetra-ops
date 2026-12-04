@@ -61,6 +61,8 @@ import {
 import {
 	addonMax,
 	addonRuleError,
+	LAYOUT_POLAROID_MINGLE,
+	noBackdrop,
 	type PublicAddonRow,
 	pickAddon,
 	settleAddons,
@@ -1562,6 +1564,24 @@ export function BookingForm({
 			durationChoices.find((d) => String(d.hours) === pendingHours)?.price;
 		if (perUnit) setBasePrice(perUnit * unitCount);
 	}, [unitCount]);
+
+	// Mingle Polaroid: Layout Polaroid (khusus Mingle) ikut terpilih otomatis —
+	// add-on itulah selisih harganya (Rama 4 Des 2026). Lepas sendiri saat
+	// ukuran/paket berganti karena aturan add-on menyembunyikannya.
+	const layoutPolaroidId = addons.find(
+		(a) => a.name === LAYOUT_POLAROID_MINGLE,
+	)?.id;
+	useEffect(() => {
+		if (!layoutPolaroidId) return;
+		const need = serviceType === "mingle" && frameSize === "polaroid";
+		setSelectedAddons((prev) => {
+			if (need === Boolean(prev[layoutPolaroidId])) return prev;
+			const next = { ...prev };
+			if (need) next[layoutPolaroidId] = 1;
+			else delete next[layoutPolaroidId];
+			return next;
+		});
+	}, [serviceType, frameSize, layoutPolaroidId]);
 
 	// Guest Cam tanpa booth: satu paket (harga dari tier), tanpa ukuran & unit.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: hanya bereaksi ke service type
@@ -3254,7 +3274,7 @@ export function BookingForm({
 						title="Backdrop & flashdisk"
 						description="Backdrop + flashdisk. Bisa di-update nanti kalau klien belum mutusin."
 					>
-						{serviceType === "guest_cam" ? (
+						{noBackdrop(serviceType) ? (
 							<input type="hidden" name="backdrop_id" value="" />
 						) : (
 							<>

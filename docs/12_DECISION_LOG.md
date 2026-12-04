@@ -1817,3 +1817,19 @@ katalog.
 - **Tidak ditahan:** briefing crew tetap terkirim (rem baru butuh persetujuan Rama). Gagal baca data = dilaporkan.
 - **Sisi Hermes (belum):** skill cs-wa harus membaca `periksa` + `pembaruan_event.usulan` — konfirmasi ulang ke klien
   kalau ada yang bertentangan, dan menjawab "dicatat, dikonfirmasi admin dulu" untuk usulan, bukan "sudah diubah".
+
+## DR-078: Paket Mingle Photobooth (Rama 4 Des 2026)
+
+- **Sumber:** "PRICELIST MINGLE 2026.pdf". Mingle = crew keliling ke tamu bawa kamera portable, tanpa booth & backdrop.
+- **Dua kategori** (`service_type`), karena isi & crew beda:
+  - `mingle` (Cetak + File): 2 crew + meja cetak (printer DNP). 2/3/4 jam = Rp2,3/2,8/3,3 jt. **Makan jatah unit
+    booth** (printer ikut dibawa).
+  - `mingle_file` (File Only): 1 crew, tanpa cetak. 2/3/4 jam = Rp1,6/2,0/2,4 jt. **Tidak** makan jatah unit booth.
+  - Di atas 4 jam +Rp500rb/jam; durasi mengikuti booth (2–6 & 8 jam publik, 9–12 jam internal).
+- **Polaroid** = add-on `Layout Polaroid (Mingle)` Rp500rb, khusus Mingle (booth Polaroid tetap harga sama). Otomatis
+  terpilih di wizard & form admin saat Mingle Cetak + Polaroid; wajib (aturan add-on) dan ikut otomatis di quotation bot.
+- **Extend hari H** Mingle = `Tambahan Durasi 1 Jam (Mingle)` Rp600rb (booth Rp500rb, combo Rp750rb). Satu pemilih
+  `extendAddonFor()` di `src/lib/portal/core.ts` dipakai rekap & tombol Tagihkan.
+- **Voucher Photobooth** 25rb → 35rb (event lama tetap: `event_addons.unit_price` snapshot).
+- **Langsung publik** (wizard booking). Modul Booth: `modules: ["mingle"]` untuk kedua kategori (dicatat di
+  OPS-BOOTH-SYNC). Revenue tetap 4-100 (fallback).

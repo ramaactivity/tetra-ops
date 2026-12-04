@@ -51,6 +51,8 @@ export const PRODUCT_LABELS: Record<string, string> = {
 	photostage_only: "Photo Stage Only",
 	photostage_combo: "Photo Stage + Photobooth Classic",
 	guest_cam: "Snapbook (tanpa booth)",
+	mingle: "Mingle Photobooth (Cetak + File)",
+	mingle_file: "Mingle Photobooth (File Only)",
 };
 
 const PRODUCT_ORDER = Object.keys(PRODUCT_LABELS);
@@ -149,15 +151,35 @@ export type Quote =
  * - cetak foto tamu: tier sama dengan Guest Cam (tak terbatas → per 100); ukuran ikut cetakan booth;
  *   tanpa printer booth wajib + Print Station (Bogor / luar Bogor dari kota acara);
  * - TV Live Gallery butuh crew di lokasi (paket ber-crew atau Print Station).
+ * - Mingle (Rama 4 Des 2026): extend Rp600rb/jam sendiri; Polaroid = add-on Layout Polaroid
+ *   (wajib kalau Mingle Cetak berformat Polaroid, khusus Mingle); tanpa backdrop.
  */
 export const EXTEND_2_CREW = "Tambahan Durasi 1 Jam";
 export const EXTEND_3_CREW = "Tambahan Durasi 1 Jam (3+ crew)";
+export const EXTEND_MINGLE = "Tambahan Durasi 1 Jam (Mingle)";
+export const EXTEND_NAMES = [EXTEND_2_CREW, EXTEND_3_CREW, EXTEND_MINGLE];
+export const LAYOUT_POLAROID_MINGLE = "Layout Polaroid (Mingle)";
 export const GUEST_CAM_PKG = "guest_cam";
 export const COMBO = ["photostage_combo", "magazine_combo"];
+/** Mingle = crew keliling. `mingle` (cetak) makan unit booth, `mingle_file` tidak. */
+export const MINGLE = ["mingle", "mingle_file"];
+export const isMingle = (c: string | null | undefined) =>
+	MINGLE.includes(c ?? "");
+/** Paket tanpa backdrop (bukan booth di satu titik). */
+export const noBackdrop = (c: string | null | undefined) =>
+	c === GUEST_CAM_PKG || isMingle(c);
+/** Add-on extend hari H yang sesuai kategori paket. */
+export const extendAddonFor = (c: string | null | undefined) =>
+	isMingle(c)
+		? EXTEND_MINGLE
+		: COMBO.includes(c ?? "")
+			? EXTEND_3_CREW
+			: EXTEND_2_CREW;
 const HAS_PRINTER = [
 	"photobooth_classic",
 	"photostage_combo",
 	"magazine_combo",
+	"mingle",
 ];
 /** Grup yang hanya boleh satu baris, qty 1 (cetak tier & per-100 satu keluarga). */
 const SINGLE = ["guest_cam", "guest_print", "print_station", "tv"];
@@ -184,8 +206,11 @@ export function addonFits(a: PublicAddonRow, x: AddonCtx): boolean {
 	const station = x.chosen.some((c) => c.addon_group === "print_station");
 	const sizeOk = () => !hasPrinter(cat) || !x.frame || a.print_size === x.frame;
 	if (a.name === EXTEND_2_CREW)
-		return !COMBO.includes(cat) && cat !== GUEST_CAM_PKG;
+		return !COMBO.includes(cat) && cat !== GUEST_CAM_PKG && !isMingle(cat);
 	if (a.name === EXTEND_3_CREW) return COMBO.includes(cat);
+	if (a.name === EXTEND_MINGLE) return isMingle(cat);
+	if (a.name === LAYOUT_POLAROID_MINGLE)
+		return cat === "mingle" && x.frame === "polaroid";
 	switch (a.addon_group) {
 		case "guest_cam":
 			return true;
@@ -208,7 +233,7 @@ export function addonFits(a: PublicAddonRow, x: AddonCtx): boolean {
 		case BACKDROP_CUSTOM_GROUP:
 			// Flooring hanya bersama backdrop custom.
 			return (
-				cat !== GUEST_CAM_PKG &&
+				!noBackdrop(cat) &&
 				(a.name === BACKDROP_WALL ||
 					x.chosen.some((c) => c.name === BACKDROP_WALL))
 			);
@@ -219,7 +244,9 @@ export function addonFits(a: PublicAddonRow, x: AddonCtx): boolean {
 
 /** Jumlah maksimal per add-on (null = bebas). */
 export const addonMax = (a: PublicAddonRow): number | null =>
-	SINGLE.includes(a.addon_group ?? "") ? 1 : null;
+	SINGLE.includes(a.addon_group ?? "") || a.name === LAYOUT_POLAROID_MINGLE
+		? 1
+		: null;
 
 /** Pilihan yang dilepas saat `a` dipilih (satu keluarga hanya satu baris). */
 export const addonSiblings = (a: PublicAddonRow, all: PublicAddonRow[]) => {
@@ -321,6 +348,12 @@ export function addonRuleError(
 		!chosen.some((a) => a.addon_group === "guest_cam")
 	)
 		return "Pilih jumlah tamu Snapbook dulu.";
+	if (
+		x.category === "mingle" &&
+		x.frame === "polaroid" &&
+		!chosen.some((a) => a.name === LAYOUT_POLAROID_MINGLE)
+	)
+		return `Mingle Polaroid perlu add-on ${LAYOUT_POLAROID_MINGLE}.`;
 	if (
 		!hasPrinter(x.category) &&
 		chosen.some((a) => family(a.addon_group) === "guest_print") &&

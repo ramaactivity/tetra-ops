@@ -42,7 +42,7 @@ import {
 	type ReactNode,
 	useState,
 } from "react";
-import { parseInstagram } from "@/lib/portal/core";
+import { noBackdrop, parseInstagram } from "@/lib/portal/core";
 import {
 	BACKDROPS,
 	BD_COLORS,
@@ -1318,10 +1318,16 @@ function FmtStep({ x }: { x: Ctx }) {
 					Belum tahu, nanti saja
 				</button>
 				<span style={{ fontSize: 13, color: "#5F5E5A", textAlign: "center" }}>
-					Harga tidak berubah. Harga mengikuti durasi.
+					{x.polaroidExtra
+						? `Strip 2R dan 4R harga sama. Polaroid tambah ${x.polaroidExtra} (Layout Polaroid).`
+						: "Harga tidak berubah. Harga mengikuti durasi."}
 				</span>
 			</div>
-			<BackdropBlock x={x} />
+			{noBackdrop(s.pkg) ? (
+				<div style={{ height: 140 }} />
+			) : (
+				<BackdropBlock x={x} />
+			)}
 		</>
 	);
 }

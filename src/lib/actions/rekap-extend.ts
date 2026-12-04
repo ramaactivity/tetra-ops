@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { revisiEvent } from "@/lib/ai/tools/revisi-event";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";
-import { COMBO, EXTEND_2_CREW, EXTEND_3_CREW } from "@/lib/portal/core";
+import { EXTEND_NAMES, extendAddonFor } from "@/lib/portal/core";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -39,9 +39,7 @@ export async function tagihkanExtend(
 	if (lapor <= 0)
 		return { ok: false, error: "Crew tidak melaporkan tambahan jam." };
 
-	const nama = COMBO.includes(ev.service_type as string)
-		? EXTEND_3_CREW
-		: EXTEND_2_CREW;
+	const nama = extendAddonFor(ev.service_type as string);
 	const qty = (n: string) =>
 		(
 			(ev.event_addons ?? []) as Array<{
@@ -54,7 +52,7 @@ export async function tagihkanExtend(
 				return a?.name === n;
 			})
 			.reduce((t, r) => t + Number(r.quantity || 0), 0);
-	const ditagih = qty(EXTEND_2_CREW) + qty(EXTEND_3_CREW);
+	const ditagih = EXTEND_NAMES.reduce((t, n) => t + qty(n), 0);
 	if (ditagih >= lapor)
 		return { ok: false, error: `Sudah ditagihkan ${ditagih} jam.` };
 

@@ -56,6 +56,8 @@ export const SERVICE_TYPE_LABELS: Record<string, string> = {
 	photostage_only: "Photostage",
 	photostage_combo: "Photostage Combo",
 	guest_cam: "Snapbook (Guest Cam)",
+	mingle: "Mingle (Cetak + File)",
+	mingle_file: "Mingle (File Only)",
 };
 
 export const FRAME_SIZE_LABELS: Record<string, string> = {

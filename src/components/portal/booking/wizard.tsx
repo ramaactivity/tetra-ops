@@ -40,6 +40,7 @@ import {
 	addonMax,
 	addonRuleError,
 	type CatalogProduct,
+	LAYOUT_POLAROID_MINGLE,
 	type PublicAddonRow,
 	parseInstagram,
 	pickAddon,
@@ -118,11 +119,13 @@ const GROUP_RANK: Record<string, number> = {
 };
 const PKG_ORDER = [
 	"photobooth_classic",
+	"mingle",
 	"photostage_combo",
 	"videobooth_360",
 	"magazine_combo",
 	"magazine_box_only",
 	"photostage_only",
+	"mingle_file",
 	"guest_cam",
 ];
 
@@ -271,6 +274,18 @@ function useBooking(p: Props) {
 			}),
 		[p.addons, s.adds, s.pkg, frameDb, s.city],
 	);
+	// Mingle Polaroid: Layout Polaroid (khusus Mingle) ikut otomatis — itulah
+	// selisih harganya (Rama 4 Des 2026); lepas lagi saat ukuran/paket berganti.
+	const layoutPol = p.addons.find((a) => a.name === LAYOUT_POLAROID_MINGLE);
+	useEffect(() => {
+		if (!layoutPol) return;
+		const need = s.pkg === "mingle" && frameDb === "polaroid";
+		if (need === Boolean(s.adds[layoutPol.id])) return;
+		const adds = { ...s.adds };
+		if (need) adds[layoutPol.id] = 1;
+		else delete adds[layoutPol.id];
+		set({ adds });
+	}, [s.pkg, frameDb, s.adds, layoutPol, set]);
 	const adds: Add[] = useMemo(
 		() =>
 			[...settled.visible]
@@ -814,6 +829,8 @@ function useBooking(p: Props) {
 			),
 		pk,
 		hasFmt,
+		/** Mingle: tambahan harga ukuran Polaroid ("Rp500.000"), selain itu null. */
+		polaroidExtra: s.pkg === "mingle" && layoutPol ? rp(layoutPol.price) : null,
 		rp,
 		fmtOp: (k: Fmt) => (s.fmt && s.fmt !== "later" && s.fmt !== k ? 0.4 : 1),
 		pv,
@@ -996,10 +1013,15 @@ function questions(x: Ctx): [string, string] {
 		],
 		pkg: ["Mau booth yang mana?", "Ketuk paket untuk lihat penjelasannya."],
 		dur: [pk ? `Berapa jam ${pk.c.name}?` : "Berapa jam?", ""],
-		fmt: [
-			"Hasil cetak & backdrop",
-			"Bandingkan ukurannya. Harga tidak berubah.",
-		],
+		fmt: x.polaroidExtra
+			? [
+					"Hasil cetak",
+					`Bandingkan ukurannya. Polaroid tambah ${x.polaroidExtra}.`,
+				]
+			: [
+					"Hasil cetak & backdrop",
+					"Bandingkan ukurannya. Harga tidak berubah.",
+				],
 		backdrop: [
 			"Backdrop-nya pakai punya siapa?",
 			"Backdrop = latar di belakang booth.",

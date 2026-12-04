@@ -14,6 +14,8 @@ const SERVICE_TYPES = [
 	"photostage_only",
 	"photostage_combo",
 	"guest_cam",
+	"mingle",
+	"mingle_file",
 ] as const;
 
 const FRAME_SIZES = ["2R", "4R", "polaroid", "none"] as const;

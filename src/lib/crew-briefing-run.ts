@@ -13,6 +13,7 @@ import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
 import { periksaEvents } from "@/lib/events/periksa";
+import { noBackdrop } from "@/lib/portal/core";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { timeToMinutes } from "@/lib/schedule/segments";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -229,13 +230,15 @@ async function loadBriefing(
 			...labels(adds.data, false),
 			...labels(bonus.data, true),
 		];
-		const backdrop = e.backdrop_id
-			? (backName.get(e.backdrop_id) ?? "Backdrop sewa")
-			: e.backdrop_source === "basic_tetra"
-				? `Basic Tetra${e.backdrop_color ? ` · ${e.backdrop_color}` : " · warna belum dipilih"}`
-				: e.backdrop_source === "client" || e.backdrop_source === "klien"
-					? "Dari klien"
-					: "Belum dipilih";
+		const backdrop = noBackdrop(e.service_type)
+			? "Tidak perlu (tanpa booth)"
+			: e.backdrop_id
+				? (backName.get(e.backdrop_id) ?? "Backdrop sewa")
+				: e.backdrop_source === "basic_tetra"
+					? `Basic Tetra${e.backdrop_color ? ` · ${e.backdrop_color}` : " · warna belum dipilih"}`
+					: e.backdrop_source === "client" || e.backdrop_source === "klien"
+						? "Dari klien"
+						: "Belum dipilih";
 		out.set(e.id, {
 			judul: e.event_title || e.client_name || e.project_id,
 			event_date: e.event_date,

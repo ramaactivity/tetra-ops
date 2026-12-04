@@ -317,6 +317,28 @@ export const DEFAULT_INCLUDES_BY_CATEGORY: Record<string, string[]> = {
 		"Kartu QR ukuran kartu nama dan 3 papan meja",
 		"Tanpa booth dan tanpa kru (kecuali dengan tambahan Print Station)",
 	],
+	// Pricelist Mingle 2026 (Rama 4 Des 2026). Tanpa booth & backdrop.
+	mingle: [
+		"Foto dan cetak unlimited selama durasi acara",
+		"2 kru: fotografer keliling dan meja cetak",
+		"Peralatan: kamera portable, lighting, dan printer DNP",
+		"Cetak ukuran Strip 2R atau 4R (Polaroid dengan tambahan Layout Polaroid)",
+		"Frame paper untuk hasil cetak",
+		"2 desain template, dari katalog atau custom",
+		"Softcopy foto, boomerang, dan GIF via QR code",
+		"Properti foto",
+		"Klien menyediakan 1 meja dan sumber listrik untuk meja cetak",
+		"Sudah termasuk transportasi area Jabodetabek",
+	],
+	mingle_file: [
+		"Foto unlimited selama durasi acara, tanpa cetak",
+		"1 kru fotografer keliling",
+		"Peralatan: kamera portable dan lighting",
+		"2 desain template, dari katalog atau custom",
+		"Softcopy foto, boomerang, dan GIF via QR code",
+		"Properti foto",
+		"Sudah termasuk transportasi area Jabodetabek",
+	],
 };
 
 export function includesForPackage(pkg: {

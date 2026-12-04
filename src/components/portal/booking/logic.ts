@@ -3,6 +3,7 @@
  * wizard.tsx dan test. Urutan layar, aturan lewati, label tombol bawah, dan
  * validasi isian mengikuti prototipe docs/design/booking-v4.
  */
+import { noBackdrop } from "@/lib/portal/core";
 import type { Backdrop, Fmt } from "./content";
 
 export type Screen =
@@ -191,11 +192,13 @@ export function verified(s: Draft): boolean {
 
 /** Urutan layar aktif: format hanya untuk paket bercetak, backdrop saja untuk yang tidak, OTP kalau belum terverifikasi. */
 export function seq(s: Draft, hasFmt: boolean | null): Screen[] {
-	// Guest Cam saja: tanpa durasi/format/backdrop booth.
+	// Guest Cam saja: tanpa durasi/format/backdrop booth. Mingle: tanpa backdrop.
 	const noBooth = s.pkg === "guest_cam";
+	const noBd = noBackdrop(s.pkg);
 	return SEQ.filter(
 		(x) =>
 			!(noBooth && (x === "dur" || x === "fmt" || x === "backdrop")) &&
+			!(noBd && x === "backdrop") &&
 			(x !== "fmt" || hasFmt === null || hasFmt) &&
 			(x !== "backdrop" || hasFmt === null || !hasFmt) &&
 			(x !== "otp" || !verified(s) || s.screen === "otp"),
@@ -212,7 +215,12 @@ export function nextScreen(
 			return { screen: s.pkg === "guest_cam" ? "add" : "dur", editing };
 		if (s.screen === "dur" && hasFmt && !s.fmt)
 			return { screen: "fmt", editing };
-		if (s.screen === "dur" && hasFmt === false && !s.backdrop)
+		if (
+			s.screen === "dur" &&
+			hasFmt === false &&
+			!s.backdrop &&
+			!noBackdrop(s.pkg)
+		)
 			return { screen: "backdrop", editing };
 		if (s.screen === "contact" && !verified(s))
 			return { screen: "otp", editing };
@@ -307,11 +315,13 @@ export function bar(
 		case "fmt":
 			return !s.fmt
 				? off("Pilih format cetak")
-				: !s.backdrop
-					? off("Pilih backdrop")
-					: s.backdrop === "tetra" && !s.bdColor
-						? off("Pilih warna backdrop")
-						: on("Lanjut");
+				: noBackdrop(s.pkg)
+					? on("Lanjut")
+					: !s.backdrop
+						? off("Pilih backdrop")
+						: s.backdrop === "tetra" && !s.bdColor
+							? off("Pilih warna backdrop")
+							: on("Lanjut");
 		case "backdrop":
 			return !s.backdrop
 				? hide

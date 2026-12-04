@@ -61,7 +61,7 @@ import {
 	paidFromAccountId,
 } from "@/lib/finance/emoney";
 import { formatRupiah } from "@/lib/format";
-import { COMBO, EXTEND_2_CREW, EXTEND_3_CREW } from "@/lib/portal/core";
+import { EXTEND_NAMES, extendAddonFor } from "@/lib/portal/core";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
 import {
@@ -807,11 +807,9 @@ export default async function EventRekapPage({
 	// Extend hari H: laporan crew vs add-on Tambahan Durasi yang sudah ditagih.
 	const extendJam = Number(rekap?.extend_jam ?? 0);
 	const extendDitagihJam = context.paid_addons
-		.filter((a) => a.name === EXTEND_2_CREW || a.name === EXTEND_3_CREW)
+		.filter((a) => EXTEND_NAMES.includes(a.name))
 		.reduce((t, a) => t + a.quantity, 0);
-	const extendNama = COMBO.includes(String(event.service_type))
-		? EXTEND_3_CREW
-		: EXTEND_2_CREW;
+	const extendNama = extendAddonFor(event.service_type);
 	const { data: extendAddon } =
 		extendJam > extendDitagihJam
 			? await supabase

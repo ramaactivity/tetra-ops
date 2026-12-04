@@ -47,8 +47,9 @@ async function loadLocking(
 			.gte("event_date", from)
 			.lte("event_date", to)
 			.is("deleted_at", null)
-			// Guest Cam tanpa booth tidak memakai unit booth.
-			.or("service_type.is.null,service_type.neq.guest_cam"),
+			// Guest Cam & Mingle File Only tidak memakai unit booth (Mingle Cetak
+			// membawa printer → tetap makan jatah, Rama 4 Des 2026).
+			.or("service_type.is.null,service_type.not.in.(guest_cam,mingle_file)"),
 		supabase
 			.from("booking_inbox")
 			.select("client_name, data")
@@ -62,7 +63,7 @@ async function loadLocking(
 			)
 			.eq("status", "menunggu_konfirmasi")
 			.eq("is_demo", false)
-			.neq("service_type", "guest_cam")
+			.not("service_type", "in", "(guest_cam,mingle_file)")
 			.gte("event_date", from)
 			.lte("event_date", to),
 	]);

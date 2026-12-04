@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { isJabodetabek } from "@/lib/availability";
+import { LAYOUT_POLAROID_MINGLE } from "@/lib/portal/core";
 import {
 	BACKDROP_CUSTOM_GROUP,
 	parseUkuranM,
@@ -33,11 +34,13 @@ import {
 
 /** Tarif tambahan durasi di atas paket (Rp/jam). */
 export const EXTRA_HOUR_PRICE = 500_000;
-/** DR-041: paket combo (3+ crew) extend Rp750rb/jam. */
+/** DR-041: paket combo (3+ crew) extend Rp750rb/jam; Mingle Rp600rb/jam (pricelist Des 2026). */
 export const extraHourPrice = (category: string) =>
 	category === "photostage_combo" || category === "magazine_combo"
 		? 750_000
-		: EXTRA_HOUR_PRICE;
+		: category === "mingle" || category === "mingle_file"
+			? 600_000
+			: EXTRA_HOUR_PRICE;
 
 export const SERVICE_CATEGORIES = [
 	"photobooth_classic",
@@ -47,6 +50,8 @@ export const SERVICE_CATEGORIES = [
 	"photostage_only",
 	"photostage_combo",
 	"guest_cam",
+	"mingle",
+	"mingle_file",
 ] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
@@ -58,6 +63,8 @@ export const SERVICE_LABEL: Record<ServiceCategory, string> = {
 	photostage_only: "Photo Stage Only",
 	photostage_combo: "Photo Stage + Photobooth",
 	guest_cam: "Snapbook (tanpa booth)",
+	mingle: "Mingle Photobooth (Cetak + File)",
+	mingle_file: "Mingle Photobooth (File Only)",
 };
 
 const MAGAZINE = new Set<string>(["magazine_combo", "magazine_box_only"]);
@@ -252,9 +259,12 @@ export function pickPackage(
 
 function formatLine(category: string, frame: string, fmt: string | null) {
 	if (frame === "none") return null;
-	if (category !== "photobooth_classic") return `Format ${frame.toUpperCase()}`;
+	if (category !== "photobooth_classic" && category !== "mingle")
+		return `Format ${frame.toUpperCase()}`;
 	if (!fmt)
-		return `${PENDING_PREFIX} Pilihan format cetak: 2R, 4R, atau Polaroid (harga sama)`;
+		return category === "mingle"
+			? `${PENDING_PREFIX} Pilihan format cetak: 2R atau 4R (Polaroid dengan tambahan Layout Polaroid)`
+			: `${PENDING_PREFIX} Pilihan format cetak: 2R, 4R, atau Polaroid (harga sama)`;
 	return fmt === "polaroid" ? "Format Polaroid" : `Format ${fmt.toUpperCase()}`;
 }
 
@@ -287,6 +297,7 @@ export function planQuotation(
 	const items: DocItem[] = [];
 	const catatan: string[] = [];
 	const categories = new Set<string>();
+	let minglePolaroid = false;
 
 	for (const [i, l] of r.layanan.entries()) {
 		let pkg: CatalogPackage | undefined;
@@ -330,6 +341,7 @@ export function planQuotation(
 				);
 		}
 		categories.add(pkg.category);
+		if (pkg.category === "mingle" && fmt === "polaroid") minglePolaroid = true;
 		const fmtLine = formatLine(pkg.category, pkg.frame_size, fmt);
 		if (pkg.category === "photobooth_classic" && !fmt)
 			catatan.push(
@@ -361,7 +373,11 @@ export function planQuotation(
 			qty: l.qty,
 			unit_price: pkg.base_price,
 			// Format belum pasti → jangan kunci ke paket ber-ukuran saat Deal.
-			package_id: pkg.category === "photobooth_classic" && !fmt ? null : pkg.id,
+			package_id:
+				(pkg.category === "photobooth_classic" || pkg.category === "mingle") &&
+				!fmt
+					? null
+					: pkg.id,
 		});
 		if (extraHours > 0)
 			items.push({
@@ -444,6 +460,21 @@ export function planQuotation(
 			...(adminPrice ? { needs_admin_price: true } : {}),
 		});
 	}
+
+	// Mingle Polaroid: Layout Polaroid wajib (khusus Mingle, Rama 4 Des 2026).
+	const layout = catalog.addons.find((x) => x.name === LAYOUT_POLAROID_MINGLE);
+	if (
+		minglePolaroid &&
+		layout &&
+		!items.some((it) => it.addon_id === layout.id)
+	)
+		items.push({
+			name: layout.name,
+			includes: layout.unit ? [`Per ${layout.unit}`] : [],
+			qty: 1,
+			unit_price: layout.price,
+			addon_id: layout.id,
+		});
 
 	// Backdrop: basic = termasuk paket (catatan di item pertama); Luxury/tema =
 	// isian admin; dekorasi klien = catatan saja.

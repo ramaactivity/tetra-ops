@@ -13,6 +13,7 @@ import {
 	Camera,
 	Clock,
 	Coffee,
+	Footprints,
 	Gem,
 	GraduationCap,
 	Heart,
@@ -25,6 +26,7 @@ import {
 	Newspaper,
 	PartyPopper,
 	Printer,
+	QrCode,
 	Rotate3d,
 	Smartphone,
 	Sparkles,
@@ -162,6 +164,32 @@ export type PkgContent = {
 };
 
 export const PKG: Record<string, PkgContent> = {
+	mingle: {
+		name: "Mingle Photobooth",
+		icon: Footprints,
+		tint: "#D6F1EA",
+		fmt: "strip",
+		desc: "Photobooth yang datang ke tamu. Crew keliling membawa kamera portable ke tiap meja, fotonya langsung dicetak di meja cetak. Tamu tidak perlu antre.",
+		fit: "wedding, gathering, dan acara yang tamunya banyak bergerak",
+		points: [
+			"Foto & cetak unlimited, 2 crew",
+			"Cukup 1 meja untuk meja cetak, tanpa backdrop",
+			"Soft file lewat scan QR",
+		],
+	},
+	mingle_file: {
+		name: "Mingle File Only",
+		icon: QrCode,
+		tint: "#D6EEF8",
+		fmt: "strip",
+		desc: "Crew keliling memotret tamu di setiap sudut acara. Tanpa cetak; tamu mengambil soft file lewat scan QR.",
+		fit: "acara kecil atau budget hemat",
+		points: [
+			"Foto unlimited, 1 crew",
+			"Tidak butuh area khusus",
+			"Soft file lewat scan QR",
+		],
+	},
 	guest_cam: {
 		name: "Snapbook (tanpa booth)",
 		icon: Smartphone,
@@ -272,6 +300,22 @@ export const ADDON: Record<string, AddonContent> = {
 		benefit: "Tim tetap bertugas kalau acara molor.",
 		desc: "Menambah jam di luar durasi paket untuk paket combo (tim 3 orang atau lebih). Dihitung per jam, bisa lebih dari satu.",
 	},
+	"Tambahan Durasi 1 Jam (Mingle)": {
+		name: "Tambah durasi",
+		unit: "jam",
+		icon: Timer,
+		tint: "#FCE3C6",
+		benefit: "Crew tetap keliling kalau acara molor.",
+		desc: "Menambah jam di luar durasi paket Mingle. Dihitung per jam, bisa lebih dari satu.",
+	},
+	"Layout Polaroid (Mingle)": {
+		name: "Layout Polaroid",
+		unit: "acara",
+		icon: Image,
+		tint: "#FCE3C6",
+		benefit: "Hasil cetak Mingle berbingkai polaroid.",
+		desc: "Cetakan Mingle memakai layout polaroid. Otomatis ikut saat memilih ukuran Polaroid.",
+	},
 	Photomagnet: {
 		name: "Photomagnet",
 		unit: "50 cetak",
@@ -367,6 +411,8 @@ export const ADDON: Record<string, AddonContent> = {
 export const ADDON_ORDER = [
 	"Tambahan Durasi 1 Jam",
 	"Tambahan Durasi 1 Jam (3+ crew)",
+	"Tambahan Durasi 1 Jam (Mingle)",
+	"Layout Polaroid (Mingle)",
 	"Photomagnet",
 	"Photomagnet 100 cetak",
 	"Custom Sleeve",
