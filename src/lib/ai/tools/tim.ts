@@ -451,11 +451,21 @@ export const kirimTim: AiTool = {
 };
 
 /**
+ * Booth #371/#372: folder Drive klien (siapa pun dengan link) — hanya kalau pengiriman sudah selesai (`drive_saved_at`).
+ * Folder yang pengirimannya terhenti bisa berisi sebagian foto, padahal bot CS menyebut "semua foto sudah di Drive".
+ */
+const driveLengkap = (b: {
+	drive_saved_at?: string | null;
+	drive_folder_url?: string | null;
+}) => (b.drive_saved_at && b.drive_folder_url) || null;
+
+/**
  * Cari link galeri sebuah acara (CS: tamu minta softfile). Link tidak disimpan
  * di Ops — selalu live dari Booth (GET /api/ops/events/{project}). Satu fungsi
  * untuk dua pintu: tool MCP `cari_galeri` dan POST /api/bot/galeri.
  * `url` = galeri klien (/g/…); `url_tamu` = galeri publik tamu (/l/…), null
- * kalau galeri publik mati/kedaluwarsa. Acara batal/demo diabaikan.
+ * kalau galeri publik mati/kedaluwarsa; `url_drive` = folder Drive klien yang
+ * pengirimannya selesai. Acara batal/demo diabaikan.
  */
 export async function cariGaleriData(
 	db: Parameters<AiTool["run"]>[1]["supabase"],
@@ -503,7 +513,7 @@ export async function cariGaleriData(
 				tanggal: e.event_date as string,
 				galeri: (booth ?? [])
 					.filter(
-						(b) => b.gallery_url || b.guest_gallery_url || b.drive_folder_url,
+						(b) => b.gallery_url || b.guest_gallery_url || driveLengkap(b),
 					)
 					.map((b) => ({
 						url: b.gallery_url,
@@ -511,8 +521,7 @@ export async function cariGaleriData(
 						tamu_aktif_sampai: b.guest_expires_at ?? null,
 						jumlah_foto: b.photo_count ?? null,
 						aktif_sampai: b.client_expires_at,
-						// Booth #371: folder Drive klien (siapa pun dengan link), tetap ada setelah galeri Booth berakhir.
-						url_drive: b.drive_folder_url ?? null,
+						url_drive: driveLengkap(b),
 					})),
 				...(booth === null && {
 					catatan: "Booth tidak bisa dihubungi, coba lagi",
