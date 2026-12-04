@@ -324,6 +324,10 @@ export type BoothEventSummary = {
 	unit?: number;
 	/** Booth #264 "Tetra Assistant": laptop yang membuka/ditugaskan ke event ini. */
 	booths?: BoothStatus[];
+	/** Booth #372: klien selesai menyimpan galeri ke Google Drive-nya (ISO); null = belum. */
+	drive_saved_at?: string | null;
+	/** Booth #371/#372: folder Drive klien yang bisa dibuka lewat link (tetap ada setelah galeri Booth dihapus). */
+	drive_folder_url?: string | null;
 };
 
 /** Status satu laptop booth (heartbeat 60 dtk). `issues` = kalimat siap tampil. */

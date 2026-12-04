@@ -355,6 +355,8 @@ export async function runGalleryExpiry(
 				((b.photo_count ?? 0) > 0 || (b.thumbs?.length ?? 0) > 0),
 		);
 		if (!g?.gallery_url || !g.client_expires_at) continue;
+		// Klien sudah menyimpan galeri ke Google Drive-nya dari halaman galeri (Booth #372): fotonya aman, tak perlu diingatkan.
+		if (g.drive_saved_at) continue;
 		// Klien sudah bilang fotonya sudah di-download (bot WA → /api/bot/galeri-aman): sisa pengingat event ini berhenti.
 		if (
 			(msgs ?? []).some((m) => m.event_id === e.id && m.kind === "galeri_aman")
