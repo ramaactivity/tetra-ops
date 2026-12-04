@@ -70,16 +70,19 @@ export function WhatsAppPreview({
 	className,
 }: {
 	text: string | null | undefined;
-	label?: string;
+	/** null = tanpa judul (pemanggil memberi judul sendiri). */
+	label?: string | null;
 	className?: string;
 }) {
 	const value = (text ?? "").trim();
 
 	return (
 		<div className={cn("space-y-1.5", className)}>
-			<p className="eyebrow inline-flex items-center gap-1 text-muted-foreground">
-				{label}
-			</p>
+			{label === null ? null : (
+				<p className="eyebrow inline-flex items-center gap-1 text-muted-foreground">
+					{label}
+				</p>
+			)}
 			<div className="overflow-hidden rounded-xl border border-border-subtle">
 				<div className="bg-[#efeae2] px-3 py-3 dark:bg-[#0b141a]">
 					{value ? (

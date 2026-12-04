@@ -168,8 +168,8 @@ export function SendToClientButton({
 					<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 						<div className="min-w-0 space-y-3">
 							<div className="flex flex-wrap items-center justify-between gap-2">
-								<span className="text-[13px] font-medium">
-									{withText ? "Pesan (dikirim dulu, lalu PDF)" : "Isi kiriman"}
+								<span className="text-[13px] font-semibold">
+									{withText ? "Pesan" : "Isi kiriman"}
 								</span>
 								<div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-border-subtle bg-card p-1">
 									{(
@@ -237,17 +237,25 @@ export function SendToClientButton({
 								}
 							/>
 							<div className="hidden space-y-2 lg:block">
+								<span className="text-[13px] font-semibold">
+									Tampilan di WhatsApp
+								</span>
 								{withText ? (
-									<WhatsAppPreview text={pesan} label="Tampilan di WhatsApp" />
+									<WhatsAppPreview text={pesan} label={null} />
 								) : null}
 								<p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
 									<FileText className="size-3.5 shrink-0" />
-									{withText ? "Lalu file PDF menyusul." : "File PDF saja."}
+									{withText
+										? "Pesan dikirim dulu, lalu file PDF."
+										: "Hanya file PDF yang dikirim."}
 								</p>
 							</div>
 						</div>
 					</div>
-					<DialogFooter>
+					<DialogFooter className="sm:items-center">
+						<p className="mr-auto min-w-0 truncate text-[13px] text-muted-foreground">
+							{tujuanTeks(info, pilih, nomor)}
+						</p>
 						<Button
 							variant="ghost"
 							onClick={() => setOpen(false)}
@@ -284,10 +292,14 @@ export function ChipTanyakan({
 }) {
 	if (!kurang.length) return null;
 	return (
-		<div className="space-y-1.5 pt-1">
-			<span className="text-[12.5px] text-muted-foreground">
-				Belum ada di dokumen — tanyakan sekalian:
-			</span>
+		<div className="space-y-2 pt-1">
+			<p className="text-[13px]">
+				<span className="font-semibold">Tanyakan sekalian</span>
+				<span className="text-muted-foreground">
+					{" "}
+					· data ini belum ada di dokumen
+				</span>
+			</p>
 			<div className="flex flex-wrap gap-1.5">
 				{kurang.map((k) => {
 					const aktif = tanya.includes(k.kunci);
@@ -529,6 +541,15 @@ export function ApprovalQueue({ rows }: { rows: ApprovalQueueRow[] }) {
 
 const fmtNomor = (n: string) => n.replace(/^62/, "0");
 
+/** Baris tujuan di samping tombol Kirim (owner tidak salah kirim). */
+function tujuanTeks(info: InfoPenerima | null, pilih: string, nomor: string) {
+	if (pilih) {
+		const p = info?.pilihan.find((x) => x.nomor === pilih);
+		return `Ke ${p?.nama ? `${p.nama} · ` : ""}${fmtNomor(pilih)}`;
+	}
+	return nomor.trim() ? `Ke ${nomor.trim()}` : "Pilih nomor tujuan dulu";
+}
+
 /**
  * Kirim ke siapa — pilihan dari event (WO/EO, pemesan, klien, PIC) + pengirim
  * bukti transfer + nomor di dokumen. Bukan nomor klien → peringatan dulu.
@@ -567,45 +588,52 @@ function PenerimaPicker({
 				: null;
 	return (
 		<div className="space-y-2">
-			<span className="text-[13px] font-medium">Kirim ke</span>
-			<div className="flex flex-wrap gap-1.5">
-				{info.pilihan.map((p) => (
-					<button
-						key={p.nomor}
-						type="button"
-						disabled={disabled}
-						aria-pressed={pilih === p.nomor}
-						onClick={() => onPilih(p.nomor)}
-						className={cn(
-							"rounded-2xl border px-3 py-1.5 text-left text-[13px] transition-colors",
-							pilih === p.nomor
-								? "border-primary bg-secondary text-foreground"
-								: "border-border-default text-muted-foreground hover:bg-secondary",
-						)}
-					>
-						<span className="font-medium text-foreground">
-							{p.nama ?? fmtNomor(p.nomor)}
-						</span>
-						<span className="block text-[12px]">
-							{p.label}
-							{p.nama ? ` · ${fmtNomor(p.nomor)}` : ""}
-						</span>
-					</button>
-				))}
-				<button
-					type="button"
-					disabled={disabled}
-					aria-pressed={pilih === ""}
-					onClick={() => onPilih("")}
-					className={cn(
-						"rounded-2xl border px-3 py-1.5 text-[13px] font-medium transition-colors",
-						pilih === ""
-							? "border-primary bg-secondary text-foreground"
-							: "border-border-default text-muted-foreground hover:bg-secondary",
-					)}
-				>
-					Nomor lain
-				</button>
+			<span className="text-[13px] font-semibold">Kirim ke</span>
+			<div className="space-y-1.5">
+				{[
+					...info.pilihan.map((p) => ({
+						key: p.nomor,
+						judul: p.nama ?? fmtNomor(p.nomor),
+						sub: `${p.label}${p.nama ? ` · ${fmtNomor(p.nomor)}` : ""}`,
+					})),
+					{ key: "", judul: "Nomor lain", sub: "Ketik nomor WhatsApp sendiri" },
+				].map((o) => {
+					const aktif = pilih === o.key;
+					return (
+						<button
+							key={o.key || "lain"}
+							type="button"
+							aria-pressed={aktif}
+							disabled={disabled}
+							onClick={() => onPilih(o.key)}
+							className={cn(
+								"press-sm flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors",
+								aktif
+									? "border-primary bg-secondary"
+									: "border-border-default hover:bg-secondary",
+							)}
+						>
+							<span className="min-w-0 flex-1">
+								<span className="block truncate text-[13.5px] font-medium">
+									{o.judul}
+								</span>
+								<span className="block truncate text-[12px] text-muted-foreground tabular">
+									{o.sub}
+								</span>
+							</span>
+							<span
+								className={cn(
+									"flex size-5 shrink-0 items-center justify-center rounded-full border",
+									aktif
+										? "border-primary bg-primary text-primary-foreground"
+										: "border-border-strong",
+								)}
+							>
+								{aktif ? <Check className="size-3" /> : null}
+							</span>
+						</button>
+					);
+				})}
 			</div>
 			{pilih === "" ? (
 				<PhoneInput
