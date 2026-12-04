@@ -12,10 +12,16 @@ import {
 import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
+import { periksaEvents } from "@/lib/events/periksa";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { timeToMinutes } from "@/lib/schedule/segments";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+	isTelegramConfigured,
+	sendTelegramMessage,
+} from "@/lib/telegram/client";
 import { type CrewUser, crewDisplayName } from "@/lib/telegram/digest";
+import { tgEscape } from "@/lib/telegram/format";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -406,8 +412,40 @@ export async function runCrewBriefing(
 			kinds,
 			command_id: cmd.id as string,
 		});
+		await kabarBertentangan(admin, e).catch((err) =>
+			result.errors.push(
+				`${e.project_id}: periksa — ${err instanceof Error ? err.message : err}`,
+			),
+		);
 	}
 	return result;
+}
+
+/**
+ * Briefing sudah ke crew tapi data event bertentangan / ada usulan dari chat
+ * yang belum diputuskan → kabari grup owner (tidak menahan briefing).
+ */
+async function kabarBertentangan(admin: Admin, e: Ev) {
+	const masalah = (await periksaEvents(admin, [e.id])).get(e.id) ?? [];
+	if (!masalah.length || !isTelegramConfigured()) return;
+	const { data } = await admin
+		.from("telegram_settings")
+		.select("group_chat_id")
+		.eq("id", 1)
+		.maybeSingle();
+	if (!data?.group_chat_id) return;
+	const link = `${appUrl()}/operations/${e.project_id}`;
+	const res = await sendTelegramMessage(
+		data.group_chat_id,
+		[
+			`⚠️ <b>Briefing crew sudah terkirim, tapi data acara perlu dicek</b> — ${tgEscape(e.client_name ?? e.project_id)} (${e.project_id})`,
+			"",
+			...masalah.map((m) => `• ${tgEscape(m)}`),
+			"",
+			`Pastikan ke klien, perbaiki di app, lalu kabari crew di grup kalau ada yang berubah: ${link}`,
+		].join("\n"),
+	);
+	if (!res.ok) throw new Error(res.error ?? "kirim Telegram gagal");
 }
 
 const REKAP_MASUK = ["submitted", "reviewed", "settled"];

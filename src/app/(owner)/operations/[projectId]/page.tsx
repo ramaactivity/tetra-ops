@@ -55,6 +55,7 @@ import { getAssignableCrew } from "@/lib/crew/assignable";
 import { applyDateTransitions } from "@/lib/event-status-transition";
 import { addonQty } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
+import { periksaEvent } from "@/lib/events/periksa";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { penerimaKelengkapan } from "@/lib/events/penerima";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
@@ -313,6 +314,26 @@ export default async function EventDetailPage({
 			| Array<{ name: string; unit: string; category: string }>
 			| null;
 	}>;
+	// Final checker (lib/events/periksa.ts) — jam vs paket, setup vs mulai.
+	// Usulan dari chat yang menunggu sudah tampil di BotUpdatesPanel.
+	const extraHours = extraHoursOf(
+		[...eventAddons, ...eventBonuses].map((r) => ({
+			quantity: r.quantity,
+			addon: one(r.addon),
+		})),
+	);
+	const bertentangan =
+		!event.is_migrated_legacy &&
+		(event.status === "upcoming" || event.status === "in_progress")
+			? periksaEvent({
+					start_time: event.start_time,
+					end_time: event.end_time,
+					setup_time: event.setup_time,
+					session_segments: event.session_segments,
+					package_hours: pkg?.duration_hours ?? null,
+					extra_hours: extraHours,
+				})
+			: [];
 	const crewAssignments = (event.crew_assignments ?? []) as Array<{
 		id: string;
 		user_id: string;
@@ -712,15 +733,7 @@ export default async function EventDetailPage({
 						: null
 				}
 				packageDurationHours={
-					pkg?.duration_hours
-						? pkg.duration_hours +
-							extraHoursOf(
-								[...eventAddons, ...eventBonuses].map((r) => ({
-									quantity: r.quantity,
-									addon: one(r.addon),
-								})),
-							)
-						: null
+					pkg?.duration_hours ? pkg.duration_hours + extraHours : null
 				}
 				frameSize={
 					event.frame_size
@@ -916,6 +929,35 @@ export default async function EventDetailPage({
 							Lengkapi sekarang
 						</Link>
 					</div>
+				</div>
+			)}
+
+			{/* === DATA BERTENTANGAN — mis. paket 3 jam tapi jam 11.00–13.00 === */}
+			{bertentangan.length > 0 && (
+				<div className="flex flex-wrap items-start gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
+					<AlertTriangle
+						className="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-500"
+						aria-hidden
+					/>
+					<div className="min-w-0 flex-1 basis-56 space-y-1">
+						<p className="text-[14px] font-semibold text-red-900 dark:text-red-200">
+							Jadwal tidak cocok — cek sebelum crew dikabari
+						</p>
+						<p className="text-[13px] text-red-900/85 dark:text-red-200/85">
+							{bertentangan.join(" · ")}. Pastikan ke klien mana yang benar.
+						</p>
+					</div>
+					{canEdit && (
+						<Link
+							href={`/operations/${event.project_id}/edit`}
+							className={cn(
+								buttonVariants({ variant: "outline", size: "sm" }),
+								"shrink-0 border-red-500/50 bg-card",
+							)}
+						>
+							Perbaiki jadwal
+						</Link>
+					)}
 				</div>
 			)}
 

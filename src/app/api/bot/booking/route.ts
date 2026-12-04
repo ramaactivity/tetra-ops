@@ -10,6 +10,7 @@ import {
 } from "@/lib/booking-inbox/core";
 import { isAuthorizedBot } from "@/lib/bot-auth";
 import { processBotUpdates } from "@/lib/events/bot-updates-server";
+import { periksaEvents } from "@/lib/events/periksa";
 import { linkOrphanDrafts } from "@/lib/payment-drafts/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -143,6 +144,18 @@ export async function POST(req: NextRequest) {
 				})
 			: null;
 		if (pembaruan?.peringatan) peringatan.push(pembaruan.peringatan);
+		// Final checker: data event yang bertentangan / usulan yang belum
+		// diputuskan owner. Bot memakainya untuk konfirmasi ulang ke klien dan
+		// tidak menjanjikan perubahan yang belum di-approve.
+		const eventId = res.body.event_id;
+		const periksa = eventId
+			? await periksaEvents(supabase, [eventId])
+					.then((m) => m.get(eventId) ?? [])
+					.catch((e) => {
+						console.error("[api/bot/booking] periksa:", e);
+						return ["Gagal memeriksa data event — dicek owner."];
+					})
+			: [];
 		return NextResponse.json(
 			{
 				...res.body,
@@ -156,6 +169,7 @@ export async function POST(req: NextRequest) {
 						}
 					: {}),
 				...(peringatan.length ? { peringatan } : {}),
+				...(periksa.length ? { periksa } : {}),
 			},
 			{ status: 200 },
 		);

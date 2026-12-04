@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { loadDataKlien } from "@/lib/booking-inbox/client-docs";
 import { isAuthorizedBot } from "@/lib/bot-auth";
 import { cocokNomor } from "@/lib/events/penerima";
+import { periksaEvents } from "@/lib/events/periksa";
 import { listMissingFields } from "@/lib/events/tbc";
 import {
 	type EventTagihan,
@@ -126,6 +127,14 @@ export async function POST(req: NextRequest) {
 					d as Parameters<typeof rincianInvoice>[0],
 				);
 	}
+	// Final checker: jam vs paket, usulan dari chat yang belum di-approve owner.
+	const periksa = await periksaEvents(
+		createAdminClient(),
+		cocok.map((e) => e.id),
+	).catch((err) => {
+		console.error("[api/bot/klien] periksa:", err);
+		return null;
+	});
 	const booking = cocok.map((e) => {
 		const pkg = (Array.isArray(e.package) ? e.package[0] : e.package) as {
 			name?: string;
@@ -155,6 +164,9 @@ export async function POST(req: NextRequest) {
 				package_frame_size: pkg?.frame_size ?? null,
 				package_category: pkg?.category ?? null,
 			}),
+			periksa: periksa
+				? (periksa.get(e.id) ?? [])
+				: ["Gagal memeriksa data acara — tanyakan ke admin dulu."],
 		};
 	});
 	return NextResponse.json({ ok: true, booking });
