@@ -172,7 +172,7 @@ const QUOTATION_PARAMS: AiSchema = {
 		layanan: {
 			type: "ARRAY",
 			description:
-				"Minimal satu. Isi package_id, ATAU kategori + jam (+ format untuk photobooth_classic). Harga selalu dari master.",
+				"Minimal satu. Isi package_id, ATAU kategori + jam (+ format untuk photobooth_classic dan mingle; Mingle Polaroid otomatis + add-on Layout Polaroid). mingle = Mingle Cetak + File, mingle_file = Mingle File Only (tanpa cetak). Harga selalu dari master.",
 			items: {
 				type: "OBJECT",
 				properties: {
