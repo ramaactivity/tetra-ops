@@ -148,6 +148,8 @@ export type DocumentRow = {
 	doc_type: DocType;
 	doc_number: string;
 	event_id: string | null;
+	/** Invoice tambahan setelah lunas: event asal (event_id tetap null). */
+	tambahan_event_id?: string | null;
 	payment_id: string | null;
 	source_document_id: string | null;
 	client: DocClient;

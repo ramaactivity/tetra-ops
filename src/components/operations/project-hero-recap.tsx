@@ -46,6 +46,9 @@ type SettlementSummary = {
 	is_loss: boolean;
 	/** Acara compliment (hadiah dari Tetra) — rugi bukan alarm. */
 	is_compliment?: boolean;
+	/** Pengeluaran − pemasukan lain yang tertaut event (jurnal manual + antrean),
+	 *  sama dengan kartu Hitungan untung. */
+	lain_net?: number;
 } | null;
 
 type CrewEntry = {
@@ -430,48 +433,70 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 						</div>
 					)}
 
-					{settlement && (
-						<div className="mt-4 space-y-2 border-t border-border-subtle pt-3.5">
-							<div className="flex items-baseline justify-between">
-								<span className="eyebrow">Untung / rugi</span>
-								<span
-									className={cn(
-										"tabular text-[11px] font-semibold",
-										settlement.is_compliment
-											? "text-muted-foreground"
-											: settlement.is_loss
-												? "text-rose-600 dark:text-rose-400"
-												: "text-emerald-700 dark:text-emerald-400",
+					{settlement &&
+						(() => {
+							// Untung setelah pengeluaran/pemasukan lain — satu angka dengan
+							// kartu Hitungan untung (dulu 945rb vs 912rb di halaman yang sama).
+							const lain = settlement.lain_net ?? 0;
+							const untung = settlement.net_profit - lain;
+							const rugi = untung <= 0;
+							const persen =
+								settlement.revenue_net > 0
+									? Math.round((untung / settlement.revenue_net) * 10000) / 100
+									: 0;
+							return (
+								<div className="mt-4 space-y-2 border-t border-border-subtle pt-3.5">
+									<div className="flex items-baseline justify-between">
+										<span className="eyebrow">Untung / rugi</span>
+										<span
+											className={cn(
+												"tabular text-[11px] font-semibold",
+												settlement.is_compliment
+													? "text-muted-foreground"
+													: settlement.is_loss
+														? "text-rose-600 dark:text-rose-400"
+														: "text-emerald-700 dark:text-emerald-400",
+											)}
+										>
+											{settlement.is_compliment
+												? "COMPLIMENT"
+												: rugi
+													? "RUGI"
+													: "UNTUNG"}
+											{" · "}
+											{persen}%
+										</span>
+									</div>
+									<MoneyLine
+										label="Uang masuk"
+										value={settlement.revenue_net}
+									/>
+									<MoneyLine
+										label="Bahan cetak & souvenir"
+										value={-settlement.hpp_total}
+										tone="negative"
+									/>
+									<MoneyLine
+										label="Crew, jalan & komisi"
+										value={-settlement.opex_total}
+										tone="negative"
+									/>
+									{lain !== 0 && (
+										<MoneyLine
+											label={lain > 0 ? "Pengeluaran lain" : "Pemasukan lain"}
+											value={-lain}
+											tone={lain > 0 ? "negative" : "positive"}
+										/>
 									)}
-								>
-									{settlement.is_compliment
-										? "COMPLIMENT"
-										: settlement.is_loss
-											? "RUGI"
-											: "UNTUNG"}
-									{" · "}
-									{settlement.margin_percentage}%
-								</span>
-							</div>
-							<MoneyLine label="Uang masuk" value={settlement.revenue_net} />
-							<MoneyLine
-								label="Bahan cetak & souvenir"
-								value={-settlement.hpp_total}
-								tone="negative"
-							/>
-							<MoneyLine
-								label="Crew, jalan & komisi"
-								value={-settlement.opex_total}
-								tone="negative"
-							/>
-							<MoneyLine
-								label="Untung bersih"
-								value={settlement.net_profit}
-								tone={settlement.is_loss ? "negative" : "positive"}
-								strong
-							/>
-						</div>
-					)}
+									<MoneyLine
+										label="Untung bersih"
+										value={untung}
+										tone={rugi ? "negative" : "positive"}
+										strong
+									/>
+								</div>
+							);
+						})()}
 				</section>
 			</div>
 

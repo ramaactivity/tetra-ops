@@ -177,6 +177,8 @@ export default async function NewBookingPage({
 					.from("documents")
 					.select("id, doc_type, doc_number, client, event_info")
 					.is("event_id", null)
+					// Invoice tambahan punya event asal — bukan invoice DP.
+					.is("tambahan_event_id", null)
 					.in("doc_type", ["invoice", "quotation"])
 					.not("status", "in", "(void,accepted,rejected)")
 					.order("created_at", { ascending: false })

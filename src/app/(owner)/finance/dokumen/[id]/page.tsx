@@ -165,6 +165,9 @@ export default async function DocumentPage({
 				paymentsPanel={
 					doc.doc_type === "invoice" && doc.event_id ? (
 						<InvoicePaymentsPanel eventId={doc.event_id} />
+					) : doc.doc_type === "invoice" && doc.tambahan_event_id ? (
+						// Invoice tambahan: pembayarannya dicatat di event asal.
+						<InvoicePaymentsPanel eventId={doc.tambahan_event_id} />
 					) : null
 				}
 			/>

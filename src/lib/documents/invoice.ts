@@ -164,13 +164,31 @@ export async function syncDocNumbersFromEvent(
 ): Promise<void> {
 	const ev = await loadEventForPdfById(supabase, eventId);
 	if (!ev) return;
-	const { data: docs } = await supabase
-		.from("documents")
-		.select("id, doc_type, items, discount, gross_up_enabled")
-		.eq("event_id", eventId)
-		.in("doc_type", ["invoice", "nota_lunas"])
-		.neq("status", "void");
+	const [{ data: docs }, { count: tambahan, error: tErr }] = await Promise.all([
+		supabase
+			.from("documents")
+			.select("id, doc_type, items, discount, gross_up_enabled")
+			.eq("event_id", eventId)
+			.in("doc_type", ["invoice", "nota_lunas"])
+			.neq("status", "void"),
+		supabase
+			.from("documents")
+			.select("id", { count: "exact", head: true })
+			.eq("tambahan_event_id", eventId)
+			.neq("status", "void"),
+	]);
+	// Gagal cek → jangan menimpa invoice yang mungkin sudah dibekukan.
+	if (tErr) {
+		console.error(
+			"[syncDocNumbersFromEvent] cek invoice tambahan:",
+			tErr.message,
+		);
+		return;
+	}
 	for (const d of docs ?? []) {
+		// Ada invoice tambahan → invoice utama sudah dibayar & dibekukan; yang
+		// baru ditagih lewat invoice tambahan. Nota lunas tetap ikut event.
+		if (d.doc_type === "invoice" && (tambahan ?? 0) > 0) continue;
 		const next = numbersFromEvent(ev, (d.items ?? []) as DocItem[]);
 		if (
 			next.discount === Number(d.discount) &&

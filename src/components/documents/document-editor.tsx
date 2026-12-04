@@ -874,7 +874,10 @@ export function DocumentEditor({
 					) : null}
 
 					{paymentsPanel}
-					{doc.doc_type === "invoice" && !doc.event_id && !readOnly ? (
+					{doc.doc_type === "invoice" &&
+					!doc.event_id &&
+					!paymentsPanel &&
+					!readOnly ? (
 						<StandaloneInvoicePanel invoiceId={doc.id ?? null} dirty={dirty} />
 					) : null}
 

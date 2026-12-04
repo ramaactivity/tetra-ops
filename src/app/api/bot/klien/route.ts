@@ -108,6 +108,7 @@ export async function POST(req: NextRequest) {
 		.filter((e) => (eventId ? e.id === eventId : e.cocok !== null));
 	// Invoice terakhir (bukan void) per acara → `rincian` (DR-068).
 	const invoice = new Map<string, Parameters<typeof rincianInvoice>[0]>();
+	const tambahan = new Map<string, Parameters<typeof rincianInvoice>[0][]>();
 	if (cocok.length) {
 		const { data: docs } = await createAdminClient()
 			.from("documents")
@@ -126,6 +127,25 @@ export async function POST(req: NextRequest) {
 					d.event_id as string,
 					d as Parameters<typeof rincianInvoice>[0],
 				);
+		// Invoice tambahan setelah lunas (event_id null, event asal di
+		// tambahan_event_id) — harga di sini harga final, bisa harga khusus.
+		const { data: extra } = await createAdminClient()
+			.from("documents")
+			.select("tambahan_event_id, doc_number, issued_at, discount, items")
+			.in(
+				"tambahan_event_id",
+				cocok.map((e) => e.id),
+			)
+			.eq("doc_type", "invoice")
+			.neq("status", "void")
+			.order("issued_at");
+		for (const d of extra ?? []) {
+			const k = d.tambahan_event_id as string;
+			tambahan.set(k, [
+				...(tambahan.get(k) ?? []),
+				d as Parameters<typeof rincianInvoice>[0],
+			]);
+		}
 	}
 	// Final checker: jam vs paket, usulan dari chat yang belum di-approve owner.
 	const periksa = await periksaEvents(
@@ -159,6 +179,10 @@ export async function POST(req: NextRequest) {
 				e.channel === "vendor" || e.cocok === "vendor"
 					? null
 					: rincianInvoice(invoice.get(e.id)),
+			tagihan_tambahan:
+				e.channel === "vendor" || e.cocok === "vendor"
+					? []
+					: (tambahan.get(e.id) ?? []).map(rincianInvoice),
 			kurang: listMissingFields({
 				...e,
 				package_frame_size: pkg?.frame_size ?? null,

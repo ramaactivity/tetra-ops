@@ -25,6 +25,7 @@ import {
 import { StatusMenu } from "@/components/booking/status-menu";
 import { InboxDpReminder } from "@/components/booking-inbox/inbox-dp-reminder";
 import { DocumentMenu } from "@/components/documents/document-menu";
+import { TagihanTambahanButton } from "@/components/documents/tagihan-tambahan";
 import { EventDriveCard } from "@/components/drive/event-drive-card";
 import { DesignCard } from "@/components/event-design/design-card";
 import { BotUpdatesPanel } from "@/components/events/bot-updates-panel";
@@ -502,6 +503,26 @@ export default async function EventDetailPage({
 
 	// One canonical spec for every header action so the whole bar reads as a
 	// single, uniform control group (height, radius, surface, type all match).
+	// Tagihan tambahan setelah lunas (invoice tambahan, event asal di
+	// documents.tambahan_event_id).
+	const isPaid =
+		Number(event.remaining_balance) <= 0 && Number(event.total_paid) > 0;
+	const [{ data: tambahanAddons }, { data: tambahanDocs }] = await Promise.all([
+		canEdit && isPaid
+			? supabase
+					.from("addons")
+					.select("id, name, unit, price")
+					.eq("is_active", true)
+					.is("deleted_at", null)
+					.order("name")
+			: Promise.resolve({ data: [] }),
+		supabase
+			.from("documents")
+			.select("id, doc_number")
+			.eq("tambahan_event_id", event.id)
+			.neq("status", "void")
+			.order("created_at"),
+	]);
 	const headerActionCls =
 		"inline-flex h-8 items-center gap-1.5 rounded-[12px] border border-border-default bg-card px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50";
 
@@ -657,13 +678,30 @@ export default async function EventDetailPage({
 							templates={templates}
 							size="sm"
 						/>
-						<DocumentMenu
-							eventId={event.id}
-							isPaid={
-								Number(event.remaining_balance) <= 0 &&
-								Number(event.total_paid) > 0
-							}
-						/>
+						<DocumentMenu eventId={event.id} isPaid={isPaid} />
+						{(tambahanDocs ?? []).map((d) => (
+							<Link
+								key={d.id}
+								href={`/finance/dokumen/${d.id}`}
+								className={headerActionCls}
+							>
+								<FileText className="size-3.5" aria-hidden strokeWidth={2} />
+								{d.doc_number}
+							</Link>
+						))}
+						{canEdit && isPaid && (
+							<TagihanTambahanButton
+								projectId={event.project_id}
+								addons={(tambahanAddons ?? []).map((a) => ({
+									id: a.id as string,
+									name: a.name as string,
+									unit: (a.unit as string) ?? "",
+									price: Number(a.price),
+								}))}
+								isSettled={!!settlement}
+								className={headerActionCls}
+							/>
+						)}
 						<Link
 							href={`/operations/${event.project_id}/edit`}
 							className={headerActionCls}
@@ -863,6 +901,10 @@ export default async function EventDetailPage({
 								margin_percentage: settlement.margin_percentage,
 								is_loss: settlement.is_loss,
 								is_compliment: Boolean(event.is_compliment),
+								lain_net: preview?.ok
+									? preview.data.extra.expenseTotal -
+										preview.data.extra.incomeTotal
+									: 0,
 							}
 						: null
 				}
