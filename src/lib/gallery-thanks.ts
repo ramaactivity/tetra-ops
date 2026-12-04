@@ -94,7 +94,7 @@ export function composeKlien(input: {
 		"",
 		`Bisa download semua sekaligus, tandai favorit, dan bagikan ke ${k === "corporate" ? "peserta & tim" : k === "wisuda" ? "teman & keluarga" : "keluarga"}. ${
 			input.expiresAt
-				? `Galerinya aktif sampai ${tanggal(input.expiresAt)}, disimpan dulu ya.`
+				? `Galerinya aktif sampai ${tanggal(lastActiveDay(input.expiresAt))}, disimpan dulu ya.`
 				: "Disimpan dulu ya."
 		}`,
 		"",

@@ -45,7 +45,8 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 	assert.doesNotMatch(k + "\n", /semoga|selamat|sukses selalu/i);
 	assert.equal((k.match(/\p{Extended_Pictographic}/gu) || []).length, 1);
 	assert.match(k, /https:\/\/g\/1/);
-	assert.match(k, /aktif sampai 10 Januari 2027/);
+	// Hari terakhir galeri bisa dibuka (Booth tutup 10 Jan 00.00 WIB), sama dengan pengingat H-7/H-3/H-0 (Rama 4 Des).
+	assert.match(k, /aktif sampai 9 Januari 2027/);
 	// Booth #375: klien diberi tahu tombol Simpan ke Google Drive.
 	assert.match(k, /tombol Simpan ke Google Drive di galerinya/);
 	const tanpa = composeKlien({
