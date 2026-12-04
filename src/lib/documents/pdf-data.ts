@@ -59,6 +59,8 @@ export type PdfDocData = {
 		remaining: number;
 		history: PdfPaymentLine[];
 	} | null;
+	/** Invoice yang belum dibayar sama sekali: uang muka yang ditagih dulu (owner 4 Des). */
+	uangMuka: number | null;
 	/** Kuitansi: satu pembayaran. */
 	receipt: {
 		amount: number;
@@ -218,6 +220,13 @@ export function buildPdfData(
 		totals,
 		grossUpRate: doc.gross_up_rate,
 		payment,
+		uangMuka:
+			doc.doc_type === "invoice" &&
+			doc.dp_amount &&
+			doc.dp_amount < totals.total &&
+			totalPaid === 0
+				? doc.dp_amount
+				: null,
 		receipt,
 		bast,
 		bank: ctx.bank

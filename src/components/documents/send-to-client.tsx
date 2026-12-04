@@ -121,6 +121,8 @@ export function SendToClientButton({
 			]);
 			setPesan(m.pesan);
 			setKurang(m.kurang);
+			setTanya(m.tanya);
+			kalimatLama.current = m.kalimat;
 		});
 	}
 

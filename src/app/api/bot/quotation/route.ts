@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { isAuthorizedBot } from "@/lib/bot-auth";
+import { bacaQuotationBot } from "@/lib/documents/bot-invoice-run";
 import { handleBotQuotation } from "@/lib/documents/bot-quotation";
 import { createQuotationCore } from "@/lib/documents/quotation-core";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -36,6 +37,27 @@ export async function POST(req: NextRequest) {
 		console.error("[api/bot/quotation]", e);
 		return NextResponse.json(
 			{ error: e instanceof Error ? e.message : "Gagal membuat quotation" },
+			{ status: 500 },
+		);
+	}
+}
+
+/** GET /api/bot/quotation?wa=&doc=&jid= — quotation dasar draft invoice (keputusan Hermes §2a). */
+export async function GET(req: NextRequest) {
+	if (!isAuthorizedBot(req))
+		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	const sp = req.nextUrl.searchParams;
+	try {
+		const res = await bacaQuotationBot(createAdminClient(), {
+			wa: sp.get("wa"),
+			jid: sp.get("jid"),
+			doc: sp.get("doc"),
+		});
+		return NextResponse.json(res.body, { status: res.status });
+	} catch (e) {
+		console.error("[api/bot/quotation GET]", e);
+		return NextResponse.json(
+			{ error: "Gagal membaca quotation" },
 			{ status: 500 },
 		);
 	}

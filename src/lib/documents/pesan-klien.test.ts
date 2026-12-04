@@ -50,6 +50,16 @@ test("sapaan: u.p. dipakai, nama lembaga tidak, sapaan bawaan tidak dobel", () =
 	);
 	assert.equal(sapaKlien({ name: "PT BIPO", attn: null }), "Kak");
 	assert.equal(sapaKlien({ name: "Bu Ani", attn: null }), "Bu Ani");
+	// Owner 4 Des: nama EO/WO bukan nama orang.
+	for (const name of [
+		"Magenta Organizer",
+		"Labiru Tour",
+		"Rumah WO",
+		"Kirana Wedding",
+	])
+		assert.equal(sapaKlien({ name, attn: null }), "Kak", name);
+	assert.equal(sapaKlien({ name: "Woro", attn: null }), "Kak Woro");
+	assert.equal(sapaKlien({ name: "Eventi", attn: null }), "Kak Eventi");
 });
 
 test("invoice ke klien: kalimat owner 18 Nov, tanpa nomor dokumen", () => {
@@ -95,7 +105,7 @@ test("chip tanyakan sekalian: hanya data yang kosong, format cetak dari baris Me
 	});
 	assert.deepEqual(
 		k.map((x) => x.kunci),
-		["acara", "pic", "format"],
+		["acara", "nama", "format"],
 	);
 	const lengkap = infoKurang({
 		client: { attn: "Bu Sari" },
@@ -115,8 +125,8 @@ test("chip tanyakan sekalian: hanya data yang kosong, format cetak dari baris Me
 		"Biar datanya lengkap, boleh info nama acaranya ya kak?",
 	);
 	assert.equal(
-		kalimatTanyaInfo(["nama acaranya", "nama PIC yang dituju", "jam acaranya"]),
-		"Biar datanya lengkap, boleh info nama acaranya, nama PIC yang dituju dan jam acaranya ya kak?",
+		kalimatTanyaInfo(["nama acaranya", "nama Kakak", "jam acaranya"]),
+		"Biar datanya lengkap, boleh info nama acaranya, nama Kakak dan jam acaranya ya kak?",
 	);
 });
 

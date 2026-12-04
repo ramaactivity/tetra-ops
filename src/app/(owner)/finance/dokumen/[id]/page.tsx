@@ -71,6 +71,7 @@ export default async function DocumentPage({
 		doc_type: doc.doc_type,
 		status: doc.status,
 		proposed_discount: doc.proposed_discount ?? null,
+		dp_amount: doc.dp_amount ?? null,
 		event_id: doc.event_id,
 		source_document_id: doc.source_document_id,
 		client: {

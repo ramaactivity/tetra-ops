@@ -6,7 +6,8 @@
 import { sapa } from "@/lib/gallery-thanks";
 
 const NAMA_LEMBAGA =
-	/^(pt|cv|ud|yayasan|universitas|univ|sekolah|smk|sma|smp|sd|bank|hotel|kementerian|dinas|pemkot|pemkab)\b|resort|convention|ballroom|corp|tbk/i;
+	/^(pt|cv|ud|yayasan|universitas|univ|sekolah|smk|sma|smp|sd|bank|hotel|kementerian|dinas|pemkot|pemkab)\b|resort|convention|ballroom|corp|tbk|\b(organi[sz]er|event|eo|wo|wedding|productions?|studio|management|group|tour|travel|catering|komunitas|official|agency|creative|kreatif|enterprise)\b/i;
+// Owner 4 Des: quotation Magenta Organizer disapa "Halo Kak Magenta Organizer" — nama EO/WO dikira nama orang.
 
 /** Sapaan orang: u.p. (attn) dulu; nama lembaga tidak dipakai sebagai sapaan. */
 export function sapaKlien(client: {

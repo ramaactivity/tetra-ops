@@ -3,6 +3,7 @@
 import {
 	ArrowDown,
 	ArrowUp,
+	BadgeCheck,
 	CalendarDays,
 	Check,
 	ChevronDown,
@@ -59,6 +60,7 @@ import { Switch } from "@/components/ui/switch";
 import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "@/components/ui/toaster";
 import {
+	beriNomorResmi,
 	copyAsQuotation,
 	createInvoiceFromQuotation,
 	type DocumentDraftInput,
@@ -72,6 +74,7 @@ import {
 	isBannerItem,
 	parseBannerSize,
 } from "@/lib/documents/banner-price";
+import { isDraftNumber } from "@/lib/documents/bot-invoice";
 import { teksDokumen } from "@/lib/documents/pesan-klien";
 import { computeTotals } from "@/lib/documents/totals";
 import {
@@ -112,6 +115,7 @@ export type EditorDoc = Omit<
 	DocumentDraftInput,
 	| "items"
 	| "discount"
+	| "dp_amount"
 	| "gross_up_enabled"
 	| "gross_up_rate"
 	| "status"
@@ -123,6 +127,8 @@ export type EditorDoc = Omit<
 	status: DocStatus;
 	items: DocItem[];
 	discount: number;
+	/** Invoice: uang muka yang ditagih dulu, dicetak "Uang Muka (DP)" (owner 4 Des). */
+	dp_amount?: number | null;
 	gross_up_enabled: boolean;
 	gross_up_rate: number;
 };
@@ -450,6 +456,19 @@ export function DocumentEditor({
 		});
 	}
 
+	/** Draft bot (DRAF-…): owner menyetujui → nomor resmi INV-TP-… (owner 4 Des). Kirim WA juga meresmikan otomatis. */
+	function setujuiNomor() {
+		startBusy(async () => {
+			const saved = await ensureSaved();
+			if (!saved) return;
+			const res = await beriNomorResmi(saved.id);
+			if (!res.ok) return void toast.error(res.error);
+			setDoc((d) => ({ ...d, doc_number: res.doc_number }));
+			toast.success(`Disetujui, nomor ${res.doc_number}`);
+			router.refresh();
+		});
+	}
+
 	function quotationToBooking() {
 		startBusy(async () => {
 			const saved = await ensureSaved();
@@ -735,6 +754,15 @@ export function DocumentEditor({
 							label={delivery?.at ? "Kirim revisi ke klien" : undefined}
 						/>
 					</span>
+					{doc.id && isDraftNumber(doc.doc_number) ? (
+						<Button
+							size="sm"
+							onClick={setujuiNomor}
+							disabled={busy || saving || readOnly}
+						>
+							<BadgeCheck className="size-3.5" /> Setujui & beri nomor
+						</Button>
+					) : null}
 					{isQuotation ? (
 						<>
 							<Button
@@ -1436,6 +1464,14 @@ export function DocumentEditor({
 									) : null}
 								</div>
 							)}
+							{doc.doc_type === "invoice" ? (
+								<Field label="Uang muka / DP (Rp)">
+									<MoneyInput
+										value={doc.dp_amount ?? 0}
+										onValueChange={(v) => patch("dp_amount", v > 0 ? v : null)}
+									/>
+								</Field>
+							) : null}
 							<div className="space-y-1.5">
 								<span className={LABEL}>Gross-up PPh</span>
 								<div className="flex h-10 items-center gap-3">
@@ -1500,6 +1536,11 @@ export function DocumentEditor({
 									{formatRupiah(totals.total)}
 								</dd>
 							</div>
+							{doc.doc_type === "invoice" &&
+							doc.dp_amount &&
+							doc.dp_amount < totals.total ? (
+								<Row k="Uang muka (DP)" v={formatRupiah(doc.dp_amount)} />
+							) : null}
 							{totals.grossUp > 0 ? (
 								<p className="pt-1 text-[12px] text-muted-foreground">
 									Setelah klien memotong {doc.gross_up_rate ?? grossupRate}%,

@@ -173,6 +173,8 @@ export type DocumentRow = {
 	delivered_at?: string | null;
 	delivered_via?: "wa_bot" | "manual" | null;
 	proposed_discount?: ProposedDiscount | null;
+	/** Invoice: uang muka yang ditagih dulu (owner 4 Des) — dicetak "Uang Muka (DP)". */
+	dp_amount?: number | null;
 	/** Asal draft agent: { jenis: "wa_bot" | "telegram", wa_jid?, lead_id? }. */
 	origin?: Record<string, unknown> | null;
 	external_id?: string | null;

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { resmikanNomor } from "@/lib/documents/invoice";
 import { signedPdfQuery } from "@/lib/documents/pdf-link";
 import { closePendingSends } from "@/lib/documents/pending-approval";
 import {
@@ -112,6 +113,14 @@ export async function sendDocumentCore(
 ): Promise<SendDocResult> {
 	const r = await resolveSendDocument(supabase, input);
 	if ("error" in r) return r;
+	// Draft bot (DRAF-…) yang dikirim = disetujui owner → nomor resmi dulu, PDF dirender dari DB dengan nomor baru.
+	try {
+		r.doc.doc_number = await resmikanNomor(supabase, r.doc);
+	} catch (e) {
+		return {
+			error: e instanceof Error ? e.message : "Gagal memberi nomor resmi",
+		};
+	}
 
 	const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
 	if (!appUrl) return { error: "NEXT_PUBLIC_APP_URL belum diset." };

@@ -26,10 +26,12 @@ export function infoKurang(doc: {
 			label: "Nama acara",
 			frasa: "nama acaranya",
 		},
+		// u.p. = pemesan/contact person yang chat dengan kita, bukan PIC lapangan (owner 4 Des: "nama pic dilapangan dengan
+		// orang yang sedang chatan sama kita bisa berbeda") — PIC lapangan ditanya lewat form data acara.
 		kosong(doc.client?.attn) && {
-			kunci: "pic",
-			label: "PIC (u.p.)",
-			frasa: "nama PIC yang dituju",
+			kunci: "nama",
+			label: "Nama Kakak (u.p.)",
+			frasa: "nama Kakak",
 		},
 		kosong(e.date) && {
 			kunci: "tanggal",

@@ -22,6 +22,7 @@ import {
 } from "@/lib/documents/types";
 import { formatPhoneLocal } from "@/lib/format";
 import type { EventForPdf } from "@/lib/pdf/event-data";
+import { DRAFT_PREFIX, isDraftNumber } from "./bot-invoice";
 
 /**
  * Helper dokumen yang dipakai dua pintu: server action (sesi owner) dan tool
@@ -42,6 +43,48 @@ export async function allocateNumber(
 		throw new Error(`Gagal alokasi nomor: ${error?.message ?? "kosong"}`);
 	}
 	return data as string;
+}
+
+/**
+ * Nomor resmi untuk draft bot (DRAF-INV-…) saat owner menyetujui — owner 4 Des: nomor INV-TP-… baru diberikan saat
+ * disetujui, supaya draft yang batal tidak membolongi urutan. Tanggal terbit = hari disetujui. Quotation asalnya
+ * ditandai diterima. Dokumen bernomor resmi dikembalikan apa adanya.
+ */
+export async function resmikanNomor(
+	supabase: SupabaseClient,
+	doc: Pick<
+		DocumentRow,
+		"id" | "doc_type" | "doc_number" | "source_document_id"
+	>,
+): Promise<string> {
+	if (!isDraftNumber(doc.doc_number)) return doc.doc_number;
+	const hari = todayWIB();
+	// ponytail: dua persetujuan bersamaan bisa membuang satu nomor urut (bolong satu); kunci baris kalau sampai terjadi.
+	const nomor = await allocateNumber(supabase, doc.doc_type, hari);
+	const { data, error } = await supabase
+		.from("documents")
+		.update({ doc_number: nomor, issued_at: hari })
+		.eq("id", doc.id)
+		.like("doc_number", `${DRAFT_PREFIX}%`)
+		.select("doc_number")
+		.maybeSingle();
+	if (error) throw new Error(`Gagal memberi nomor resmi: ${error.message}`);
+	if (!data) {
+		const { data: now } = await supabase
+			.from("documents")
+			.select("doc_number")
+			.eq("id", doc.id)
+			.single();
+		return now?.doc_number as string;
+	}
+	if (doc.source_document_id) {
+		await supabase
+			.from("documents")
+			.update({ status: "accepted" })
+			.eq("id", doc.source_document_id)
+			.in("status", ["draft", "sent"]);
+	}
+	return nomor;
 }
 
 type EventClientFields = BillToSource & Pick<EventForPdf, "client_email">;

@@ -406,6 +406,13 @@ function billingTotals(d: PdfDocData): TotalLine[] {
 		});
 	if (t.discount > 0) lines.push({ k: "Diskon", v: n(-t.discount) });
 	lines.push({ k: "Total", v: n(t.total), bold: true });
+	if (d.uangMuka)
+		lines.push({
+			k: "Uang Muka (DP)",
+			v: n(d.uangMuka),
+			bold: true,
+			rule: true,
+		});
 	// Riwayat pembayaran (urut tanggal): satu baris per pembayaran, pola yang
 	// sama dengan nota lunas. Invoice menutupnya dengan jumlah "Sudah dibayar".
 	// Kelompok ini diawali hairline supaya tidak terbaca sebagai biaya tambahan.
@@ -534,13 +541,19 @@ function BillingPage({
 						sub: `Diterima ${formatRupiahForPdf(payment?.totalPaid ?? d.totals.total)}`,
 						value: "Lunas",
 					}
-				: {
-						label: "Sisa tagihan (Rp)",
-						sub: d.dueDate
-							? `Jatuh tempo ${formatDateForPdf(d.dueDate)}`
-							: null,
-						value: n(payment?.remaining ?? d.totals.total),
-					};
+				: d.uangMuka
+					? {
+							label: "Uang muka / DP (Rp)",
+							sub: `Total ${formatRupiahForPdf(d.totals.total)}, sisanya dilunasi sebelum acara`,
+							value: n(d.uangMuka),
+						}
+					: {
+							label: "Sisa tagihan (Rp)",
+							sub: d.dueDate
+								? `Jatuh tempo ${formatDateForPdf(d.dueDate)}`
+								: null,
+							value: n(payment?.remaining ?? d.totals.total),
+						};
 
 	// Rekening selalu tampil (owner, 30 Sep 2026) — juga saat lunas & di
 	// quotation, sama dengan preview Claude Design.

@@ -36,6 +36,7 @@ export async function POST(request: Request) {
 			needs_admin_price: Boolean(it.needs_admin_price),
 		})),
 		discount: Number(body.discount) || 0,
+		dp_amount: Number(body.dp_amount) || null,
 		gross_up_enabled: Boolean(body.gross_up_enabled),
 		gross_up_rate: Number(body.gross_up_rate) || GROSS_UP_RATE_DEFAULT,
 		notes: body.notes ?? null,

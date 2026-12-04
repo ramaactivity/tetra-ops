@@ -6,7 +6,13 @@ import { ensureVenue } from "@/lib/actions/venues";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { syncInboxFromDocument } from "@/lib/booking-inbox/client-docs";
 import { defaultClientMessage } from "@/lib/documents/approval";
-import { type InfoKurang, infoKurang } from "@/lib/documents/info-kurang";
+import { isDraftNumber } from "@/lib/documents/bot-invoice";
+import {
+	type InfoKurang,
+	infoKurang,
+	kalimatTanyaInfo,
+	pasangKalimatTanya,
+} from "@/lib/documents/info-kurang";
 import {
 	allocateNumber,
 	findActiveDoc,
@@ -14,6 +20,7 @@ import {
 	issuePaidDocCore,
 	issueReceiptCore,
 	linkInvoiceToEvent,
+	resmikanNomor,
 	syncDocClientsFromEvent,
 } from "@/lib/documents/invoice";
 import { loadDocument, loadEventForPdfById } from "@/lib/documents/load";
@@ -23,6 +30,7 @@ import {
 	infoPenerima,
 	nomorPermintaanTerbuka,
 } from "@/lib/documents/penerima";
+import { sapaKlien } from "@/lib/documents/pesan-klien";
 import { sendDocumentCore } from "@/lib/documents/send";
 import {
 	addDays,
@@ -97,6 +105,7 @@ const DraftSchema = z.object({
 	event_info: EventInfoSchema,
 	items: z.array(ItemSchema).min(1, "Minimal satu item").max(50),
 	discount: z.coerce.number().int().min(0).default(0),
+	dp_amount: z.coerce.number().int().min(1).nullish(),
 	gross_up_enabled: z.boolean().default(false),
 	gross_up_rate: z.coerce
 		.number()
@@ -204,6 +213,7 @@ export async function saveDocument(
 		event_info: d.event_info,
 		items: d.items,
 		discount: d.discount,
+		dp_amount: d.doc_type === "invoice" ? (d.dp_amount ?? null) : null,
 		gross_up_enabled: d.gross_up_enabled,
 		gross_up_rate: d.gross_up_rate,
 		notes: d.notes,
@@ -234,7 +244,12 @@ export async function saveDocument(
 				.eq("id", d.id)
 				.single();
 			let docNumber: string | undefined;
-			if (before && before.issued_at !== d.issued_at) {
+			// Nomor DRAF- (draft bot) belum punya tanggal; nomor resmi diberikan saat owner menyetujui.
+			if (
+				before &&
+				before.issued_at !== d.issued_at &&
+				!isDraftNumber(before.doc_number as string)
+			) {
 				docNumber =
 					String(before.issued_at).slice(0, 7) === d.issued_at.slice(0, 7)
 						? renumberDate(before.doc_number as string, d.issued_at)
@@ -713,19 +728,35 @@ function todayISO() {
 // ---------------------------------------------------------------------------
 
 /** Pesan WA standar untuk dialog "Kirim ke klien via WA". */
-export async function defaultSendMessage(
-	id: string,
-): Promise<{ pesan: string; kurang: InfoKurang[] }> {
+export async function defaultSendMessage(id: string): Promise<{
+	pesan: string;
+	kurang: InfoKurang[];
+	tanya: string[];
+	kalimat: string;
+}> {
 	await requireOwnerLevel();
 	const supabase = await createClient();
 	const doc = await loadDocument(id);
-	if (!doc) return { pesan: "", kurang: [] };
+	if (!doc) return { pesan: "", kurang: [], tanya: [], kalimat: "" };
 	// Chip "Tanyakan sekalian" hanya untuk dokumen sebelum acara (quotation/invoice), bukan kuitansi/nota/BAST.
 	const kurang =
 		doc.doc_type === "quotation" || doc.doc_type === "invoice"
 			? infoKurang(doc)
 			: [];
-	return { pesan: await defaultClientMessage(supabase, doc), kurang };
+	// Owner 4 Des (Magenta Organizer): sapaan jatuh ke "Kak" polos = belum tahu nama orang yang chat → chip "Nama Kakak" langsung dipilih.
+	const tanya =
+		kurang.some((k) => k.kunci === "nama") && sapaKlien(doc.client) === "Kak"
+			? ["nama"]
+			: [];
+	const kalimat = kalimatTanyaInfo(
+		kurang.filter((k) => tanya.includes(k.kunci)).map((k) => k.frasa),
+	);
+	const pesan = pasangKalimatTanya(
+		await defaultClientMessage(supabase, doc),
+		"",
+		kalimat,
+	);
+	return { pesan, kurang, tanya, kalimat };
 }
 
 export type SendToClientResult =
@@ -766,6 +797,8 @@ export async function markDeliveredManual(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const me = await requireOwnerLevel();
 	const supabase = await createClient();
+	const doc = await loadDocument(id);
+	if (doc) await resmikanNomor(supabase, doc);
 	const { error } = await supabase
 		.from("documents")
 		.update({ delivered_at: new Date().toISOString(), delivered_via: "manual" })
@@ -776,6 +809,24 @@ export async function markDeliveredManual(
 	revalidatePath(`/finance/dokumen/${id}`);
 	revalidatePath("/finance/dokumen");
 	return { ok: true };
+}
+
+/** Editor "Setujui & beri nomor" untuk draft bot (DRAF-…): nomor resmi tanpa mengirim apa pun. */
+export async function beriNomorResmi(
+	id: string,
+): Promise<{ ok: true; doc_number: string } | { ok: false; error: string }> {
+	await requireOwnerLevel();
+	const supabase = await createClient();
+	const doc = await loadDocument(id);
+	if (!doc) return { ok: false, error: "Dokumen tidak ditemukan." };
+	try {
+		const doc_number = await resmikanNomor(supabase, doc);
+		revalidatePath(`/finance/dokumen/${id}`);
+		revalidatePath("/finance/dokumen");
+		return { ok: true, doc_number };
+	} catch (e) {
+		return { ok: false, error: e instanceof Error ? e.message : "Gagal" };
+	}
 }
 
 /** "Abaikan" di antrean persetujuan: dokumen tidak perlu dikirim bot. */
