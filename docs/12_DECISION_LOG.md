@@ -1814,7 +1814,7 @@ katalog.
   mulai; usulan dari chat yang masih `menunggu`. Tampil di banner merah halaman event (usulan tetap di panel chat),
   field `periksa` di `POST /api/bot/booking` dan `POST /api/bot/klien`, dan kabar ke grup owner saat briefing crew
   terkirim dengan data bermasalah.
-- **Tidak ditahan:** briefing crew tetap terkirim (rem baru butuh persetujuan Rama). Gagal baca data = dilaporkan.
+- **Tidak ditahan (dikonfirmasi Rama 4 Des 2026: "tetap jalan aja, cukup kabari gua"):** briefing crew tetap terkirim, owner dikabari lewat Telegram grup. Gagal baca data = dilaporkan.
 - **Sisi Hermes (belum):** skill cs-wa harus membaca `periksa` + `pembaruan_event.usulan` — konfirmasi ulang ke klien
   kalau ada yang bertentangan, dan menjawab "dicatat, dikonfirmasi admin dulu" untuk usulan, bukan "sudah diubah".
 
