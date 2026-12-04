@@ -202,16 +202,20 @@ export async function createQuotationCore(
 
 	const r = await plan(supabase, input, opts.today);
 	if (!r.ok) return { error: r.error };
-	const discount = Math.max(0, Math.round(opts.discount ?? 0));
-	const p = discount
-		? {
-				...r.plan,
-				total: computeTotals(r.plan.items, discount, {
-					enabled: r.plan.gross_up_enabled,
-					ratePct: r.plan.gross_up_rate,
-				}).total,
-			}
-		: r.plan;
+	const discount = Math.max(
+		0,
+		Math.round(opts.discount ?? r.plan.diskon_disepakati),
+	);
+	const p =
+		discount !== r.plan.diskon_disepakati
+			? {
+					...r.plan,
+					total: computeTotals(r.plan.items, discount, {
+						enabled: r.plan.gross_up_enabled,
+						ratePct: r.plan.gross_up_rate,
+					}).total,
+				}
+			: r.plan;
 	const signer = await defaultSignerId(supabase);
 	let docNumber: string;
 	try {

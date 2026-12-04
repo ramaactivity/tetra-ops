@@ -69,6 +69,13 @@ export type AiTool = {
 	 */
 	langsung?: boolean;
 	/**
+	 * Tool tulis yang hanya menyimpan DRAFT dan draft itu tetap menunggu owner
+	 * sebelum keluar ke klien (buat_quotation → grup owner, tap "Kirim ke
+	 * klien"). Owner 4 Des: "gausah minta persetujuan kalau cuma bikin doang"
+	 * → MCP mengumumkannya readOnlyHint=true tanpa `konfirmasi`.
+	 */
+	draf?: boolean;
+	/**
 	 * Hanya tool tulis: validasi + ringkasan apa yang AKAN terjadi, tanpa
 	 * menyimpan. Lapisan MCP mengeksposnya sebagai tool baca `<nama>_usulan`
 	 * dan menolak `run` sebelum owner mengonfirmasi.

@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { isJabodetabek } from "@/lib/availability";
+import { formatRupiah } from "@/lib/format";
 import { LAYOUT_POLAROID_MINGLE } from "@/lib/portal/core";
 import {
 	BACKDROP_CUSTOM_GROUP,
@@ -145,6 +146,18 @@ export const QuotationRequestSchema = z.object({
 			message: "usulan_diskon butuh persen atau nominal",
 		})
 		.nullish(),
+	/**
+	 * Harga yang SUDAH disepakati owner/admin di chat (mis. "2.8 deh gapapa kak"),
+	 * total sebelum pajak. Selisih dari pricelist jadi potongan yang masuk total
+	 * (owner 4 Des: "gua di chat sudah mengiyakan"). `bukti` = kutipan kalimat
+	 * owner/admin. Usulan agent sendiri tetap lewat usulan_diskon.
+	 */
+	harga_disepakati: z
+		.object({
+			total: z.number().int().min(1),
+			bukti: z.string().trim().min(3).max(300),
+		})
+		.nullish(),
 	catatan: opt(1000),
 	sumber: z.object({
 		jenis: z.enum(["wa_bot", "telegram"]),
@@ -206,6 +219,8 @@ export type QuotationPlan = {
 	total: number;
 	/** Nilai rupiah usulan diskon (informasi; tidak masuk total). */
 	usulan_diskon_rp: number | null;
+	/** Potongan (Rp) dari harga_disepakati, sudah masuk total. */
+	diskon_disepakati: number;
 };
 
 type PlanResult =
@@ -553,10 +568,30 @@ export function planQuotation(
 		});
 	}
 
-	const totals = computeTotals(items, 0, {
-		enabled: r.gross_up,
-		ratePct: opts.grossUpRate,
-	});
+	const grossUp = { enabled: r.gross_up, ratePct: opts.grossUpRate };
+	let totals = computeTotals(items, 0, grossUp);
+	// Harga kesepakatan → potongan masuk total. Tidak diterapkan (dan disebut di
+	// catatan owner) kalau ada harga "diisi admin" atau kesepakatan > pricelist:
+	// selisihnya tidak bisa dihitung jujur.
+	let diskonDisepakati = 0;
+	const hd = r.harga_disepakati;
+	if (hd) {
+		const sepakat = `Harga kesepakatan ${formatRupiah(hd.total)} ("${hd.bukti}")`;
+		if (items.some((i) => i.needs_admin_price))
+			catatan.push(`${sepakat} belum diterapkan: ada harga yang diisi admin.`);
+		else if (hd.total > totals.subtotal)
+			catatan.push(
+				`${sepakat} di atas pricelist ${formatRupiah(totals.subtotal)} — tidak diterapkan, sesuaikan di editor.`,
+			);
+		else {
+			diskonDisepakati = totals.subtotal - hd.total;
+			totals = computeTotals(items, diskonDisepakati, grossUp);
+			if (diskonDisepakati)
+				catatan.push(
+					`${sepakat}: potongan ${formatRupiah(diskonDisepakati)} dari pricelist sudah masuk total.`,
+				);
+		}
+	}
 	const ud = r.usulan_diskon ?? null;
 	const usulanRp = ud
 		? (ud.nominal ?? Math.round((totals.subtotal * (ud.persen ?? 0)) / 100))
@@ -604,6 +639,7 @@ export function planQuotation(
 			subtotal: totals.subtotal,
 			total: totals.total,
 			usulan_diskon_rp: usulanRp,
+			diskon_disepakati: diskonDisepakati,
 		},
 	};
 }

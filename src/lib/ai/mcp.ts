@@ -77,6 +77,15 @@ export function listMcpTools(tools: AiTool[]): McpToolEntry[] {
 				annotations: { readOnlyHint: true },
 			});
 		}
+		if (t.draf) {
+			out.push({
+				name: t.name,
+				description: `MENYIMPAN DRAFT (belum terkirim ke siapa pun; owner menyetujui sebelum dikirim). ${t.description}`,
+				inputSchema: schema,
+				annotations: { readOnlyHint: true },
+			});
+			continue;
+		}
 		const props = {
 			...((schema.properties as Record<string, unknown>) ?? {}),
 			konfirmasi: {
@@ -167,7 +176,7 @@ export async function handleMcpRequest(
 					);
 				}
 				if (tool.mutates) {
-					if (args.konfirmasi !== true) {
+					if (args.konfirmasi !== true && !tool.draf) {
 						return toolResult(
 							id,
 							{

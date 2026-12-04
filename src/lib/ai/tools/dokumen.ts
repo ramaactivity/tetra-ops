@@ -228,6 +228,21 @@ const QUOTATION_PARAMS: AiSchema = {
 			},
 			required: ["alasan"],
 		},
+		harga_disepakati: {
+			type: "OBJECT",
+			nullable: true,
+			description:
+				"Isi HANYA kalau owner/admin sudah menyetujui harga di chat (mis. admin: '2.8 deh gapapa kak'). " +
+				"Total sebelum pajak; selisih dari pricelist MASUK total. Bukan untuk usulan sendiri (pakai usulan_diskon).",
+			properties: {
+				total: { type: "INTEGER" },
+				bukti: S(
+					"Kutipan persis kalimat owner/admin yang menyetujui harga.",
+					false,
+				),
+			},
+			required: ["total", "bukti"],
+		},
 		catatan: S("Catatan tambahan untuk dokumen."),
 		sumber: {
 			type: "OBJECT",
@@ -259,6 +274,7 @@ export const buatQuotation: AiTool = {
 		"TIDAK terkirim ke klien sebelum owner tap 'Kirim ke klien'.",
 	scope: "finance",
 	mutates: true,
+	draf: true,
 	parameters: QUOTATION_PARAMS,
 	async preview(args, ctx) {
 		return previewQuotation(

@@ -277,6 +277,43 @@ test("usulan diskon tidak mengubah total", () => {
 	assert.equal(p.proposed_discount?.alasan, "klien langganan");
 });
 
+test("harga disepakati di chat masuk total; diisi admin / di atas pricelist tidak diterapkan", () => {
+	const layanan = [{ kategori: "videobooth_360", jam: 4 }];
+	const p = ok(
+		plan({
+			layanan,
+			harga_disepakati: { total: 3_200_000, bukti: "3,2 deh kak" },
+		}),
+	);
+	assert.equal(p.subtotal, 3_500_000);
+	assert.equal(p.diskon_disepakati, 300_000);
+	assert.equal(p.total, 3_200_000);
+	assert.ok(p.catatan_server.some((c) => /potongan Rp\s?300\.000/.test(c)));
+	const g = ok(
+		plan({
+			layanan,
+			gross_up: true,
+			harga_disepakati: { total: 3_200_000, bukti: "3,2 deh kak" },
+		}),
+	);
+	assert.equal(g.total, Math.round(3_200_000 / 0.975));
+	const atas = ok(
+		plan({ layanan, harga_disepakati: { total: 4_000_000, bukti: "4 jt ya" } }),
+	);
+	assert.equal(atas.total, 3_500_000);
+	assert.equal(atas.diskon_disepakati, 0);
+	assert.ok(atas.catatan_server.some((c) => /tidak diterapkan/.test(c)));
+	const admin = ok(
+		plan({
+			layanan,
+			acara: { kota: "Bandung" },
+			harga_disepakati: { total: 3_000_000, bukti: "3 jt ya" },
+		}),
+	);
+	assert.equal(admin.diskon_disepakati, 0);
+	assert.ok(admin.catatan_server.some((c) => /belum diterapkan/.test(c)));
+});
+
 test("gross-up 2,5%: net 3,5 jt → total 3.589.744", () => {
 	const p = ok(
 		plan({ layanan: [{ kategori: "videobooth_360", jam: 4 }], gross_up: true }),

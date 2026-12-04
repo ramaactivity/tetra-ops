@@ -194,6 +194,47 @@ test("tool langsung: diumumkan sebagai tulis, tetap tanpa konfirmasi", async () 
 	);
 });
 
+test("tool draf: diumumkan baca-saja, jalan tanpa konfirmasi, tetap butuh actor", async () => {
+	const draf: AiTool = {
+		...echo,
+		name: "draf",
+		mutates: true,
+		draf: true,
+		preview: async () => ({ ok: true }),
+	};
+	const list = await handleMcpRequest(
+		{ jsonrpc: "2.0", id: 11, method: "tools/list" },
+		[draf],
+		ctx,
+	);
+	const tools = (
+		list.body as { result: { tools: Array<Record<string, unknown>> } }
+	).result.tools;
+	const run = tools.find((t) => t.name === "draf");
+	assert.deepEqual(run?.annotations, { readOnlyHint: true });
+	const panggil = (c: typeof ctx) =>
+		handleMcpRequest(
+			{
+				jsonrpc: "2.0",
+				id: 12,
+				method: "tools/call",
+				params: { name: "draf", arguments: { teks: "ok" } },
+			},
+			[draf],
+			c,
+		);
+	const jalan = await panggil({ ...ctx, actorId: "owner-1" });
+	assert.equal(
+		(jalan.body as { result: { isError: boolean } }).result.isError,
+		false,
+	);
+	const tanpaActor = await panggil(ctx);
+	assert.equal(
+		(tanpaActor.body as { result: { isError: boolean } }).result.isError,
+		true,
+	);
+});
+
 test("argumen terbungkus dua kali dibuka, argumen normal tidak berubah", () => {
 	assert.deepEqual(
 		bukaArgumen({ arguments: { arguments: { id: "x", draf_pesan: "y" } } }),
