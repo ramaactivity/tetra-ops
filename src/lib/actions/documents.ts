@@ -6,6 +6,7 @@ import { ensureVenue } from "@/lib/actions/venues";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { syncInboxFromDocument } from "@/lib/booking-inbox/client-docs";
 import { defaultClientMessage } from "@/lib/documents/approval";
+import { type InfoKurang, infoKurang } from "@/lib/documents/info-kurang";
 import {
 	allocateNumber,
 	findActiveDoc,
@@ -712,12 +713,19 @@ function todayISO() {
 // ---------------------------------------------------------------------------
 
 /** Pesan WA standar untuk dialog "Kirim ke klien via WA". */
-export async function defaultSendMessage(id: string): Promise<string> {
+export async function defaultSendMessage(
+	id: string,
+): Promise<{ pesan: string; kurang: InfoKurang[] }> {
 	await requireOwnerLevel();
 	const supabase = await createClient();
 	const doc = await loadDocument(id);
-	if (!doc) return "";
-	return defaultClientMessage(supabase, doc);
+	if (!doc) return { pesan: "", kurang: [] };
+	// Chip "Tanyakan sekalian" hanya untuk dokumen sebelum acara (quotation/invoice), bukan kuitansi/nota/BAST.
+	const kurang =
+		doc.doc_type === "quotation" || doc.doc_type === "invoice"
+			? infoKurang(doc)
+			: [];
+	return { pesan: await defaultClientMessage(supabase, doc), kurang };
 }
 
 export type SendToClientResult =

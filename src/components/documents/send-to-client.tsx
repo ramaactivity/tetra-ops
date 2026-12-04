@@ -2,14 +2,16 @@
 
 import {
 	AlertTriangle,
+	Check,
 	CheckCheck,
 	FileText,
 	Loader2,
+	Plus,
 	Send,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
@@ -23,6 +25,7 @@ import {
 import { PhoneInput } from "@/components/ui/form-fields";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { toast } from "@/components/ui/toaster";
+import { WhatsAppPreview } from "@/components/ui/whatsapp-preview";
 import {
 	defaultSendMessage,
 	dismissSendApproval,
@@ -31,6 +34,11 @@ import {
 	samakanNomorDokumen,
 	sendDocumentToClient,
 } from "@/lib/actions/documents";
+import {
+	type InfoKurang,
+	kalimatTanyaInfo,
+	pasangKalimatTanya,
+} from "@/lib/documents/info-kurang";
 import type { InfoPenerima } from "@/lib/documents/penerima";
 import type { DocType } from "@/lib/documents/types";
 import { formatDateID, formatRupiah } from "@/lib/format";
@@ -69,6 +77,23 @@ export function SendToClientButton({
 	const [info, setInfo] = useState<InfoPenerima | null>(null);
 	const [pilih, setPilih] = useState<string>("");
 	const [pending, start] = useTransition();
+	// Chip "Tanyakan sekalian" (owner 4 Des): data yang masih kosong di dokumen; dipilih → satu kalimat tanya di akhir pesan.
+	const [kurang, setKurang] = useState<InfoKurang[]>([]);
+	const [tanya, setTanya] = useState<string[]>([]);
+	const kalimatLama = useRef("");
+
+	function toggleTanya(kunci: string) {
+		const baru = tanya.includes(kunci)
+			? tanya.filter((k) => k !== kunci)
+			: [...tanya, kunci];
+		const kalimat = kalimatTanyaInfo(
+			kurang.filter((k) => baru.includes(k.kunci)).map((k) => k.frasa),
+		);
+		const lama = kalimatLama.current;
+		setPesan((p) => pasangKalimatTanya(p, lama, kalimat));
+		kalimatLama.current = kalimat;
+		setTanya(baru);
+	}
 
 	async function muatPenerima(docId: string) {
 		const i = await penerimaKirim(docId);
@@ -86,12 +111,16 @@ export function SendToClientButton({
 		setId(savedId);
 		setOpen(true);
 		setInfo(null);
+		setKurang([]);
+		setTanya([]);
+		kalimatLama.current = "";
 		start(async () => {
 			const [m] = await Promise.all([
 				defaultSendMessage(savedId),
 				muatPenerima(savedId),
 			]);
-			setPesan(m);
+			setPesan(m.pesan);
+			setKurang(m.kurang);
 		});
 	}
 
@@ -126,7 +155,9 @@ export function SendToClientButton({
 				<Send className="size-3.5" /> {label}
 			</Button>
 			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogContent className="sm:max-w-lg">
+				{/* Owner 4 Des ("layout 4/10, masih numpuk"): dialog lebar dua kolom — kiri tulis pesan, kanan penerima +
+				    pratinjau WhatsApp. HP: satu kolom, pratinjau disembunyikan supaya tidak memanjang. */}
+				<DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-5xl sm:p-6">
 					<DialogHeader>
 						<DialogTitle>Kirim ke klien via WA</DialogTitle>
 						<DialogDescription>
@@ -134,67 +165,87 @@ export function SendToClientButton({
 							terbaru ke klien.
 						</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-3">
-						<div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-border-subtle bg-card p-1">
-							{(
-								[
-									[true, "PDF + pesan"],
-									[false, "PDF saja"],
-								] as const
-							).map(([v, text]) => (
-								<button
-									key={text}
-									type="button"
-									onClick={() => setWithText(v)}
-									aria-pressed={withText === v}
-									className={cn(
-										"inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-										withText === v
-											? "bg-[#059669] text-white"
-											: "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									{text}
-								</button>
-							))}
-						</div>
-						{withText ? (
-							<div className="space-y-1.5">
+					<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+						<div className="min-w-0 space-y-3">
+							<div className="flex flex-wrap items-center justify-between gap-2">
 								<span className="text-[13px] font-medium">
-									Pesan (dikirim dulu, lalu PDF)
+									{withText ? "Pesan (dikirim dulu, lalu PDF)" : "Isi kiriman"}
 								</span>
-								<RichTextarea
-									value={pesan}
-									onChange={setPesan}
-									rows={7}
-									maxLength={1500}
-									disabled={pending && !pesan}
-								/>
+								<div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-border-subtle bg-card p-1">
+									{(
+										[
+											[true, "PDF + pesan"],
+											[false, "PDF saja"],
+										] as const
+									).map(([v, text]) => (
+										<button
+											key={text}
+											type="button"
+											onClick={() => setWithText(v)}
+											aria-pressed={withText === v}
+											className={cn(
+												"inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+												withText === v
+													? "bg-primary text-primary-foreground"
+													: "text-muted-foreground hover:text-foreground",
+											)}
+										>
+											{text}
+										</button>
+									))}
+								</div>
 							</div>
-						) : (
-							<p className="flex items-center gap-2 rounded-2xl bg-secondary px-3.5 py-2.5 text-[13px] text-muted-foreground">
-								<FileText className="size-4 shrink-0" />
-								Hanya file PDF yang dikirim, tanpa pesan teks.
-							</p>
-						)}
-						<PenerimaPicker
-							info={info}
-							pilih={pilih}
-							onPilih={setPilih}
-							nomor={nomor}
-							onNomor={setNomor}
-							disabled={pending}
-							onSamakan={() =>
-								id &&
-								start(async () => {
-									const r = await samakanNomorDokumen(id);
-									if (!r.ok) return void toast.error(r.error);
-									toast.success(`Nomor diperbarui di ${r.jumlah} dokumen`);
-									await muatPenerima(id);
-									router.refresh();
-								})
-							}
-						/>
+							{withText ? (
+								<>
+									<RichTextarea
+										value={pesan}
+										onChange={setPesan}
+										rows={12}
+										maxLength={1500}
+										disabled={pending && !pesan}
+									/>
+									<ChipTanyakan
+										kurang={kurang}
+										tanya={tanya}
+										onToggle={toggleTanya}
+									/>
+								</>
+							) : (
+								<p className="flex items-center gap-2 rounded-2xl bg-secondary px-3.5 py-2.5 text-[13px] text-muted-foreground">
+									<FileText className="size-4 shrink-0" />
+									Hanya file PDF yang dikirim, tanpa pesan teks.
+								</p>
+							)}
+						</div>
+						<div className="min-w-0 space-y-5 lg:border-l lg:border-border-subtle lg:pl-6">
+							<PenerimaPicker
+								info={info}
+								pilih={pilih}
+								onPilih={setPilih}
+								nomor={nomor}
+								onNomor={setNomor}
+								disabled={pending}
+								onSamakan={() =>
+									id &&
+									start(async () => {
+										const r = await samakanNomorDokumen(id);
+										if (!r.ok) return void toast.error(r.error);
+										toast.success(`Nomor diperbarui di ${r.jumlah} dokumen`);
+										await muatPenerima(id);
+										router.refresh();
+									})
+								}
+							/>
+							<div className="hidden space-y-2 lg:block">
+								{withText ? (
+									<WhatsAppPreview text={pesan} label="Tampilan di WhatsApp" />
+								) : null}
+								<p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+									<FileText className="size-3.5 shrink-0" />
+									{withText ? "Lalu file PDF menyusul." : "File PDF saja."}
+								</p>
+							</div>
+						</div>
 					</div>
 					<DialogFooter>
 						<Button
@@ -218,6 +269,52 @@ export function SendToClientButton({
 				</DialogContent>
 			</Dialog>
 		</>
+	);
+}
+
+/** Chip "Tanyakan sekalian": satu per data yang belum ada di dokumen; aktif = ink black (owner 4 Des). */
+export function ChipTanyakan({
+	kurang,
+	tanya,
+	onToggle,
+}: {
+	kurang: InfoKurang[];
+	tanya: string[];
+	onToggle: (kunci: string) => void;
+}) {
+	if (!kurang.length) return null;
+	return (
+		<div className="space-y-1.5 pt-1">
+			<span className="text-[12.5px] text-muted-foreground">
+				Belum ada di dokumen — tanyakan sekalian:
+			</span>
+			<div className="flex flex-wrap gap-1.5">
+				{kurang.map((k) => {
+					const aktif = tanya.includes(k.kunci);
+					return (
+						<button
+							key={k.kunci}
+							type="button"
+							aria-pressed={aktif}
+							onClick={() => onToggle(k.kunci)}
+							className={cn(
+								"press-sm inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[13px] font-medium transition-colors",
+								aktif
+									? "border-primary bg-primary text-primary-foreground"
+									: "border-border bg-card text-foreground hover:bg-secondary",
+							)}
+						>
+							{aktif ? (
+								<Check className="size-3.5" />
+							) : (
+								<Plus className="size-3.5 text-muted-foreground" />
+							)}
+							{k.label}
+						</button>
+					);
+				})}
+			</div>
+		</div>
 	);
 }
 
@@ -482,7 +579,7 @@ function PenerimaPicker({
 						className={cn(
 							"rounded-2xl border px-3 py-1.5 text-left text-[13px] transition-colors",
 							pilih === p.nomor
-								? "border-[#059669] bg-[#059669]/10 text-foreground"
+								? "border-primary bg-secondary text-foreground"
 								: "border-border-default text-muted-foreground hover:bg-secondary",
 						)}
 					>
@@ -503,7 +600,7 @@ function PenerimaPicker({
 					className={cn(
 						"rounded-2xl border px-3 py-1.5 text-[13px] font-medium transition-colors",
 						pilih === ""
-							? "border-[#059669] bg-[#059669]/10"
+							? "border-primary bg-secondary text-foreground"
 							: "border-border-default text-muted-foreground hover:bg-secondary",
 					)}
 				>

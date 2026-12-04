@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import {
+	infoKurang,
+	kalimatTanyaInfo,
+	pasangKalimatTanya,
+} from "./info-kurang";
 import { sapaKlien, teksDokumen, teksQuotation } from "./pesan-klien";
 
 test("quotation ke klien: sapa Kak + nama orang, istilah quotation, tanpa penawaran/basa-basi (owner 16 Nov, Riska)", () => {
@@ -62,4 +67,63 @@ test("invoice ke klien: kalimat owner 18 Nov, tanpa nomor dokumen", () => {
 		}).split("\n")[0],
 		"Halo Kak Yessi, berikut untuk invoice-nya yang sudah kami revisi.",
 	);
+});
+
+test("chip tanyakan sekalian: hanya data yang kosong, format cetak dari baris Menyusul (owner 4 Des, Magenta)", () => {
+	const k = infoKurang({
+		client: { attn: null },
+		event_info: {
+			title: null,
+			date: "2026-12-19",
+			time: "18:30–22:30",
+			venue: "The Green Peak",
+			city: "Bogor",
+		},
+		items: [
+			{
+				includes: [
+					"Unlimited",
+					"Menyusul: Pilihan format cetak: 2R, 4R, atau Polaroid (harga sama)",
+				],
+			},
+		],
+	});
+	assert.deepEqual(
+		k.map((x) => x.kunci),
+		["acara", "pic", "format"],
+	);
+	const lengkap = infoKurang({
+		client: { attn: "Bu Sari" },
+		event_info: {
+			title: "Gathering PT X",
+			date: "2026-12-19",
+			time: "18:30",
+			venue: null,
+			city: "Bogor",
+		},
+		items: [{ includes: ["Format 4R"] }],
+	});
+	assert.deepEqual(lengkap, []);
+	assert.equal(kalimatTanyaInfo([]), "");
+	assert.equal(
+		kalimatTanyaInfo(["nama acaranya"]),
+		"Biar datanya lengkap, boleh info nama acaranya ya kak?",
+	);
+	assert.equal(
+		kalimatTanyaInfo(["nama acaranya", "nama PIC yang dituju", "jam acaranya"]),
+		"Biar datanya lengkap, boleh info nama acaranya, nama PIC yang dituju dan jam acaranya ya kak?",
+	);
+});
+
+test("chip ditekan/dilepas: kalimat tanya diganti di tempat, pesan owner tidak hilang", () => {
+	const awal = "Halo Kak, berikut quotation-nya ya.";
+	const a = kalimatTanyaInfo(["nama acaranya"]);
+	const satu = pasangKalimatTanya(awal, "", a);
+	assert.equal(satu, `${awal}\n\n${a}`);
+	const b = kalimatTanyaInfo(["nama acaranya", "jam acaranya"]);
+	assert.equal(pasangKalimatTanya(satu, a, b), `${awal}\n\n${b}`);
+	assert.equal(pasangKalimatTanya(`${awal}\n\n${b}`, b, ""), awal);
+	// owner mengedit kalimatnya → tidak dihapus, kalimat baru di bawah
+	const edit = `${awal}\n\nBoleh info nama acaranya kak?`;
+	assert.equal(pasangKalimatTanya(edit, a, b), `${edit}\n\n${b}`);
 });
