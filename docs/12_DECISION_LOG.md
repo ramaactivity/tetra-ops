@@ -1838,3 +1838,23 @@ katalog.
   mingle_file → Cetak mati (Booth DECISIONS #365). Bot WA (tetra-wa-bot/Hermes): FAQ, penjaga harga, enum kategori,
   form backdrop, dan pricelist Mingle diserahkan ke sesi Hermes; restart bot menunggu izin Rama, gambar pricelist
   menunggu PDF final dari Rama.
+
+## DR-079: Tagihan tambahan setelah lunas + harga khusus (Rama 4 Des 2026)
+
+- **Kasus:** Yessi (PT Framas, PRJ-20261202-9386) pesan Voucher Photobooth dadakan setelah lunas, nota terkirim, dan
+  event di-settle. Harga dinaikkan dari pricelist 35rb jadi 50rb (biaya cetak 33rb sudah dicatat 1 Des).
+- **Keputusan Rama:** invoice tambahan bernomor sendiri (invoice & nota lama tidak diubah); uang masuk hitungan untung
+  event (settle dibuka & ditutup ulang); pricelist Voucher Photobooth 25rb → 35rb.
+- **Model:** add-on masuk ke event (satu sumber: Billing, piutang, laporan untung). Invoice tambahan = invoice dengan
+  `event_id` NULL + `documents.tambahan_event_id` (semua pencarian "invoice aktif event" tetap invoice utama).
+  Keberadaan invoice tambahan membekukan invoice utama di `syncDocNumbersFromEvent`; nota lunas tetap ikut event.
+  Tenggat event = tenggat invoice tambahan (+7 hari) supaya status tidak "telat" palsu.
+- **Harga khusus:** sudah ada di Edit booking (harga kesepakatan per add-on); dialog tagihan tambahan memakai pola yang
+  sama dan menandai "harga khusus" bila beda pricelist. Hermes membaca harga final dari `tagihan_tambahan`/`rincian`.
+- **Bug lama yang ikut dibereskan:** (1) settle ulang setelah reopen selalu ditolak (baris reopened kini diarsipkan ke
+  audit_log lalu diganti); (2) reopen hanya super_admin → owner juga boleh; (3) Edit booking tidak menghitung ulang
+  status bayar; (4) `/api/bot/klien` tidak memuat acara lewat yang masih ada sisa tagihan; (5) ringkasan untung event
+  tidak memotong pengeluaran lain (dua angka untung di satu halaman).
+- **Hasil Yessi:** tagihan 2.350.000 (sisa 50.000, tenggat 11 Des), INV-TP-02-04122026; untung settle 895.950 →
+  945.950; setelah pengeluaran lain (transport 250rb + cetak 33rb) 645.950 → 662.950 (+17.000 = 50rb − 33rb).
+  Jurnal "cetak voucher" JE-20261201-FA4B215B ditautkan ke event. Bukti transfer 50rb di Uang Masuk belum dikonfirmasi.
