@@ -24,6 +24,7 @@ import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { MoneyInput } from "@/components/ui/form-fields";
 import { RichTextarea } from "@/components/ui/rich-textarea";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { Switch } from "@/components/ui/switch";
 import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "@/components/ui/toaster";
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { BookingFormState, BookingInput } from "@/lib/actions/bookings";
 import { GROSS_UP_RATE_DEFAULT } from "@/lib/documents/types";
+import { bonusPerPcs } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
 import { type ExtraPic, parseExtraPics } from "@/lib/events/extra-pics";
 import {
@@ -76,7 +78,6 @@ import {
 	validateSegments,
 } from "@/lib/schedule/segments";
 import { cn } from "@/lib/utils";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /** URL yang benar-benar berasal dari Google Maps (share link atau halaman peta). */
 function isGoogleMapsUrl(value: string): boolean {
@@ -2184,7 +2185,9 @@ export function BookingForm({
 															<RupiahInput
 																value={vendorCommissionValue}
 																onValueChange={(n) =>
-																	setVendorCommissionValue(n > 0 ? String(n) : "")
+																	setVendorCommissionValue(
+																		n > 0 ? String(n) : "",
+																	)
 																}
 																prefixLabel={null}
 																placeholder="500.000"
@@ -2249,7 +2252,9 @@ export function BookingForm({
 																<RupiahInput
 																	value={vendorCommissionValue}
 																	onValueChange={(n) =>
-																		setVendorCommissionValue(n > 0 ? String(n) : "")
+																		setVendorCommissionValue(
+																			n > 0 ? String(n) : "",
+																		)
 																	}
 																	prefixLabel={null}
 																	placeholder="500.000"
@@ -4103,12 +4108,15 @@ export function BookingForm({
 															<div className="text-fluid-caption text-muted-foreground">
 																{ADDON_CATEGORY_LABELS[addon.category] ??
 																	addon.category}{" "}
-																· {addon.unit}
+																·{" "}
+																{bonusPerPcs(addon.unit)
+																	? "dihitung per pcs"
+																	: addon.unit}
 															</div>
 														</div>
 														<div className="flex items-center gap-2">
 															<label className="text-fluid-caption text-muted-foreground">
-																Qty
+																{bonusPerPcs(addon.unit) ? "pcs" : "Qty"}
 															</label>
 															<input
 																type="number"

@@ -11,6 +11,7 @@
  * Modul polos (bukan "use server") supaya bisa diimpor server component mana pun.
  */
 
+import { addonLabel } from "@/lib/events/addon-label";
 import { unitCountOf, withUnits } from "@/lib/events/spots";
 import type { EventForWA } from "@/lib/whatsapp";
 
@@ -95,9 +96,7 @@ function addonLabels(rows: WaEventRow["event_addons"]): string[] {
 		.map((a) => {
 			const addon = one(a.addon);
 			if (!addon) return null;
-			return a.quantity > 1
-				? `${addon.name} × ${a.quantity}${addon.unit ? ` ${addon.unit}` : ""}`
-				: addon.name;
+			return addonLabel(a.quantity, addon);
 		})
 		.filter((s): s is string => Boolean(s));
 }
@@ -107,8 +106,8 @@ function bonusLabels(rows: WaEventRow["event_bonuses"]): string[] {
 		.map((b) => {
 			const addon = one(b.addon);
 			if (!addon) return null;
-			const label = `${b.quantity}× ${addon.name}${addon.unit ? ` (${addon.unit})` : ""}`;
-			return b.notes ? `${label} — ${b.notes}` : label;
+			const label = addonLabel(b.quantity, addon, true);
+			return b.notes ? `${label} · ${b.notes}` : label;
 		})
 		.filter((s): s is string => Boolean(s));
 }

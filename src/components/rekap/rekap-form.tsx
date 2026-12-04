@@ -27,15 +27,16 @@ import { RekapProofUpload } from "@/components/rekap/rekap-proof-upload";
 import { RekapSummaryBar } from "@/components/rekap/rekap-summary-bar";
 import { ShareCarPills } from "@/components/rekap/share-car-pills";
 import { SingleFileUpload } from "@/components/rekap/single-file-upload";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 import { useRekapDraft } from "@/components/rekap/use-rekap-draft";
 import { Badge } from "@/components/ui/badge";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 import { RichTextarea } from "@/components/ui/rich-textarea";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import type { RekapContext } from "@/lib/actions/rekap";
 import { type RekapFormState, submitRekap } from "@/lib/actions/rekap";
+import { addonPieces } from "@/lib/events/addon-label";
 import {
 	encodePaidFromAccount,
 	isOwnerPaid,
@@ -122,11 +123,12 @@ type PaidBy = string;
 type PaidByKey = "transport" | "bensin" | "toll" | "parking" | "konsumsi";
 /** Kartu e-money yang bisa dipilih sebagai pembayar. */
 type PayerCard = { id: string; name: string; balance?: number; isLow: boolean };
-// Satu paket add-on bisa berisi banyak lembar ("50 cetak", "100 cetak") — rekap
-// menghitung lembar fisik yang dipakai, bukan jumlah paket. Unit tanpa angka
-// ("pcs") = 1 per qty.
+// Rekap menghitung barang fisik: add-on berbayar = qty × isi paket ("50 cetak"),
+// bonus barang satuan = per pcs (lib/events/addon-label).
 const addonPcs = (a: { quantity: number; unit: string | null }) =>
-	a.quantity * (Number.parseInt(a.unit ?? "", 10) || 1);
+	addonPieces(a.quantity, a.unit);
+const bonusPcs = (b: { quantity: number; unit: string | null }) =>
+	addonPieces(b.quantity, b.unit, true);
 
 const paidByOf = (v: unknown): PaidBy => normalizePayer(v);
 
@@ -235,9 +237,12 @@ export function RekapForm({
 	// baru — crew tinggal konfirmasi, tak perlu klik prefill. Edit mode pakai
 	// nilai tersimpan.
 	const expectedAddon = (re: RegExp) =>
-		[...context.paid_addons, ...context.bonuses]
+		context.paid_addons
 			.filter((a) => re.test(a.name))
-			.reduce((s, a) => s + addonPcs(a), 0);
+			.reduce((s, a) => s + addonPcs(a), 0) +
+		context.bonuses
+			.filter((b) => re.test(b.name))
+			.reduce((s, b) => s + bonusPcs(b), 0);
 	const [photomagnet, setPhotomagnet] = useState(() => {
 		const d = get("photomagnet_used");
 		if (d !== "0") return d;
@@ -992,7 +997,7 @@ export function RekapForm({
 		() =>
 			context.bonuses
 				.filter((b) => /photomagnet/i.test(b.name))
-				.reduce((s, b) => s + addonPcs(b), 0),
+				.reduce((s, b) => s + bonusPcs(b), 0),
 		[context.bonuses],
 	);
 	const keychainPaid = useMemo(
@@ -1006,7 +1011,7 @@ export function RekapForm({
 		() =>
 			context.bonuses
 				.filter((b) => /keychain/i.test(b.name))
-				.reduce((s, b) => s + addonPcs(b), 0),
+				.reduce((s, b) => s + bonusPcs(b), 0),
 		[context.bonuses],
 	);
 
@@ -1136,12 +1141,12 @@ export function RekapForm({
 			],
 			...lainnyaItems.map(
 				(r) =>
-					[r.note.trim() || "Lain-lain", r.amount || 0, r.paid_by, r.nota_url] as [
-						string,
-						number,
-						PaidBy,
-						string | null,
-					],
+					[
+						r.note.trim() || "Lain-lain",
+						r.amount || 0,
+						r.paid_by,
+						r.nota_url,
+					] as [string, number, PaidBy, string | null],
 			),
 		];
 		return rows
@@ -1206,11 +1211,7 @@ export function RekapForm({
 
 	return (
 		<PayerOwnersContext.Provider value={context.owners ?? []}>
-			<form
-				action={formAction}
-				onSubmit={onSubmit}
-				className="space-y-5 pb-2"
-			>
+			<form action={formAction} onSubmit={onSubmit} className="space-y-5 pb-2">
 				{/* Auto-save indicator — reassures crew the form survives an app close */}
 				{saveState !== "idle" && !state?.success && (
 					<p className="flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
@@ -1864,8 +1865,8 @@ export function RekapForm({
 										</p>
 										<p>
 											Kamu cukup pilih &ldquo;Sewa mobil&rdquo; dan isi bensin
-											di bawah. Kalau ternyata kamu yang membayar sewanya, kabari owner
-											supaya uangmu diganti.
+											di bawah. Kalau ternyata kamu yang membayar sewanya,
+											kabari owner supaya uangmu diganti.
 										</p>
 									</div>
 								</div>
@@ -1981,7 +1982,9 @@ export function RekapForm({
 					<MoneyField
 						label="Kuota internet"
 						name="kuota_cost_input"
-						value={kuotaRow && kuotaRow.amount > 0 ? String(kuotaRow.amount) : ""}
+						value={
+							kuotaRow && kuotaRow.amount > 0 ? String(kuotaRow.amount) : ""
+						}
 						onChange={(v) => setKuota({ amount: Number(v) || 0 })}
 						paidBy={kuotaRow?.paid_by}
 						onPaidByChange={(v) => setKuota({ paid_by: v })}
@@ -2028,61 +2031,66 @@ export function RekapForm({
 							<ul className="space-y-2">
 								{lainnyaItems.map((row, idx) =>
 									idx === kuotaIdx ? null : (
-									<li
-										key={idx}
-										className="space-y-2 rounded-md border border-border-default bg-surface-3 p-2.5"
-									>
-										{/* Baris 1: keterangan + hapus */}
-										<div className="flex items-center gap-2">
-											<input
-												type="text"
-												value={row.note}
-												onChange={(e) =>
-													updateLainnyaRow(idx, { note: e.target.value })
+										<li
+											key={idx}
+											className="space-y-2 rounded-md border border-border-default bg-surface-3 p-2.5"
+										>
+											{/* Baris 1: keterangan + hapus */}
+											<div className="flex items-center gap-2">
+												<input
+													type="text"
+													value={row.note}
+													onChange={(e) =>
+														updateLainnyaRow(idx, { note: e.target.value })
+													}
+													maxLength={120}
+													placeholder="Keterangan (cth. P3K)"
+													className={`${inputClass} min-w-0 flex-1`}
+												/>
+												<button
+													type="button"
+													onClick={() => removeLainnyaRow(idx)}
+													title="Hapus baris"
+													className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors"
+												>
+													<X className="h-3.5 w-3.5" />
+												</button>
+											</div>
+											{/* Baris 2: nominal (full width) */}
+											<RupiahInput
+												value={row.amount}
+												onValueChange={(n) =>
+													updateLainnyaRow(idx, { amount: n })
 												}
-												maxLength={120}
-												placeholder="Keterangan (cth. P3K)"
-												className={`${inputClass} min-w-0 flex-1`}
+												aria-label="Nominal"
+												className={inputClass}
 											/>
-											<button
-												type="button"
-												onClick={() => removeLainnyaRow(idx)}
-												title="Hapus baris"
-												className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors"
-											>
-												<X className="h-3.5 w-3.5" />
-											</button>
-										</div>
-										{/* Baris 2: nominal (full width) */}
-										<RupiahInput
-											value={row.amount}
-											onValueChange={(n) => updateLainnyaRow(idx, { amount: n })}
-											aria-label="Nominal"
-											className={inputClass}
-										/>
-										{/* Baris 3: siapa yang bayar */}
-										{row.amount > 0 && (
-											<PayerPicker
-												value={row.paid_by}
-												onChange={(v) => updateLainnyaRow(idx, { paid_by: v })}
-												crew={payerCrew}
-											/>
-										)}
-										{/* Baris 4: upload bukti/nota */}
-										{row.amount > 0 && (
-											<SingleFileUpload
-												projectId={projectId}
-												kind="nota"
-												seq={`lainnya-${idx}`}
-												label={`Nota ${row.note || "lain-lain"}`}
-												value={row.nota_url}
-												onChange={(url) =>
-													updateLainnyaRow(idx, { nota_url: url })
-												}
-											/>
-										)}
-									</li>
-								))}
+											{/* Baris 3: siapa yang bayar */}
+											{row.amount > 0 && (
+												<PayerPicker
+													value={row.paid_by}
+													onChange={(v) =>
+														updateLainnyaRow(idx, { paid_by: v })
+													}
+													crew={payerCrew}
+												/>
+											)}
+											{/* Baris 4: upload bukti/nota */}
+											{row.amount > 0 && (
+												<SingleFileUpload
+													projectId={projectId}
+													kind="nota"
+													seq={`lainnya-${idx}`}
+													label={`Nota ${row.note || "lain-lain"}`}
+													value={row.nota_url}
+													onChange={(url) =>
+														updateLainnyaRow(idx, { nota_url: url })
+													}
+												/>
+											)}
+										</li>
+									),
+								)}
 							</ul>
 						)}
 					</div>

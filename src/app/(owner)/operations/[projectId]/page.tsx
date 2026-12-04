@@ -53,6 +53,7 @@ import { getProfitPreview } from "@/lib/actions/profit-preview";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getAssignableCrew } from "@/lib/crew/assignable";
 import { applyDateTransitions } from "@/lib/event-status-transition";
+import { addonQty } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { penerimaKelengkapan } from "@/lib/events/penerima";
@@ -1325,7 +1326,7 @@ export default async function EventDetailPage({
 												{addon?.name ?? "—"}
 											</div>
 											<div className="text-[11.5px] text-muted-foreground">
-												{row.quantity} {addon?.unit ?? ""}
+												{addon ? addonQty(row.quantity, addon) || "1×" : ""}
 											</div>
 										</div>
 										<span className="tabular text-[13px] font-medium">
@@ -1361,7 +1362,9 @@ export default async function EventDetailPage({
 													{addon?.name ?? "—"}
 												</div>
 												<div className="text-[11.5px] text-muted-foreground">
-													{row.quantity} {addon?.unit ?? ""}
+													{addon
+														? addonQty(row.quantity, addon, true) || "1×"
+														: ""}
 												</div>
 											</div>
 											<span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">

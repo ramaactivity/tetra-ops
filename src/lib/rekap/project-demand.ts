@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { bonusPerPcs } from "@/lib/events/addon-label";
 import type { HppBucket } from "@/lib/rekap/recipe";
 
 /**
@@ -39,6 +40,7 @@ function one<T>(v: OneOrMany<T>): T | null {
 
 type AddonShape = {
 	name: string;
+	unit: string | null;
 	inventory_item_id: string | null;
 	inventory_item: OneOrMany<InvItem>;
 	components: Array<{
@@ -55,7 +57,7 @@ type AddonConsumptionRow = {
 // Shared select for event_bonuses + event_addons: addon → multi-item components
 // (addon_components) PLUS the legacy single inventory_item_id link (fallback).
 const ADDON_CONSUMPTION_SELECT =
-	"quantity, addon:addons(name, inventory_item_id," +
+	"quantity, addon:addons(name, unit, inventory_item_id," +
 	" inventory_item:inventory_items(id, sku, name, purchase_price_avg)," +
 	" components:addon_components(qty_per_unit," +
 	" item:inventory_items(id, sku, name, purchase_price_avg)))";
@@ -68,7 +70,9 @@ const ADDON_CONSUMPTION_SELECT =
  * link when the add-on has no component rows — no regression for add-ons that
  * were never migrated to the multi-item table.
  *
- * Line qty = (ordered add-on units) × (component qty_per_unit).
+ * Line qty = (ordered add-on units) × (component qty_per_unit). Bonus barang
+ * satuan dicatat per pcs (lib/events/addon-label), jadi qty_per_unit yang
+ * berlaku per paket ("50 cetak") dibagi isi paket.
  */
 function expandAddonRow(
 	row: AddonConsumptionRow,
@@ -77,8 +81,12 @@ function expandAddonRow(
 ): DeductionLine[] {
 	const addon = one(row.addon);
 	if (!addon) return [];
-	const unitQty = Number(row.quantity ?? 0);
-	if (unitQty <= 0) return [];
+	const ordered = Number(row.quantity ?? 0);
+	if (ordered <= 0) return [];
+	const unitQty =
+		bucket === "bonus" && bonusPerPcs(addon.unit)
+			? ordered / (Number.parseInt(addon.unit ?? "", 10) || 1)
+			: ordered;
 
 	const components = (addon.components ?? [])
 		.map((c) => {

@@ -1790,3 +1790,16 @@ katalog.
   Backdrop Custom** (Rama 2 Des: "dependent"). Biaya vendor belum dicatat → diingatkan.
 - Harga katalog flooring (Rama 2 Des): **Melaminto Rp50.000/m²**, **Karpet Rp25.000/m²** — tidak lagi
   "harga diisi admin". Karpet gratis dari vendor → tombol "Termasuk (Rp0)" di dokumen.
+
+## DR-076: Bonus untuk klien dihitung per pcs; add-on ditulis sebagai jumlah barang fisik
+
+- **Tanggal:** 4 Des 2026 · **Diputuskan:** Rama
+- **Masalah:** bonus "2 Photomagnet" (maksudnya 2 magnet) tampil ke crew sebagai "2× Photomagnet (50 cetak)" —
+  terbaca 100 magnet. Add-on berbayar juga ditulis "Photomagnet × 2 50 cetak".
+- **Keputusan:** `event_bonuses.quantity` untuk barang satuan (unit `pcs` atau paket `N cetak`) = **jumlah pcs**.
+  Satuan lain (jam, acara, tamu, m², lembar/halaman buku) tetap per unit katalog. Semua permukaan memakai satu
+  penulis `src/lib/events/addon-label.ts`: pesan WA crew, briefing grup, halaman jadwal crew, halaman event owner,
+  kartu rekap, notifikasi perubahan Telegram. Contoh: bonus "Photomagnet — 2 pcs"; berbayar "Photomagnet — 100
+  cetak (2 paket)"; "Break Time — 3 jam". Form booking: baris bonus barang satuan berlabel "pcs".
+- **Ikutan:** isi otomatis rekap (photomagnet/keychain) dan potongan stok bonus mengikuti per pcs. Data lama: satu-
+  satunya bonus paket (PRJ-20261226-3246, 2 Photomagnet) memang dimaksudkan 2 pcs — tanpa migrasi.

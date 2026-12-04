@@ -19,6 +19,7 @@ import {
 import { BILL_TO_MODES } from "@/lib/documents/types";
 import { isDriveConfigured } from "@/lib/drive/client";
 import { computeLifecycleStatus } from "@/lib/event-status";
+import { addonLabel, addonQty } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import {
 	type PackageLike,
@@ -1130,6 +1131,7 @@ async function buildBookingChangeLines(
 	const diffQty = async (
 		oldRows: AddonQtyRow[],
 		newRows: AddonQtyRow[],
+		bonus = false,
 	): Promise<string[]> => {
 		const oldMap = new Map(oldRows.map((r) => [r.addon_id, r.quantity]));
 		const newMap = new Map(newRows.map((r) => [r.addon_id, r.quantity]));
@@ -1140,23 +1142,33 @@ async function buildBookingChangeLines(
 		if (changedIds.length === 0) return [];
 		const { data: addons } = await supabase
 			.from("addons")
-			.select("id, name")
+			.select("id, name, unit")
 			.in("id", changedIds);
-		const nameOf = (aid: string) =>
-			tgEscape(
-				((addons ?? []).find((a) => a.id === aid)?.name as string) ?? "Add-on",
-			);
+		const addonOf = (aid: string) => {
+			const a = (addons ?? []).find((x) => x.id === aid);
+			return {
+				name: (a?.name as string) ?? "Add-on",
+				unit: (a?.unit as string | null) ?? null,
+			};
+		};
+		// Jumlah ditulis sama seperti yang dibaca crew (addon-label): bonus per pcs.
+		const qtyOf = (aid: string, q: number) =>
+			addonQty(q, addonOf(aid), bonus) || `${q}×`;
 		return changedIds.map((aid) => {
 			const o = oldMap.get(aid) ?? 0;
 			const n = newMap.get(aid) ?? 0;
-			if (o === 0) return `+${nameOf(aid)}${n > 1 ? ` ×${n}` : ""}`;
-			if (n === 0) return `−${nameOf(aid)}`;
-			return `${nameOf(aid)} ×${o}→×${n}`;
+			if (o === 0) return `+${tgEscape(addonLabel(n, addonOf(aid), bonus))}`;
+			if (n === 0) return `−${tgEscape(addonOf(aid).name)}`;
+			return `${tgEscape(addonOf(aid).name)} ${tgEscape(qtyOf(aid, o))} → ${tgEscape(qtyOf(aid, n))}`;
 		});
 	};
 	const addonParts = await diffQty(addonDiff.oldAddons, addonDiff.newAddons);
 	if (addonParts.length > 0) lines.push(`➕ Add-on: ${addonParts.join(", ")}`);
-	const bonusParts = await diffQty(addonDiff.oldBonuses, addonDiff.newBonuses);
+	const bonusParts = await diffQty(
+		addonDiff.oldBonuses,
+		addonDiff.newBonuses,
+		true,
+	);
 	if (bonusParts.length > 0) lines.push(`🎁 Bonus: ${bonusParts.join(", ")}`);
 
 	if ((before.event_category ?? "") !== after.event_category) {

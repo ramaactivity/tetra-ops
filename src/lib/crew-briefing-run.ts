@@ -9,6 +9,7 @@ import {
 	dueKinds,
 	endAt,
 } from "@/lib/crew-briefing";
+import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
@@ -76,11 +77,11 @@ async function loadBriefing(
 				.in("event_id", ids),
 			admin
 				.from("event_addons")
-				.select("event_id, quantity, addon:addons(name)")
+				.select("event_id, quantity, addon:addons(name, unit)")
 				.in("event_id", ids),
 			admin
 				.from("event_bonuses")
-				.select("event_id, quantity, addon:addons(name)")
+				.select("event_id, quantity, addon:addons(name, unit)")
 				.in("event_id", ids),
 			admin
 				.from("client_bookings")
@@ -202,23 +203,26 @@ async function loadBriefing(
 						(i) =>
 							`Stok ${i.name} menipis: sisa ${i.sisa}${i.unit ? ` ${i.unit}` : ""} — cek sebelum packing`,
 					);
+		type AddonQty = {
+			event_id: string;
+			quantity: number | null;
+			addon: { name: string; unit: string | null } | null;
+		};
+		const labels = (rows: unknown, bonus: boolean) =>
+			((rows ?? []) as AddonQty[])
+				.filter((a) => a.event_id === e.id && a.addon)
+				.map((a) => {
+					const l = addonLabel(
+						a.quantity ?? 1,
+						a.addon as NonNullable<AddonQty["addon"]>,
+						bonus,
+					);
+					return bonus ? `${l} (bonus gratis)` : l;
+				});
 		const addonNames = [
-			...((adds.data ?? []) as unknown as Array<{
-				event_id: string;
-				quantity: number | null;
-				addon: { name: string } | null;
-			}>),
-			...((bonus.data ?? []) as unknown as Array<{
-				event_id: string;
-				quantity: number | null;
-				addon: { name: string } | null;
-			}>),
-		]
-			.filter((a) => a.event_id === e.id && a.addon)
-			.map(
-				(a) =>
-					`${a.addon?.name}${(a.quantity ?? 1) > 1 ? ` ×${a.quantity}` : ""}`,
-			);
+			...labels(adds.data, false),
+			...labels(bonus.data, true),
+		];
 		const backdrop = e.backdrop_id
 			? (backName.get(e.backdrop_id) ?? "Backdrop sewa")
 			: e.backdrop_source === "basic_tetra"

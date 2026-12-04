@@ -5,6 +5,7 @@ import type {
 	RekapContextBonus,
 	RekapContextBundle,
 } from "@/lib/actions/rekap";
+import { addonLabel } from "@/lib/events/addon-label";
 
 type Props = {
 	includeFlashdiskPouch: boolean | null;
@@ -106,7 +107,7 @@ export function RekapContextCard({
 								variant="outline"
 								className="border-sky-300 bg-white text-foreground dark:border-sky-800 dark:bg-surface-2"
 							>
-								{a.quantity}× {a.name}
+								{addonLabel(a.quantity, a)}
 							</Badge>
 						))}
 					</div>
@@ -131,7 +132,7 @@ export function RekapContextCard({
 								<CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
 								<div className="flex-1">
 									<span className="font-medium text-foreground">
-										{b.quantity}× {b.name}
+										{addonLabel(b.quantity, b, true)}
 									</span>
 									{b.notes && (
 										<p className="text-muted-foreground text-[11px] italic">

@@ -29,6 +29,7 @@ import { AppHeader, AppScreen, CrewAvatar } from "@/components/ui/mobile";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getAssignedEventContacts } from "@/lib/crew/event-contacts";
 import { todayWIB } from "@/lib/dates";
+import { addonLabel } from "@/lib/events/addon-label";
 import { durationLabel, extraHoursOf } from "@/lib/events/extra-hours";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { listMissingFields } from "@/lib/events/tbc";
@@ -787,14 +788,8 @@ export default async function CrewEventDetailPage({
 										className="text-foreground text-sm"
 									>
 										<span className="font-medium">
-											{a.quantity}× {addon?.name ?? "—"}
+											{addon ? addonLabel(a.quantity, addon) : "—"}
 										</span>
-										{addon?.unit && (
-											<span className="text-muted-foreground">
-												{" "}
-												({addon.unit})
-											</span>
-										)}
 									</li>
 								);
 							})}
@@ -822,14 +817,8 @@ export default async function CrewEventDetailPage({
 										className="text-foreground text-sm"
 									>
 										<span className="font-medium">
-											{b.quantity}× {addon?.name ?? "—"}
+											{addon ? addonLabel(b.quantity, addon, true) : "—"}
 										</span>
-										{addon?.unit && (
-											<span className="text-muted-foreground">
-												{" "}
-												({addon.unit})
-											</span>
-										)}
 										{b.notes && (
 											<p className="text-muted-foreground mt-0.5 text-xs italic">
 												{b.notes}
