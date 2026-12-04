@@ -205,6 +205,7 @@ Authorization: Bearer <TETRA_OPS_API_TOKEN>
 - Guest Cam dan grup Photo Stage akan menyusul sebagai field tambahan.
 - `drive_saved_at` (ISO \| null, aditif v1.2, Booth #372): klien selesai menyimpan galeri ke Google Drive miliknya dari halaman galeri. **Ops tidak mengirim pengingat galeri-habis** untuk event yang nilainya terisi (`runGalleryExpiry`).
 - `drive_folder_url` (string \| null, aditif v1.2, Booth #371/#372): folder Drive klien yang bisa dibuka siapa pun yang punya link. Tetap ada setelah galeri Booth dihapus, jadi bisa dipakai CS untuk menjawab "galerinya sudah habis". `null` = belum disimpan, atau folder lama yang tidak dibagikan.
+- `drive_folder_lengkap_url` (string \| null, aditif v1.3, permintaan Ops/bot CS): folder dari pengiriman yang **selesai dan dibagikan**. Pakai field ini kalau mau bilang "semua foto sudah di Drive". `drive_folder_url` bisa menunjuk folder yang pengirimannya terhenti di tengah.
 - Portal Ops menampilkan bagian "Acara & Galeri" hanya kalau `system_config.portal.gallery_enabled = true` dan `TETRA_BOOTH_URL` terisi. Kalau Booth tidak bisa dihubungi, portal menampilkan "Galeri belum bisa dibuka, coba lagi nanti."
 
 ## 6. Midtrans (akun merchant dipakai bersama)
@@ -223,6 +224,7 @@ Authorization: Bearer <TETRA_OPS_API_TOKEN>
 
 | Versi | Tanggal | Isi |
 |---|---|---|
+| 1.3 | 2026-12-04 | §5 `drive_folder_lengkap_url` (Booth #374): folder Drive dari pengiriman `done` + dibagikan, untuk bot CS. |
 | 1.2 | 2026-12-04 | §5 `drive_saved_at` + `drive_folder_url` (Booth #372, Simpan ke Google Drive klien). Ops melewati pengingat galeri-habis kalau `drive_saved_at` terisi. Ditulis sesi Booth karena tidak ada sesi Ops yang hidup. |
 | 0.1 | 2026-10-06 | Draf awal: field tambahan, aturan file desain, webhook, API galeri, pembagian Midtrans. |
 | 1.1 | 2026-10-14 | §2.2 `units[]` per unit (usulan Booth tetra-booth-app-5f, CIMB 2 unit 4R+2R). Sumber: isian booking per unit Ops (`events.unit_count` + `events.spots`). `label` lokasi belum ada isiannya → `null`. |
