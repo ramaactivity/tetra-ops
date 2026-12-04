@@ -1875,6 +1875,7 @@ katalog.
   JSON kunci `tetra-seo@tetra-photobooth.iam.gserviceaccount.com`, pengguna "Penuh" di Search Console
   sc-domain:tetraphoto.com). Organisasi Google Cloud `tetraphotobooth-org` melarang kunci JSON secara bawaan
   (Secure by Default) → larangan `iam.disableServiceAccountKeyCreation` di-override Off khusus project
-  `tetra-photobooth`. Belum ada: `SERPAPI_KEY`, `PSI_KEY` opsional — sampai diisi, bagian terkait "belum tersambung".
+  `tetra-photobooth`. `SERPAPI_KEY` terpasang 4 Des (Free Plan 250 cek/bulan; satu putaran ≈ 18–30
+  kata kunci + susulan AI ≤10, tiap Senin → muat). `PSI_KEY` opsional, belum.
 - **Alasan "Minta pengindeksan" tetap manual:** Google tidak menyediakan API minta-indeks untuk situs biasa
   (Indexing API hanya untuk lowongan kerja/siaran langsung). Bing/Yandex sudah otomatis lewat IndexNow dari website.
