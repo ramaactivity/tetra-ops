@@ -78,7 +78,7 @@ export default async function DokumenPage({
 	let query = supabase
 		.from("documents")
 		.select(
-			"id, doc_type, doc_number, client, items, discount, gross_up_enabled, gross_up_rate, issued_at, status, delivered_at, event_id, event:events(project_id, event_date), payment:payments(amount)",
+			"id, doc_type, doc_number, client, items, discount, gross_up_enabled, gross_up_rate, issued_at, status, delivered_at, event_id, event:events!documents_event_id_fkey(project_id, event_date), payment:payments(amount)",
 		)
 		.order("created_at", { ascending: false })
 		.limit(PAGE_SIZE);
@@ -100,20 +100,28 @@ export default async function DokumenPage({
 
 	// Antrean persetujuan hanya di tab Semua tanpa filter (daftar kerja harian).
 	const showQueue = !type && !q && !status && !month;
-	const [{ data: docs }, { data: counts }, { data: events }, approvalRows] =
-		await Promise.all([
-			query,
-			supabase.from("documents").select("doc_type").neq("status", "void"),
-			supabase
-				.from("events")
-				.select(
-					"id, project_id, client_name, event_date, grand_total, documents(id, doc_type, status)",
-				)
-				.eq("is_migrated_legacy", false)
-				.order("event_date", { ascending: false })
-				.limit(150),
-			showQueue ? loadApprovalRows(supabase) : [],
-		]);
+	const [
+		{ data: docs, error: docsErr },
+		{ data: counts },
+		{ data: events, error: eventsErr },
+		approvalRows,
+	] = await Promise.all([
+		query,
+		supabase.from("documents").select("doc_type").neq("status", "void"),
+		supabase
+			.from("events")
+			.select(
+				"id, project_id, client_name, event_date, grand_total, documents!documents_event_id_fkey(id, doc_type, status)",
+			)
+			.eq("is_migrated_legacy", false)
+			.order("event_date", { ascending: false })
+			.limit(150),
+		showQueue ? loadApprovalRows(supabase) : [],
+	]);
+	// Error query jangan jadi "Belum ada dokumen" palsu (4 Des 2026: embed
+	// events ambigu setelah kolom tambahan_event_id → daftar kosong).
+	if (docsErr || eventsErr)
+		throw new Error(`Gagal memuat dokumen: ${(docsErr ?? eventsErr)?.message}`);
 
 	const rows: DocumentListRow[] = (docs ?? []).map((d) => {
 		const ev = Array.isArray(d.event) ? d.event[0] : d.event;
