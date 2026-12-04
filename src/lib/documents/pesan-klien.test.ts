@@ -5,7 +5,12 @@ import {
 	kalimatTanyaInfo,
 	pasangKalimatTanya,
 } from "./info-kurang";
-import { sapaKlien, teksDokumen, teksQuotation } from "./pesan-klien";
+import {
+	sapaKlien,
+	teksDokumen,
+	teksInvoice,
+	teksQuotation,
+} from "./pesan-klien";
 
 test("quotation ke klien: sapa Kak + nama orang, istilah quotation, tanpa penawaran/basa-basi (owner 16 Nov, Riska)", () => {
 	const t = teksQuotation({
@@ -126,4 +131,26 @@ test("chip ditekan/dilepas: kalimat tanya diganti di tempat, pesan owner tidak h
 	// owner mengedit kalimatnya → tidak dihapus, kalimat baru di bawah
 	const edit = `${awal}\n\nBoleh info nama acaranya kak?`;
 	assert.equal(pasangKalimatTanya(edit, a, b), `${edit}\n\n${b}`);
+});
+
+test("invoice ke klien: kalimat owner 4 Des, DP hanya untuk invoice lepas", () => {
+	assert.equal(
+		teksInvoice({
+			client: { name: "Labiru Tour", attn: "Hani" },
+			tanggalAcara: "10 Desember 2026",
+			dp: true,
+		}),
+		"Halo Kak Hani, berikut kami kirimkan invoice untuk acara tanggal 10 Desember 2026. Detail tagihan serta informasi rekening pembayaran DP tercantum pada file PDF terlampir. Mohon dicek terlebih dahulu, ya. Terima kasih 🙏",
+	);
+	const lunas = teksInvoice({
+		client: { name: "Yessi" },
+		tanggalAcara: null,
+		dp: false,
+		revisi: true,
+	});
+	assert.match(
+		lunas,
+		/^Halo Kak Yessi, berikut kami kirimkan invoice yang sudah kami revisi\. /,
+	);
+	assert.match(lunas, /rekening pembayaran tercantum/);
 });

@@ -16,7 +16,12 @@ import {
 	resolveApprovalNotifications,
 } from "./pending-approval";
 import { infoPenerima, teksPenerima } from "./penerima";
-import { sapaKlien, teksDokumen, teksQuotation } from "./pesan-klien";
+import {
+	sapaKlien,
+	teksDokumen,
+	teksInvoice,
+	teksQuotation,
+} from "./pesan-klien";
 import { sendDocumentCore } from "./send";
 import { computeTotals } from "./totals";
 import {
@@ -168,6 +173,13 @@ export async function defaultClientMessage(
 		// Kalimat owner 19 Nov 2026 (Hilmi & Syifa): klien perlu tahu uangnya
 		// sudah masuk, bukan cuma statusnya lunas.
 		return `Halo ${nama}, pembayaran${acara} sudah masuk dan lunas ya 🙏 Terlampir nota lunasnya. Terima kasih banyak atas kepercayaannya!`;
+	if (doc.doc_type === "invoice")
+		return teksInvoice({
+			client: doc.client,
+			tanggalAcara: doc.event_info?.date ? tglKlien(doc.event_info.date) : null,
+			dp: !doc.event_id,
+			revisi,
+		});
 	if (doc.doc_type === "bast")
 		return `Halo ${nama}, terlampir Berita Acara Serah Terima (BAST)${acara}. Terima kasih sudah memakai Tetra Photobooth 🙏`;
 	return teksDokumen({

@@ -7,6 +7,7 @@ import {
 	composeKlien,
 	composePic,
 	composeWo,
+	EXPIRY_KINDS,
 	expiryKind,
 	galleryWindow,
 	type Penerima,
@@ -322,7 +323,7 @@ export async function runGalleryExpiry(
 	const { data: msgs, error } = await admin
 		.from("event_messages")
 		.select("event_id, kind, target")
-		.in("kind", ["galeri", "galeri_h7", "galeri_h1"]);
+		.in("kind", ["galeri", "galeri_aman", ...EXPIRY_KINDS]);
 	if (error) return { ...out, errors: [error.message] };
 	const evIds = [
 		...new Set(
@@ -354,6 +355,11 @@ export async function runGalleryExpiry(
 				((b.photo_count ?? 0) > 0 || (b.thumbs?.length ?? 0) > 0),
 		);
 		if (!g?.gallery_url || !g.client_expires_at) continue;
+		// Klien sudah bilang fotonya sudah di-download (bot WA → /api/bot/galeri-aman): sisa pengingat event ini berhenti.
+		if (
+			(msgs ?? []).some((m) => m.event_id === e.id && m.kind === "galeri_aman")
+		)
+			continue;
 		const kind = opts.dryRun
 			? "galeri_h7"
 			: expiryKind(g.client_expires_at, now);

@@ -53,3 +53,25 @@ export function teksDokumen(input: {
 		"File PDF terlampir. Silahkan dicek terlebih dahulu. Terima kasih 🙏",
 	].join("\n");
 }
+
+/**
+ * Teks WA pengantar invoice — kalimat owner 4 Des 2026 (Hani/Labiru Tour): "Halo Kak Hani, berikut kami kirimkan invoice
+ * untuk acara tanggal 10 Desember 2026. Detail tagihan serta informasi rekening pembayaran DP tercantum pada file PDF
+ * terlampir. Mohon dicek terlebih dahulu, ya. Terima kasih 🙏". `dp` = invoice lepas penagih DP; selain itu (invoice yang
+ * sudah tertaut booking, bisa pelunasan) cukup "pembayaran".
+ */
+export function teksInvoice(input: {
+	client: { name?: string | null; attn?: string | null };
+	tanggalAcara: string | null;
+	dp: boolean;
+	revisi?: boolean;
+}): string {
+	const acara = input.tanggalAcara
+		? ` untuk acara tanggal ${input.tanggalAcara}`
+		: "";
+	return (
+		`Halo ${sapaKlien(input.client)}, berikut kami kirimkan invoice${input.revisi ? " yang sudah kami revisi" : ""}${acara}. ` +
+		`Detail tagihan serta informasi rekening pembayaran${input.dp ? " DP" : ""} tercantum pada file PDF terlampir. ` +
+		"Mohon dicek terlebih dahulu, ya. Terima kasih 🙏"
+	);
+}

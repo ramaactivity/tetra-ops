@@ -100,7 +100,7 @@ test("sapaan tidak dobel", async () => {
 	);
 });
 
-test("pengingat galeri mau habis: H-7 & H-1 sekali sehari di jam 10–20, teks & penerima", async () => {
+test("pengingat galeri mau habis: H-7 & H-3 jam 10–20, hari terakhir mulai 16.00; teks & penerima", async () => {
 	const { expiryKind, composeExpiry, lastActiveDay } = await import(
 		"./gallery-thanks"
 	);
@@ -118,36 +118,60 @@ test("pengingat galeri mau habis: H-7 & H-1 sekali sehari di jam 10–20, teks &
 		null,
 		"lewat 20.00",
 	);
-	assert.equal(expiryKind(exp, wib("2027-01-06T15:00:00")), "galeri_h1");
-	for (const d of ["2026-12-30", "2027-01-01", "2027-01-05", "2027-01-07"])
+	assert.equal(expiryKind(exp, wib("2027-01-04T10:30:00")), "galeri_h3");
+	assert.equal(
+		expiryKind(exp, wib("2027-01-07T15:59:00")),
+		null,
+		"hari terakhir sebelum 16.00",
+	);
+	assert.equal(expiryKind(exp, wib("2027-01-07T16:00:00")), "galeri_h0");
+	for (const d of [
+		"2026-12-30",
+		"2027-01-01",
+		"2027-01-05",
+		"2027-01-06",
+		"2027-01-08",
+	])
 		assert.equal(
-			expiryKind(exp, wib(`${d}T12:00:00`)),
+			expiryKind(exp, wib(`${d}T16:30:00`)),
 			null,
 			`bukan hari kirim: ${d}`,
 		);
-	const h7 = composeExpiry({
-		kind: "galeri_h7",
-		panggilan: "Rafi & Dinda",
-		judul: "Rafi & Dinda",
-		url: "https://booth/g/x",
-		expiresAt: exp,
-	});
-	assert.equal(
-		h7,
-		"Halo Kak Rafi & Dinda, mau ngingetin aja, galeri foto photobooth Rafi & Dinda aktif sampai 7 Jan. Kalau belum sempat, download dulu ya biar fotonya aman 🙏\nhttps://booth/g/x",
-	);
-	const h1 = composeExpiry({
-		kind: "galeri_h1",
-		panggilan: "Teh Puput",
-		judul: "X",
-		url: "u",
-		expiresAt: exp,
-	});
+	const teks = (kind: "galeri_h7" | "galeri_h3" | "galeri_h0", wo = false) =>
+		composeExpiry({
+			wo,
+			kind,
+			panggilan: "Rafi & Dinda",
+			judul: "Rafi & Dinda",
+			url: "https://booth/g/x",
+			expiresAt: exp,
+		});
+	const h7 = teks("galeri_h7");
 	assert.match(
-		h1,
-		/^Teh Puput, galeri foto photobooth X tinggal sampai besok ya/,
+		h7,
+		/^Halo Kak Rafi & Dinda, makasih ya sudah pakai Tetra di Rafi & Dinda\. .*aktif sampai 7 Jan, setelah itu dihapus\./,
 	);
-	assert.doesNotMatch(h7 + h1, /semoga|selamat/i);
+	assert.match(h7, /Download Semua/);
+	assert.match(h7, /kabari Tetra lagi ya\.$/);
+	assert.match(teks("galeri_h3"), /tinggal sampai 7 Jan ya/);
+	assert.match(
+		teks("galeri_h0"),
+		/terakhir hari ini, nanti malam jam 00\.00 dihapus/,
+	);
+	for (const k of ["galeri_h7", "galeri_h3", "galeri_h0"] as const)
+		for (const wo of [false, true]) {
+			const t = teks(k, wo);
+			assert.ok(t.includes("https://booth/g/x"), `${k} tanpa link`);
+			assert.doesNotMatch(t, /semoga|selamat|sukses selalu|selalu terbuka/i);
+			assert.ok(
+				(t.match(/\p{Extended_Pictographic}/gu) ?? []).length <= 1,
+				`${k} lebih dari 1 emoji`,
+			);
+		}
+	assert.match(
+		teks("galeri_h7", true),
+		/kliennya belum sempat download, boleh tolong diingetin/,
+	);
 	// Penerima pengingat: hanya jenis klien — nomor WO (walau juga PIC/klien) tidak ikut.
 	const list = penerima([
 		{ phone: "085791995465", nama: "Teh Puput", jenis: "wo" },
@@ -157,33 +181,6 @@ test("pengingat galeri mau habis: H-7 & H-1 sekali sehari di jam 10–20, teks &
 	assert.deepEqual(
 		list.map((p) => p.phone),
 		["628123456789"],
-	);
-});
-
-test("pengingat galeri versi WO (event tanpa nomor klien)", async () => {
-	const { composeExpiry } = await import("./gallery-thanks");
-	const exp = "2027-01-07T17:00:00+00:00";
-	assert.equal(
-		composeExpiry({
-			wo: true,
-			kind: "galeri_h7",
-			panggilan: "Teh Puput",
-			judul: "Rafi & Dinda",
-			url: "u",
-			expiresAt: exp,
-		}),
-		"Halo Teh Puput, mau ngingetin aja, galeri foto photobooth Rafi & Dinda aktif sampai 7 Jan. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏\nu",
-	);
-	assert.match(
-		composeExpiry({
-			wo: true,
-			kind: "galeri_h1",
-			panggilan: "Firda",
-			judul: "X",
-			url: "u",
-			expiresAt: exp,
-		}),
-		/^Kak Firda, galeri foto photobooth X tinggal sampai besok ya\. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏/,
 	);
 });
 

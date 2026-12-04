@@ -197,14 +197,21 @@ export function lastActiveDay(expiresAt: string): string {
 		.slice(0, 10);
 }
 
+export type ExpiryKind = "galeri_h7" | "galeri_h3" | "galeri_h0";
+export const EXPIRY_KINDS: ExpiryKind[] = [
+	"galeri_h7",
+	"galeri_h3",
+	"galeri_h0",
+];
+
 /**
- * Pengingat galeri mau habis: H-7 & H-1 sebelum hari terakhir, dikirim mulai
- * 10.00 WIB dan hanya di jam 08–20 (praktis 10.00–20.00).
+ * Pengingat galeri mau habis (owner 4 Des): H-7 & H-3 mulai 10.00 WIB, hari
+ * terakhir mulai 16.00 WIB (galeri tutup 00.00 malamnya). Hanya jam 10–20.
  */
 export function expiryKind(
 	expiresAt: string,
 	nowMs: number,
-): "galeri_h7" | "galeri_h1" | null {
+): ExpiryKind | null {
 	const wib = new Date(nowMs + 7 * 3600_000);
 	const min = wib.getUTCHours() * 60 + wib.getUTCMinutes();
 	if (min < 10 * 60 || min >= 20 * 60) return null;
@@ -214,13 +221,19 @@ export function expiryKind(
 			Date.parse(`${today}T00:00:00Z`)) /
 			86_400_000,
 	);
-	return days === 7 ? "galeri_h7" : days === 1 ? "galeri_h1" : null;
+	if (days === 7) return "galeri_h7";
+	if (days === 3) return "galeri_h3";
+	return days === 0 && min >= 16 * 60 ? "galeri_h0" : null;
 }
 
-/** Teks pengingat (gaya pendek, tanpa doa). `wo` = minta WO/PIC mengingatkan klien. */
+/**
+ * Teks pengingat (gaya admin ngetik di HP, maks 1 emoji, tanpa doa). Terima
+ * kasih + ajakan pakai Tetra lagi di H-7 dan hari terakhir (owner 4 Des).
+ * `wo` = minta WO/PIC mengingatkan klien.
+ */
 export function composeExpiry(input: {
 	wo?: boolean;
-	kind: "galeri_h7" | "galeri_h1";
+	kind: ExpiryKind;
 	panggilan: string | null;
 	judul: string;
 	url: string;
@@ -228,11 +241,18 @@ export function composeExpiry(input: {
 }): string {
 	const d = lastActiveDay(input.expiresAt);
 	const tgl = `${Number(d.slice(8, 10))} ${BULAN_PENDEK[Number(d.slice(5, 7)) - 1]}`;
-	if (input.wo)
-		return input.kind === "galeri_h7"
-			? `Halo ${sapa(input.panggilan)}, mau ngingetin aja, galeri foto photobooth ${input.judul} aktif sampai ${tgl}. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏\n${input.url}`
-			: `${sapa(input.panggilan)}, galeri foto photobooth ${input.judul} tinggal sampai besok ya. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏\n${input.url}`;
-	return input.kind === "galeri_h7"
-		? `Halo ${sapa(input.panggilan)}, mau ngingetin aja, galeri foto photobooth ${input.judul} aktif sampai ${tgl}. Kalau belum sempat, download dulu ya biar fotonya aman 🙏\n${input.url}`
-		: `${sapa(input.panggilan)}, galeri foto photobooth ${input.judul} tinggal sampai besok ya. Kalau belum sempat download, sekarang aja biar fotonya nggak hilang 🙏\n${input.url}`;
+	const s = sapa(input.panggilan);
+	const { judul, url, kind } = input;
+	if (input.wo) {
+		if (kind === "galeri_h7")
+			return `Halo ${s}, makasih sudah kerja bareng Tetra di ${judul}. Galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏\n${url}`;
+		if (kind === "galeri_h3")
+			return `${s}, galeri foto photobooth ${judul} tinggal sampai ${tgl}. Kalau kliennya belum download, boleh tolong diingetin ya.\n${url}`;
+		return `${s}, galeri foto photobooth ${judul} terakhir hari ini, nanti malam jam 00.00 dihapus. Kalau kliennya belum download, boleh tolong diingetin sekarang ya 🙏\n${url}`;
+	}
+	if (kind === "galeri_h7")
+		return `Halo ${s}, makasih ya sudah pakai Tetra di ${judul}. Mau ngingetin, galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Download dan simpan dulu semua fotonya ya, ada tombol Download Semua di galerinya 🙏\n${url}\nKalau nanti ada acara lagi dan butuh photobooth, kabari Tetra lagi ya.`;
+	if (kind === "galeri_h3")
+		return `${s}, galeri foto photobooth ${judul} tinggal sampai ${tgl} ya. Kalau belum sempat, download semua fotonya dulu biar aman.\n${url}`;
+	return `${s}, galeri foto photobooth ${judul} terakhir hari ini, nanti malam jam 00.00 dihapus. Kalau belum di-download, sekarang aja ya biar fotonya nggak hilang 🙏\n${url}\nMakasih sudah bareng Tetra, ditunggu di acara berikutnya.`;
 }
