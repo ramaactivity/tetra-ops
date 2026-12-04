@@ -46,6 +46,8 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 	assert.equal((k.match(/\p{Extended_Pictographic}/gu) || []).length, 1);
 	assert.match(k, /https:\/\/g\/1/);
 	assert.match(k, /aktif sampai 10 Januari 2027/);
+	// Booth #375: klien diberi tahu tombol Simpan ke Google Drive.
+	assert.match(k, /tombol Simpan ke Google Drive di galerinya/);
 	const tanpa = composeKlien({
 		panggilan: null,
 		category: "corporate",
@@ -55,7 +57,8 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 	});
 	assert.match(tanpa, /^Halo Kak 👋/);
 	assert.match(tanpa, /untuk acaranya hari ini/);
-	assert.match(tanpa, /Disimpan dulu ya\.$/);
+	assert.match(tanpa, /Disimpan dulu ya\.\n/);
+	assert.match(tanpa, /Simpan ke Google Drive/);
 	assert.doesNotMatch(tanpa, /semoga|sukses/i);
 	const w = composeWo({
 		nama: "Puput",
@@ -162,6 +165,12 @@ test("pengingat galeri mau habis: H-7 & H-3 jam 10–20, hari terakhir mulai 16.
 		for (const wo of [false, true]) {
 			const t = teks(k, wo);
 			assert.ok(t.includes("https://booth/g/x"), `${k} tanpa link`);
+			if (!wo || k === "galeri_h7")
+				assert.match(
+					t,
+					/Simpan ke Google Drive|disimpan ke Google Drive/,
+					`${k} tanpa info Google Drive`,
+				);
 			assert.doesNotMatch(t, /semoga|selamat|sukses selalu|selalu terbuka/i);
 			assert.ok(
 				(t.match(/\p{Extended_Pictographic}/gu) ?? []).length <= 1,

@@ -97,6 +97,9 @@ export function composeKlien(input: {
 				? `Galerinya aktif sampai ${tanggal(input.expiresAt)}, disimpan dulu ya.`
 				: "Disimpan dulu ya."
 		}`,
+		"",
+		// Booth #367/#375: tombol Simpan ke Google Drive di galeri klien (Rama 4 Des: klien perlu dikasih tahu).
+		"Biar fotonya tetap tersimpan setelah galeri berakhir, tekan tombol Simpan ke Google Drive di galerinya, semua foto otomatis masuk ke akun Google Drive-nya.",
 	].join("\n");
 }
 
@@ -245,14 +248,14 @@ export function composeExpiry(input: {
 	const { judul, url, kind } = input;
 	if (input.wo) {
 		if (kind === "galeri_h7")
-			return `Halo ${s}, makasih sudah kerja bareng Tetra di ${judul}. Galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Kalau kliennya belum sempat download, boleh tolong diingetin ya 🙏\n${url}`;
+			return `Halo ${s}, makasih sudah kerja bareng Tetra di ${judul}. Galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Kalau kliennya belum sempat download, boleh tolong diingetin ya, sekarang bisa juga langsung disimpan ke Google Drive dari galerinya 🙏\n${url}`;
 		if (kind === "galeri_h3")
 			return `${s}, galeri foto photobooth ${judul} tinggal sampai ${tgl}. Kalau kliennya belum download, boleh tolong diingetin ya.\n${url}`;
 		return `${s}, galeri foto photobooth ${judul} terakhir hari ini, nanti malam jam 00.00 dihapus. Kalau kliennya belum download, boleh tolong diingetin sekarang ya 🙏\n${url}`;
 	}
 	if (kind === "galeri_h7")
-		return `Halo ${s}, makasih ya sudah pakai Tetra di ${judul}. Mau ngingetin, galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Download dan simpan dulu semua fotonya ya, ada tombol Download Semua di galerinya 🙏\n${url}\nKalau nanti ada acara lagi dan butuh photobooth, kabari Tetra lagi ya.`;
+		return `Halo ${s}, makasih ya sudah pakai Tetra di ${judul}. Mau ngingetin, galeri foto photobooth-nya aktif sampai ${tgl}, setelah itu dihapus. Simpan dulu semua fotonya ya, bisa lewat tombol Download Semua atau Simpan ke Google Drive di galerinya 🙏\n${url}\nKalau nanti ada acara lagi dan butuh photobooth, kabari Tetra lagi ya.`;
 	if (kind === "galeri_h3")
-		return `${s}, galeri foto photobooth ${judul} tinggal sampai ${tgl} ya. Kalau belum sempat, download semua fotonya dulu biar aman.\n${url}`;
-	return `${s}, galeri foto photobooth ${judul} terakhir hari ini, nanti malam jam 00.00 dihapus. Kalau belum di-download, sekarang aja ya biar fotonya nggak hilang 🙏\n${url}\nMakasih sudah bareng Tetra, ditunggu di acara berikutnya.`;
+		return `${s}, galeri foto photobooth ${judul} tinggal sampai ${tgl} ya. Kalau belum sempat, simpan dulu fotonya biar aman, paling gampang lewat tombol Simpan ke Google Drive di galerinya.\n${url}`;
+	return `${s}, galeri foto photobooth ${judul} terakhir hari ini, nanti malam jam 00.00 dihapus. Kalau belum disimpan, sekarang aja ya biar fotonya nggak hilang, bisa Download Semua atau Simpan ke Google Drive 🙏\n${url}\nMakasih sudah bareng Tetra, ditunggu di acara berikutnya.`;
 }
