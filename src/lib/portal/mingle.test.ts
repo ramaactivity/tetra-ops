@@ -75,7 +75,15 @@ test("quotation Mingle Polaroid otomatis + Layout Polaroid", () => {
 		} as never,
 		{
 			packages: [pkg("2R"), pkg("4R"), pkg("polaroid")],
-			addons: [{ id: "lp", name: LAYOUT_POLAROID_MINGLE, unit: "acara", price: 500_000 }],
+			backdrops: [],
+			addons: [
+				{
+					id: "lp",
+					name: LAYOUT_POLAROID_MINGLE,
+					unit: "acara",
+					price: 500_000,
+				},
+			],
 		},
 		{ today: "2026-12-04", grossUpRate: 0.025 },
 	);
