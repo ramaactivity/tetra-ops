@@ -328,6 +328,8 @@ export type BoothEventSummary = {
 	drive_saved_at?: string | null;
 	/** Booth #371/#372: folder Drive klien yang bisa dibuka lewat link (tetap ada setelah galeri Booth dihapus). */
 	drive_folder_url?: string | null;
+	/** Booth #374: folder dari pengiriman Drive yang selesai (done) DAN dibagikan lewat link; selain itu null. */
+	drive_folder_lengkap_url?: string | null;
 };
 
 /** Status satu laptop booth (heartbeat 60 dtk). `issues` = kalimat siap tampil. */

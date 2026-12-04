@@ -451,13 +451,11 @@ export const kirimTim: AiTool = {
 };
 
 /**
- * Booth #371/#372: folder Drive klien (siapa pun dengan link) — hanya kalau pengiriman sudah selesai (`drive_saved_at`).
- * Folder yang pengirimannya terhenti bisa berisi sebagian foto, padahal bot CS menyebut "semua foto sudah di Drive".
+ * Booth #374: folder Drive klien yang pengirimannya selesai DAN dibagikan lewat link. Folder yang pengirimannya terhenti
+ * bisa berisi sebagian foto, padahal bot CS menyebut "semua foto sudah di Drive" — jadi bukan `drive_folder_url`.
  */
-const driveLengkap = (b: {
-	drive_saved_at?: string | null;
-	drive_folder_url?: string | null;
-}) => (b.drive_saved_at && b.drive_folder_url) || null;
+const driveLengkap = (b: { drive_folder_lengkap_url?: string | null }) =>
+	b.drive_folder_lengkap_url ?? null;
 
 /**
  * Cari link galeri sebuah acara (CS: tamu minta softfile). Link tidak disimpan
