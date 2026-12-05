@@ -2010,3 +2010,15 @@ Klien sering mengirim poster, flyer, banner, key visual, atau logo lewat WA seba
 4. Jenis dari awalan `isi`: `logo:` → kind logo; `inspirasi:` / `desain_final:` → kind referensi, label "Desain final" di kartu. `isi` disimpan di `design_files.keterangan` (kolom baru, tooltip pratinjau).
 5. Desain yang sudah dikerjakan/ACC **tidak dibuka ulang**: referensi tetap jadi entri baru + notifikasi desainer & grup owner (`notifyDesigner`).
 6. Hanya gambar (jpg/png/webp/heic); format lain → `tersimpan:false` (bot meneruskan ke admin). File di R2 `referensi-bot/{event|inbox}/…`.
+
+## DR-091: Arah portal booking setelah audit 5 Des 2026 (Rama 5 Des 2026, "sesuai rekomendasi")
+
+### Context
+Audit `docs/AUDIT-BOOKING-PORTAL-2026-12.md`: sejak 7 Okt wizard belum dipakai klien asli (0 draf, 0 DP); kanal hidup = WA + bot + WO. Dashboard membaca salinan booking, bukan event. Gaya masih Booth v2, sedangkan Booth pindah ke v4 "Lembut" (Booth DECISIONS #342, 30 Nov).
+
+### Decision
+1. **Posisi portal = pendamping WA**, bukan pengganti. Dashboard dipakai untuk status, bayar, desain, dokumen, galeri; wizard tetap ada sebagai jalur mandiri + kalkulator harga.
+2. **Desain ikut spec Booth v4** (`TETRA BOOTH APP/tetra-booth/docs/design/v4/DESIGN.md`, token `packages/ui/src/tokens.css`) tanpa handoff Claude Design baru. Urutan: token dulu (pola Booth #349), lalu struktur.
+3. **Katalog template ke klien tidak memakai nama internal** (sering nama klien lama): label = kode katalog (DR-088) atau "Template 4R · 03" (`labelKlien`, `src/lib/design/template-name.ts`). Nama yang tercetak di gambar preview harus diganti di file desainnya (belum).
+4. **Website boleh menambah CTA "Cek tanggal / Booking online"** sejajar WA di hero & tab bar (repo website, milestone M5).
+5. P0 keamanan (29362907, a217c8c1): tautan otomatis acara hanya untuk nomor terverifikasi WA; terima DP berklaim (anti-dobel) + cek ulang slot; 1 bukti DP menunggu per orang (WO 5) — **sengaja tanpa kedaluwarsa 48 jam** agar klien yang sudah transfer tidak kehilangan slot karena admin telat cek; undangan WA hanya akun terverifikasi WA + batas 60/hari total.
