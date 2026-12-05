@@ -22,6 +22,9 @@ export type EventPenerima = {
 	channel?: string | null;
 	client_name?: string | null;
 	client_wa?: string | null;
+	/** WA pemilik acara bila beda dari pembooking (client_wa), mis. lewat WO. */
+	klien_wa?: string | null;
+	booker_name?: string | null;
 	vendor_name?: string | null;
 	vendor_pic_name?: string | null;
 	vendor_contact?: string | null;
@@ -42,7 +45,10 @@ const wa = (n: string | null | undefined): string | null => {
 export function penerimaKelengkapan(ev: EventPenerima): Penerima[] {
 	const booker = satu(ev.booker_contact);
 	const pic = satu(ev.pic_contact);
-	const nomorKlien = wa(ev.client_wa);
+	// client_wa = WA pembooking; klien_wa (kalau ada) = pemilik acara.
+	const nomorKlien = wa(ev.klien_wa) ?? wa(ev.client_wa);
+	const nomorPemesan =
+		wa(booker?.phone) ?? (wa(ev.klien_wa) ? wa(ev.client_wa) : null);
 	const kandidat: Array<Omit<Penerima, "nomor"> & { nomor: string | null }> =
 		[];
 	if (ev.channel === "vendor")
@@ -55,12 +61,12 @@ export function penerimaKelengkapan(ev: EventPenerima): Penerima[] {
 			nomor: wa(ev.vendor_contact),
 		});
 	// Pemesan = klien sendiri (nomor sama) → cukup tampil sebagai Klien.
-	if (wa(booker?.phone) !== nomorKlien)
+	if (nomorPemesan !== nomorKlien)
 		kandidat.push({
 			peran: "pemesan",
 			label: "Pemesan",
-			nama: booker?.name ?? null,
-			nomor: wa(booker?.phone),
+			nama: booker?.name ?? ev.booker_name ?? null,
+			nomor: nomorPemesan,
 		});
 	kandidat.push({
 		peran: "klien",
@@ -104,7 +110,7 @@ export function cocokNomor(
 	if (tail.length !== 9) return null;
 	const sama = (n: string | null | undefined) => phoneTail(n) === tail;
 	if (ev.channel === "vendor" && sama(ev.vendor_contact)) return "vendor";
-	if (sama(ev.client_wa)) return "client_wa";
+	if (sama(ev.client_wa) || sama(ev.klien_wa)) return "client_wa";
 	if (sama(ev.pic_wa) || sama(satu(ev.pic_contact)?.phone)) return "pic_wa";
 	if (sama(satu(ev.booker_contact)?.phone)) return "pemesan";
 	const extra = Array.isArray(ev.extra_pics)

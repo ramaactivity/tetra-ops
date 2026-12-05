@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
 	const { data, error } = await createAdminClient()
 		.from("events")
 		.select(
-			"id, client_name, client_wa, pic_wa, event_date, start_time, end_time, venue_name, venue_city, status, payment_status, channel, grand_total, total_paid, vendor_commission_mode, vendor_commission_amount, event_date_is_estimate, frame_size, backdrop_id, pic_name, pic_contact_id, pending_package_hours, unit_count, spots, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(phone), pic_contact:contacts!events_pic_contact_id_fkey(phone), package:packages(name, frame_size, category)",
+			"id, client_name, client_wa, klien_wa, pic_wa, event_date, start_time, end_time, venue_name, venue_city, status, payment_status, channel, grand_total, total_paid, vendor_commission_mode, vendor_commission_amount, event_date_is_estimate, frame_size, backdrop_id, pic_name, pic_contact_id, pending_package_hours, unit_count, spots, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(phone), pic_contact:contacts!events_pic_contact_id_fkey(phone), package:packages(name, frame_size, category)",
 		)
 		.is("deleted_at", null)
 		.eq("is_demo", false)

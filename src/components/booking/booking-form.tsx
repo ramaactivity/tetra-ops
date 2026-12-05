@@ -97,6 +97,7 @@ const FIELD_LABELS: Record<string, string> = {
 	client_wa: "WA Pembooking",
 	client_email: "Email Klien",
 	client_instagram: "Instagram klien",
+	klien_wa: "WA klien",
 	service_type: "Jenis layanan",
 	package_id: "Paket",
 	frame_size: "Ukuran cetak",
@@ -244,6 +245,8 @@ export type BookingFormDefaults = Partial<{
 	/** "@a, @b" — disimpan sebagai events.client_instagram (tanpa @). */
 	client_instagram: string;
 	client_wa: string;
+	/** WA pemilik acara bila beda dari pembooking (mis. lewat WO). */
+	klien_wa: string;
 	client_email: string;
 	service_type: string;
 	package_id: string;
@@ -631,6 +634,7 @@ export function BookingForm({
 	const [clientInstagram, setClientInstagram] = useState(
 		get("client_instagram"),
 	);
+	const [klienWa, setKlienWa] = useState(get("klien_wa"));
 	const [clientName, setClientName] = useState(get("client_name"));
 	const [clientNameTouched, setClientNameTouched] = useState(() => {
 		const cur = get("client_name");
@@ -2675,6 +2679,27 @@ export function BookingForm({
 								autoCorrect="off"
 								spellCheck={false}
 								className={inputClass}
+							/>
+						</Field>
+
+						<Field
+							label="WA klien"
+							name="klien_wa"
+							error={err("klien_wa")}
+							tooltip="Nomor pemilik acara (pengantin / yang punya acara). Tagihan & pengingat tetap ke WA Pembooking di bagian Kontak."
+							hint={
+								channel === "vendor"
+									? "Isi kalau tahu nomor kliennya langsung — pembooking acara ini WO/EO."
+									: "Kosongkan kalau sama dengan WA Pembooking."
+							}
+						>
+							<input
+								type="tel"
+								name="klien_wa"
+								value={klienWa}
+								onChange={(e) => setKlienWa(e.target.value)}
+								placeholder="081234567890"
+								className={`${inputClass} tabular`}
 							/>
 						</Field>
 					</Section>

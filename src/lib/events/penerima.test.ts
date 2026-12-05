@@ -70,3 +70,41 @@ test("cocokNomor: WO didahulukan di event vendor; pemesan & PIC cadangan ikut", 
 	assert.equal(cocokNomor(langsung, "999999999"), null);
 	assert.equal(cocokNomor(langsung, "12"), null);
 });
+
+test("klien_wa: pemilik acara lewat WO dikenali & jadi Klien; pembooking tetap", () => {
+	const ev = {
+		channel: "vendor",
+		client_name: "Sultan & Naadiyah",
+		client_wa: "081233334444", // pembooking = WO
+		klien_wa: "0812-1111-2222",
+		booker_name: "Nisa",
+		vendor_name: "Partner Organizer",
+		vendor_pic_name: "Nisa",
+		vendor_contact: "081233334444",
+	};
+	assert.deepEqual(
+		penerimaKelengkapan(ev).map((x) => [x.peran, x.nomor]),
+		[
+			["wo", "6281233334444"],
+			["klien", "6281211112222"],
+		],
+	);
+	assert.equal(cocokNomor(ev, "211112222"), "client_wa");
+	assert.equal(cocokNomor(ev, "233334444"), "vendor");
+	assert.equal(cocokNomor(ev, "299990000"), null);
+	// Pembooking keluarga (bukan WO, bukan klien) tetap muncul sebagai Pemesan.
+	const kakak = penerimaKelengkapan({
+		channel: "direct",
+		client_name: "Rina & Dimas",
+		client_wa: "081299990000",
+		klien_wa: "081211112222",
+		booker_name: "Andi",
+	});
+	assert.deepEqual(
+		kakak.map((x) => [x.peran, x.nama, x.nomor]),
+		[
+			["pemesan", "Andi", "6281299990000"],
+			["klien", "Rina & Dimas", "6281211112222"],
+		],
+	);
+});

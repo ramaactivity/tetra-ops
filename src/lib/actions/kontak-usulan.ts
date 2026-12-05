@@ -46,8 +46,9 @@ async function loadTerbuka(id: string) {
 }
 
 /**
- * Jadikan nomor klien (events.client_wa) atau PIC cadangan (extra_pics).
- * Nomor klien yang sudah terisi nomor lain hanya diganti dengan `ganti`.
+ * Jadikan WA klien (events.klien_wa) atau PIC cadangan (extra_pics).
+ * WA klien yang sudah terisi nomor lain hanya diganti dengan `ganti`;
+ * WA Pembooking (client_wa) tidak pernah diubah dari sini.
  */
 export async function tambahkanKontak(
 	id: string,
@@ -61,7 +62,9 @@ export async function tambahkanKontak(
 	const admin = createAdminClient();
 	const { data: ev } = await admin
 		.from("events")
-		.select("id, project_id, client_wa, extra_pics, status, deleted_at")
+		.select(
+			"id, project_id, client_wa, klien_wa, extra_pics, status, deleted_at",
+		)
 		.eq("id", eventId)
 		.maybeSingle();
 	if (!ev || ev.deleted_at || ev.status === "cancelled")
@@ -69,18 +72,24 @@ export async function tambahkanKontak(
 	const nomor = lokal(u.nomor);
 
 	if (peran === "klien") {
-		const lama = (ev.client_wa as string | null)?.trim() || null;
-		if (lama && phoneTail(lama) !== phoneTail(nomor) && !ganti)
-			return {
-				ok: false,
-				error: `Event ini sudah punya nomor klien ${lama}.`,
-				gantiDari: lama,
-			};
-		const { error } = await admin
-			.from("events")
-			.update({ client_wa: nomor })
-			.eq("id", eventId);
-		if (error) return { ok: false, error: error.message };
+		// Nomor ini masuk WA klien (pemilik acara). WA Pembooking (client_wa:
+		// tagihan & pengingat) tidak pernah ditimpa dari sini (audit kontak 5 Des).
+		const sama = (x: unknown) =>
+			phoneTail(x as string | null) === phoneTail(nomor);
+		const lama = (ev.klien_wa as string | null)?.trim() || null;
+		if (!sama(ev.client_wa) && !sama(lama)) {
+			if (lama && !ganti)
+				return {
+					ok: false,
+					error: `Event ini sudah punya WA klien ${lama}.`,
+					gantiDari: lama,
+				};
+			const { error } = await admin
+				.from("events")
+				.update({ klien_wa: nomor })
+				.eq("id", eventId);
+			if (error) return { ok: false, error: error.message };
+		}
 	} else {
 		const pics = parseExtraPics(ev.extra_pics);
 		if (!pics.some((p) => phoneTail(p.wa) === phoneTail(nomor))) {

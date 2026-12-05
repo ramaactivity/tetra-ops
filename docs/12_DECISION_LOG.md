@@ -1924,3 +1924,15 @@ Rama: "di booking engine itu ditambahkan saja kolom instagram / social media kli
 5. Tampil: halaman event (gabungan kolom ini + `client_bookings.instagram` dari portal, link instagram.com) dan halaman crew (chip). Crew boleh lihat.
 6. **Tidak dikirim ke Booth**: halaman foto tamu Booth hanya memuat akun yang klien isi sendiri di portal dengan pernyataan "ditampilkan" (INTEGRASI §2.2). Akun dari admin/bot belum tentu setuju dipublikasikan.
 7. Booking lama yang IG-nya sudah di catatan crew tidak dipindah massal. Febi diisi lewat form edit (uji jalur asli 5 Des); baris catatannya dibiarkan.
+
+## DR-084: WA klien (pemilik acara) terpisah dari WA Pembooking — `events.klien_wa` (Rama 5 Des 2026, audit kontak #2)
+
+### Context
+Audit kontak 5 Des: `client_wa` = "WA Pembooking" (tagihan & pengingat, wajib). Di 34 dari 82 event lewat vendor isinya nomor WO, jadi nomor pengantin/klien asli tidak punya tempat. Retensi, KPI konversi WA (`wa_lead_convert`), dan bot sudah mengecualikan event vendor, jadi yang benar-benar kurang: tempat nomor klien asli, dan tombol usulan "Nomor klien" yang menimpa WA Pembooking tanpa jejak.
+
+### Decision
+1. Migrasi aditif `20261205c`: `events.klien_wa text` (opsional). `client_wa` tetap WA Pembooking — tagihan, pengingat, dokumen, Billing tidak berubah.
+2. Form booking: isian "WA klien" di Klien & acara (min 9 digit kalau diisi). Kunci tidak dikirim = kolom tidak disentuh (pola DR-083).
+3. Pengenal nomor ikut membaca `klien_wa`: `cocokNomor` (bot `/api/bot/klien`, bukti DP, Kontak belum terdaftar) → peran `client_wa`; `penerimaKelengkapan` → Klien = `klien_wa ?? client_wa`, WA Pembooking yang beda muncul sebagai Pemesan; pesan galeri ke klien mendahulukan `klien_wa`.
+4. Kontak belum terdaftar → "Nomor klien" sekarang mengisi `klien_wa`; WA Pembooking tidak pernah ditimpa dari sana (mengganti `klien_wa` lain tetap lewat konfirmasi).
+5. Tidak ada backfill; nomor WO di `client_wa` event lama memang benar sebagai pembooking.

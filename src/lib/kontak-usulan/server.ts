@@ -31,7 +31,7 @@ export type KontakUsulanRow = {
 };
 
 const EVENT_SELECT =
-	"id, project_id, client_name, event_title, event_date, client_wa, pic_name, pic_wa, channel, vendor_name, vendor_pic_name, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(phone)";
+	"id, project_id, client_name, event_title, event_date, client_wa, klien_wa, pic_name, pic_wa, channel, vendor_name, vendor_pic_name, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(phone)";
 
 /** Acara mendatang + yang baru selesai ≤3 hari (pelunasan sering menyusul). */
 async function eventsTerbuka(admin: SupabaseClient) {

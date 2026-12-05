@@ -115,7 +115,7 @@ export default async function EventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, client_email, client_instagram, is_compliment,
+			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, client_email, client_instagram, is_compliment,
 			pic_name, pic_wa, pic_contact_id, extra_pics,
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
@@ -1053,6 +1053,18 @@ export default async function EventDetailPage({
 								</DetailRow>
 								{event.event_title && (
 									<DetailRow label="Nama acara">{event.event_title}</DetailRow>
+								)}
+								{event.klien_wa && (
+									<DetailRow label="WA klien">
+										<a
+											href={waLink(event.klien_wa) ?? undefined}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="tabular text-[#0070f3] hover:underline"
+										>
+											{event.klien_wa}
+										</a>
+									</DetailRow>
 								)}
 								{instagram.length ? (
 									<DetailRow label="Instagram">

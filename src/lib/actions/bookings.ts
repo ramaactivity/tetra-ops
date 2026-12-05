@@ -89,6 +89,15 @@ const BookingInputSchema = z.object({
 		.max(400)
 		.optional()
 		.transform((v) => (v === undefined ? undefined : parseInstagram(v))),
+	// WA pemilik acara bila beda dari pembooking (client_wa). undefined = tidak dikirim.
+	klien_wa: z
+		.string()
+		.trim()
+		.max(20, "Nomor WA terlalu panjang")
+		.refine((v) => v === "" || v.replace(/\D/g, "").length >= 9, {
+			message: "Nomor WA terlalu pendek",
+		})
+		.optional(),
 	client_wa: z
 		.string()
 		.trim()
@@ -356,6 +365,7 @@ const FORM_KEYS = [
 	"client_org",
 	"event_title",
 	"client_instagram",
+	"klien_wa",
 	"client_wa",
 	"service_type",
 	"package_id",
@@ -420,6 +430,7 @@ function parseFormData(formData: FormData) {
 		client_instagram: formData.has("client_instagram")
 			? raw.client_instagram
 			: undefined,
+		klien_wa: formData.has("klien_wa") ? raw.klien_wa : undefined,
 		include_flashdisk_pouch: formData.get("include_flashdisk_pouch") === "on",
 		event_date_is_estimate: formData.get("event_date_is_estimate") === "on",
 	});
@@ -902,6 +913,9 @@ function buildEventPayload(
 						? input.client_instagram
 						: null,
 				}
+			: {}),
+		...(input.klien_wa !== undefined
+			? { klien_wa: input.klien_wa || null }
 			: {}),
 		client_wa: input.client_wa,
 		service_type: input.service_type,

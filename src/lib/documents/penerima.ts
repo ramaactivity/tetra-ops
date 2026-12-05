@@ -60,7 +60,7 @@ export async function infoPenerima(
 		? await supabase
 				.from("events")
 				.select(
-					"channel, client_name, client_wa, vendor_name, vendor_pic_name, vendor_contact, pic_name, pic_wa, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(name, phone)",
+					"channel, client_name, client_wa, klien_wa, booker_name, vendor_name, vendor_pic_name, vendor_contact, pic_name, pic_wa, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(name, phone)",
 				)
 				.eq("id", doc.event_id as string)
 				.maybeSingle()

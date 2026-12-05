@@ -51,7 +51,7 @@ export type DraftTarget = {
 };
 
 const EVENT_PHONE_SELECT =
-	"id, project_id, client_name, event_date, client_wa, pic_wa, channel, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(phone)";
+	"id, project_id, client_name, event_date, client_wa, klien_wa, pic_wa, channel, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(phone)";
 
 export type EventByPhone = {
 	id: string;

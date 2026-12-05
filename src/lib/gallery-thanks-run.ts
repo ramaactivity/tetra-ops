@@ -58,7 +58,7 @@ export async function runGalleryThanks(
 	let q = admin
 		.from("events")
 		.select(
-			"id, project_id, client_name, event_title, event_category, event_date, start_time, end_time, client_wa, pic_name, pic_wa, vendor_contact_id, vendor_contact, vendor_pic_name",
+			"id, project_id, client_name, event_title, event_category, event_date, start_time, end_time, client_wa, klien_wa, pic_name, pic_wa, vendor_contact_id, vendor_contact, vendor_pic_name",
 		)
 		.in("event_date", [yesterday, today])
 		.neq("status", "cancelled")
@@ -249,6 +249,12 @@ async function loadPenerima(
 			nama: p.name,
 			jenis: "wo" as const,
 		})),
+		// Pemilik acara (klien_wa) didahulukan; WA pembooking tetap ikut.
+		{
+			phone: (e.klien_wa as string | null) ?? null,
+			nama: (e.client_name as string | null) ?? null,
+			jenis: "klien" as const,
+		},
 		{
 			phone: (e.client_wa as string | null) ?? null,
 			nama: (e.client_name as string | null) ?? null,
@@ -336,7 +342,7 @@ export async function runGalleryExpiry(
 	let q = admin
 		.from("events")
 		.select(
-			"id, project_id, client_name, event_title, client_wa, pic_wa, pic_name, vendor_contact_id, vendor_contact, vendor_pic_name",
+			"id, project_id, client_name, event_title, client_wa, klien_wa, pic_wa, pic_name, vendor_contact_id, vendor_contact, vendor_pic_name",
 		)
 		.in("id", evIds)
 		.neq("status", "cancelled")
