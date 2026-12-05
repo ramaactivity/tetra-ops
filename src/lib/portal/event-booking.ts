@@ -5,7 +5,11 @@ import "server-only";
  * menempel ke event (idempoten per event). Dipakai undangan dari Ops dan
  * dasbor rekanan (semua event vendor otomatis punya dashboard).
  */
-import { payerFromCommissionMode, randomCode } from "@/lib/portal/core";
+import {
+	nomorKlienUtama,
+	payerFromCommissionMode,
+	randomCode,
+} from "@/lib/portal/core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { vendorSettings } from "@/lib/vendor-settings";
 
@@ -122,4 +126,114 @@ export async function ensureEventBooking(
 			.eq("id", b.id)
 			.is("payer", null);
 	return b;
+}
+
+/** Orang portal per nomor WA (format toWaPhone); dibuat kalau belum ada. */
+export async function ensurePortalPerson(
+	phone: string,
+	name?: string | null,
+): Promise<{ id: string } | null> {
+	const admin = createAdminClient();
+	const { data } = await admin
+		.from("portal_people")
+		.select("id")
+		.eq("phone", phone)
+		.maybeSingle();
+	if (data) return data;
+	const ins = await admin
+		.from("portal_people")
+		.insert({ phone, name: name || null })
+		.select("id")
+		.single();
+	return ins.data;
+}
+
+/**
+ * Masukkan orang ke dashboard event: booking portal event + anggota. Peran sama
+ * dengan undangan owner: vendor → wo; klien di event vendor potongan-langsung →
+ * pemilik (tanpa harga Tetra); selain itu → pemesan.
+ */
+export async function joinEventBooking(
+	ev: EventForBooking,
+	personId: string,
+	opts: { asWo?: boolean; clientName?: string } = {},
+): Promise<{ id: string; public_code: string } | null> {
+	const payer =
+		ev.channel === "vendor"
+			? payerFromCommissionMode(ev.vendor_commission_mode)
+			: null;
+	const role = opts.asWo ? "wo" : payer === "wo" ? "pemilik" : "pemesan";
+	const b = await ensureEventBooking(ev, personId, opts);
+	if (!b) return null;
+	await createAdminClient()
+		.from("booking_members")
+		.upsert(
+			{ booking_id: b.id, person_id: personId, role },
+			{ onConflict: "booking_id,person_id", ignoreDuplicates: true },
+		);
+	return b;
+}
+
+const tail9 = (x: string | null | undefined) =>
+	(x ?? "").replace(/\D/g, "").slice(-9);
+
+/**
+ * Event (tidak batal/terhapus/demo) yang nomor klien utamanya = `phone`.
+ * Saring awal pakai 4 digit terakhir (nomor lama bisa berformat), lalu 9 digit.
+ */
+export async function eventsKlienUtama(
+	phone: string,
+): Promise<(EventForBooking & { status: string })[]> {
+	const t = tail9(phone);
+	if (t.length !== 9) return [];
+	const { data } = await createAdminClient()
+		.from("events")
+		.select(`${EVENT_BOOKING_SELECT}, klien_wa, client_wa, status`)
+		.is("deleted_at", null)
+		.eq("is_demo", false)
+		.neq("status", "cancelled")
+		.or(`klien_wa.like.%${t.slice(-4)},client_wa.like.%${t.slice(-4)}`)
+		.order("event_date");
+	return (
+		(data ?? []) as unknown as (EventForBooking & {
+			status: string;
+			klien_wa: string | null;
+			client_wa: string | null;
+		})[]
+	).filter((e) => tail9(nomorKlienUtama(e)) === t);
+}
+
+/**
+ * DR-087 (Rama 5 Des): akun portal yang nomornya terverifikasi otomatis melihat
+ * event yang nomor klien utamanya sama — tanpa owner menekan "Dashboard klien".
+ * Hanya event yang belum tertaut ke orang ini yang diproses. Hasil = jumlah baru.
+ */
+export async function linkClientEvents(person: {
+	id: string;
+	phone: string;
+	name?: string | null;
+}): Promise<number> {
+	const evs = await eventsKlienUtama(person.phone);
+	if (!evs.length) return 0;
+	const { data: ms } = await createAdminClient()
+		.from("booking_members")
+		.select("booking:client_bookings(event_id)")
+		.eq("person_id", person.id);
+	// to-one embed → object.
+	const sudah = new Set(
+		(ms ?? []).map(
+			(m) =>
+				(m.booking as unknown as { event_id: string | null } | null)?.event_id,
+		),
+	);
+	let baru = 0;
+	for (const ev of evs) {
+		if (sudah.has(ev.id)) continue;
+		const b = await joinEventBooking(ev, person.id, {
+			clientName: person.name ?? undefined,
+		});
+		if (b) baru++;
+		else console.error(`[portal] tautan otomatis event ${ev.id} gagal`);
+	}
+	return baru;
 }

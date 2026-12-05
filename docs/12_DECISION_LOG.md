@@ -1958,3 +1958,15 @@ Audit kontak: (a) pencocokan nomor bot hanya melihat acara mendatang + 3 hari te
 2. Ganti WA klien: nomor lama otomatis masuk PIC cadangan "WA klien lama" (kalau belum ada); PIC cadangan penuh (5) → ditolak dengan pesan, tidak ada yang hilang diam-diam. Nomor disimpan lewat `rapikanNomor` (DR-085).
 3. "Bukan klien" bisa dibatalkan: daftar "Ditandai bukan klien" (20 terakhir) di panel Booking Masuk, tombol Batalkan → usulan terbuka lagi (`batalkanBukanKlien`).
 4. Tidak ada pesan WA dari alur ini; data event tetap hanya berubah lewat tombol owner.
+
+## DR-087: Dashboard klien otomatis untuk nomor klien utama + akses bot (Rama 5 Des 2026, kasus Yekki)
+
+### Context
+Yekki (Acara Natal 19 Des, event buatan admin lewat WA) verifikasi nomor di booking.tetraphoto.com lalu bertanya "kok booking saya kosong". Portal hanya menampilkan `booking_members`; event buatan admin baru muncul setelah owner menekan "Dashboard klien → Buat & kirim ke WhatsApp". Bot sempat bilang invoice ada di dashboard padahal belum dibuka. Rama: "otomatis untuk nomor klien utama aja … kedepannya bot harus punya akses juga".
+
+### Decision
+1. **Nomor klien utama** = `klien_wa` kalau diisi; kalau kosong `client_wa`, **kecuali** event lewat vendor (di sana `client_wa` = nomor WO, DR-084). PIC, pemesan lain, PIC cadangan, dan WO tidak ikut. Satu fungsi `nomorKlienUtama` (core.ts).
+2. **Tautan otomatis:** setiap buka `/akun`, akun portal (nomor sudah terverifikasi) ditautkan ke semua event tidak batal/terhapus/demo yang nomor klien utamanya sama (`linkClientEvents`). Hanya event yang belum tertaut ke orang itu yang diproses. Perannya sama dengan undangan owner: pemesan, atau pemilik (tanpa harga Tetra) di event vendor yang potongan-langsung.
+3. **Akses bot:** `POST /api/bot/dashboard-klien {phone, event_id?, name?}` (API spec §25) melakukan hal yang sama dengan tombol owner untuk nomor klien utama, lalu mengembalikan link masuk satu-ketuk (14 hari). Nomor selain klien utama → 404. Endpoint tidak mengirim WA; kalimat dan kapan dipakai ditentukan Hermes (cs-wa).
+4. Tombol owner, tautan otomatis, dan endpoint bot memakai satu jalur (`joinEventBooking` + `ensurePortalPerson`, event-booking.ts).
+5. Tidak ada backfill: event lama tertaut saat kliennya membuka dashboard atau saat bot/owner membuat link.

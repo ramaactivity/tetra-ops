@@ -9,6 +9,7 @@ import { dateLong } from "@/components/portal/status-pill";
 import { getPortalPerson } from "@/lib/portal/auth";
 import { daysUntil, PRODUCT_LABELS } from "@/lib/portal/core";
 import { loadMyBookings, type PortalBooking } from "@/lib/portal/data";
+import { linkClientEvents } from "@/lib/portal/event-booking";
 import { sampleRekananRows } from "@/lib/portal/rekanan-sample";
 import {
 	rekananRows,
@@ -44,6 +45,10 @@ export default async function AkunPage({
 	// Dasbor rekanan: vendor terdaftar → semua event vendornya ikut tertaut dulu.
 	const vendors = await vendorContactsOf(person.id);
 	if (vendors.length) await syncVendorBookings(person.id);
+	// DR-087: event yang nomor klien utamanya nomor ini ikut tertaut otomatis.
+	await linkClientEvents(person).catch((e) =>
+		console.error("[portal] tautan otomatis event klien:", e),
+	);
 	const [bookings, biz] = await Promise.all([
 		loadMyBookings(person),
 		createAdminClient()

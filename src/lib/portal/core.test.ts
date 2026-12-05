@@ -13,6 +13,7 @@ import {
 	groupCatalog,
 	missingForDp,
 	newWaCode,
+	nomorKlienUtama,
 	normPromo,
 	parseInstagram,
 	parseStageGroups,
@@ -640,4 +641,27 @@ test("backdrop custom: flooring hanya bersama backdrop, pilih satu jenis, min 4 
 	assert.equal(patch[mel.id], 0);
 	assert.equal(patch[kar.id], 6);
 	assert.equal(patch[wall.id], undefined);
+});
+
+test("nomorKlienUtama: WA klien dulu, WA Pembooking hanya kalau bukan lewat vendor (DR-087)", () => {
+	// Yekki 5 Des: event direct, hanya client_wa.
+	assert.equal(
+		nomorKlienUtama({ client_wa: "081388172734", channel: "direct" }),
+		"081388172734",
+	);
+	assert.equal(
+		nomorKlienUtama({ klien_wa: "0812", client_wa: "0813", channel: "direct" }),
+		"0812",
+	);
+	// Lewat vendor: client_wa = nomor WO → bukan klien utama.
+	assert.equal(nomorKlienUtama({ client_wa: "0813", channel: "vendor" }), null);
+	assert.equal(
+		nomorKlienUtama({ klien_wa: "0812", client_wa: "0813", channel: "vendor" }),
+		"0812",
+	);
+	// klien_wa berisi "-" (isian owner apa adanya, DR-085) dianggap kosong.
+	assert.equal(
+		nomorKlienUtama({ klien_wa: "-", client_wa: "0813", channel: "direct" }),
+		"0813",
+	);
 });

@@ -1431,3 +1431,20 @@ Dashboard Tetra Visual (atau lini bisnis lain) mengirim isi dokumen, Tetra Ops m
 - `receipt` wajib untuk `doc_type: "receipt"`. `payments` = pembayaran yang sudah masuk (invoice menampilkan sisa tagihan).
 - Respons sukses: `200 application/pdf` (`Content-Disposition: attachment; filename="Invoice_Tetra Visual_<acara>_<tanggal>.pdf"`). Gagal: `400 {ok:false,error,issues}` · `401 {ok:false,error:"unauthorized"}` · `500 {ok:false,error:"gagal render"}`.
 - Merek tersedia: `src/lib/documents/brand.ts` (kontak Tetra Visual mengikuti `tetra-visual/src/data/site.ts`).
+
+## 25. API bot WA — buka dashboard klien (DR-087, kasus Yekki 5 Des 2026)
+
+`POST /api/bot/dashboard-klien` (header token bot, sama dengan endpoint bot lain).
+
+Body: `{ "phone": "62813…", "event_id"?: "<uuid>", "name"?: "Yekki" }`. `phone` = nomor asli pengirim chat (LID sudah di-resolve).
+
+Hanya untuk **nomor klien utama** event (`klien_wa`, atau `client_wa` kalau bukan lewat vendor). Efeknya sama dengan tombol owner "Dashboard klien → Buat link": booking portal event dibuat kalau belum ada, nomor ini jadi anggota (pemesan / pemilik), link masuk dibuat. Endpoint tidak mengirim pesan WA.
+
+| Status | Isi |
+|---|---|
+| 200 | `{ ok: true, url, acara: [{ event_id, tanggal, nama_acara, kode }] }` — `url` = `https://booking.tetraphoto.com/akun/masuk/<token>`, satu ketuk masuk, berlaku 14 hari |
+| 404 | `{ ok: false, error: "bukan_klien_utama" }` — nomor bukan klien utama event aktif mana pun (WO, PIC, nomor lain) |
+| 400 | `{ ok: false, error: "body_tidak_valid" }` |
+| 500 | `{ ok: false, error: "gagal" }` |
+
+Tanpa `event_id`: semua event klien itu ditautkan; judul link memakai acara mendatang terdekat. Klien yang membuka `/akun` sendiri juga tertaut otomatis (DR-087 §2), jadi link ini terutama untuk satu ketuk tanpa kode verifikasi.

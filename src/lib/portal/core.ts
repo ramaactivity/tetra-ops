@@ -697,3 +697,16 @@ export function portalAccess(x: {
 		needsSetup: x.role === "wo" && x.payer === null,
 	};
 }
+
+/**
+ * Nomor klien utama event (DR-084/DR-087): WA klien kalau diisi; kalau kosong WA
+ * Pembooking, kecuali event lewat vendor (di sana WA Pembooking = nomor WO).
+ */
+export function nomorKlienUtama(ev: {
+	klien_wa?: string | null;
+	client_wa?: string | null;
+	channel?: string | null;
+}): string | null {
+	if (ev.klien_wa?.replace(/\D/g, "")) return ev.klien_wa;
+	return ev.channel === "vendor" ? null : (ev.client_wa ?? null);
+}

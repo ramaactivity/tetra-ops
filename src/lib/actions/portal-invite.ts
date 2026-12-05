@@ -9,11 +9,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { payerFromCommissionMode } from "@/lib/portal/core";
 import {
 	EVENT_BOOKING_SELECT,
 	type EventForBooking,
-	ensureEventBooking,
+	ensurePortalPerson,
+	joinEventBooking,
 } from "@/lib/portal/event-booking";
 import { createInviteLink } from "@/lib/portal/invite-link";
 import { sendClientWa } from "@/lib/portal/notify";
@@ -59,33 +59,9 @@ export async function inviteClientDashboard(
 	if (!ev || ev.deleted_at)
 		return { ok: false, error: "Event tidak ditemukan." };
 
-	// Event vendor: siapa membayar ke Tetra mengikuti mode komisi event.
-	const viaVendor = ev.channel === "vendor";
-	const payer = viaVendor
-		? payerFromCommissionMode(ev.vendor_commission_mode as string | null)
-		: null;
-	// Peran: vendor → wo; klien di event vendor potongan-langsung → pemilik
-	// (tidak melihat harga Tetra); selain itu klien → pemesan.
-	const role =
-		as === "wo" ? "wo" : viaVendor && payer === "wo" ? "pemilik" : "pemesan";
-
-	// Orang (portal_people) per nomor WA.
-	let { data: person } = await admin
-		.from("portal_people")
-		.select("id")
-		.eq("phone", phone)
-		.maybeSingle();
-	if (!person) {
-		const ins = await admin
-			.from("portal_people")
-			.insert({ phone, name })
-			.select("id")
-			.single();
-		person = ins.data;
-	}
+	const person = await ensurePortalPerson(phone, name);
 	if (!person) return { ok: false, error: "Gagal menyimpan data klien." };
-
-	const b = await ensureEventBooking(
+	const b = await joinEventBooking(
 		ev as unknown as EventForBooking,
 		person.id,
 		{
@@ -94,12 +70,6 @@ export async function inviteClientDashboard(
 		},
 	);
 	if (!b) return { ok: false, error: "Gagal membuat akses dashboard." };
-	await admin
-		.from("booking_members")
-		.upsert(
-			{ booking_id: b.id, person_id: person.id, role },
-			{ onConflict: "booking_id,person_id", ignoreDuplicates: true },
-		);
 
 	// Vendor: satu undangan → semua event vendor ini masuk dasbor rekanannya.
 	let vendorEvents = 0;
