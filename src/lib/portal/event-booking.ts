@@ -42,7 +42,8 @@ export type EventForBooking = {
 /** Booking portal milik event ini (dibuat kalau belum ada). null = gagal. */
 export async function ensureEventBooking(
 	ev: EventForBooking,
-	createdBy: string,
+	/** portal_people id; null = dibuat admin dari form booking (desain frame). */
+	createdBy: string | null,
 	opts: { asWo?: boolean; clientName?: string } = {},
 ): Promise<{ id: string; public_code: string } | null> {
 	const admin = createAdminClient();

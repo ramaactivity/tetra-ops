@@ -12,6 +12,10 @@ import { MetaBadge } from "@/components/operations/_shared/meta-badge";
 import { PageHeader } from "@/components/operations/_shared/page-header";
 import { updateBooking } from "@/lib/actions/bookings";
 import { fetchGuestCards } from "@/lib/booth-sync";
+import {
+	loadFrameDesign,
+	loadTemplateOptions,
+} from "@/lib/design/frame-design-server";
 import { parseGrossUpRate } from "@/lib/documents/types";
 import {
 	fetchSalesCandidates,
@@ -47,6 +51,7 @@ export default async function EditBookingPage({
 		venueOptions,
 		relasiCandidates,
 		{ data: grossupConfig },
+		frameTemplates,
 	] = await Promise.all([
 		supabase
 			.from("events")
@@ -91,6 +96,7 @@ export default async function EditBookingPage({
 			.select("value")
 			.eq("key", "tax.default_grossup_rate_pct")
 			.maybeSingle(),
+		loadTemplateOptions(),
 	]);
 
 	if (error) {
@@ -173,6 +179,8 @@ export default async function EditBookingPage({
 					grossupRate={parseGrossUpRate(grossupConfig?.value)}
 					submitLabel="Simpan perubahan"
 					defaults={usulan?.defaults ?? baseDefaults}
+					frameTemplates={frameTemplates}
+					frameDesign={await loadFrameDesign(event.id as string)}
 				/>
 			</div>
 		</Container>

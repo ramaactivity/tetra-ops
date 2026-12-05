@@ -10,6 +10,8 @@ import { ensureVenue } from "@/lib/actions/venues";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { emitBoothEvent } from "@/lib/booth-sync";
 import { todayWIB } from "@/lib/dates";
+import { simpanDesainFrame } from "@/lib/design/frame-design-server";
+import { parseFrameForm } from "@/lib/design/frame-form";
 import {
 	getOrCreateInvoice,
 	linkInvoiceToEvent,
@@ -1301,6 +1303,12 @@ export async function createBooking(
 			values: snapshotValues(formData),
 		};
 	}
+	const frame = parseFrameForm(formData);
+	if (!frame.ok)
+		return {
+			errors: { _form: [`Desain frame: ${frame.error}`] },
+			values: snapshotValues(formData),
+		};
 
 	const supabase = await createClient();
 	// Gerbang frame↔paket dulu, sebelum apa pun disimpan: paket ber-ukuran +
@@ -1511,6 +1519,13 @@ export async function createBooking(
 		const dp = await postApprovedDrafts(eventId, me.profile.id);
 		if (dp.failed.length)
 			console.error("[createBooking] DP dari WA:", dp.failed);
+
+		// Desain frame (DR-088) → Antrean Desain. Event sudah tersimpan; gagal
+		// dicatat dan bisa diisi ulang dari Edit booking.
+		if (frame.design) {
+			const fr = await simpanDesainFrame(eventId, frame.design);
+			if (!fr.ok) console.error("[createBooking] desain frame:", fr.error);
+		}
 	}
 
 	revalidatePath("/operations");
@@ -1559,6 +1574,9 @@ export async function updateBookingCore(
 			errors: parsed.error.flatten().fieldErrors as BookingErrors,
 		};
 	}
+	const frame = parseFrameForm(formData);
+	if (!frame.ok)
+		return { ok: false, errors: { _form: [`Desain frame: ${frame.error}`] } };
 
 	// Gerbang frame↔paket — sama seperti createBooking, supaya edit tidak bisa
 	// mengembalikan event ke keadaan "paket 2R, ukuran menyusul".
@@ -1804,6 +1822,20 @@ export async function updateBookingCore(
 	// Klien/pembooking di invoice, nota & BAST mengikuti event.
 	await syncDocClientsFromEvent(supabase, id);
 	await syncDocNumbersFromEvent(supabase, id);
+
+	// Desain frame (DR-088). Data event sudah tersimpan; simpan ulang aman.
+	if (frame.design) {
+		const fr = await simpanDesainFrame(id, frame.design);
+		if (!fr.ok)
+			return {
+				ok: false,
+				errors: {
+					_form: [
+						`Booking tersimpan, tapi desain frame gagal: ${fr.error}. Simpan sekali lagi.`,
+					],
+				},
+			};
+	}
 
 	// Best-effort: kabari grup Telegram owner perubahan penting (pindah tanggal,
 	// ganti paket, pindah lokasi, add-on berubah, dst). Event legacy di-skip —

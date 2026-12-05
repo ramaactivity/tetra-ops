@@ -21,6 +21,7 @@ import {
 	mergeDocAndInbox,
 } from "@/lib/booking-inbox/defaults";
 import { fetchGuestCards } from "@/lib/booth-sync";
+import { loadTemplateOptions } from "@/lib/design/frame-design-server";
 import { quotationToBookingDefaults } from "@/lib/documents/booking-defaults";
 import { loadDocument } from "@/lib/documents/load";
 import { computeTotals } from "@/lib/documents/totals";
@@ -52,6 +53,7 @@ export default async function NewBookingPage({
 		vendorOptions,
 		venueOptions,
 		{ data: grossupConfig },
+		frameTemplates,
 	] = await Promise.all([
 		supabase
 			.from("packages")
@@ -91,6 +93,7 @@ export default async function NewBookingPage({
 			.select("value")
 			.eq("key", "tax.default_grossup_rate_pct")
 			.maybeSingle(),
+		loadTemplateOptions(),
 	]);
 
 	const grossupRate = parseGrossUpRate(grossupConfig?.value);
@@ -225,6 +228,7 @@ export default async function NewBookingPage({
 				<BookingForm
 					action={createBooking}
 					defaults={sourceDefaults}
+					frameTemplates={frameTemplates}
 					sourceQuotationId={
 						validSource?.doc_type === "quotation" ? validSource.id : undefined
 					}

@@ -35,6 +35,16 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { BookingFormState, BookingInput } from "@/lib/actions/bookings";
+import {
+	BRIEF_KEYS,
+	type BriefKey,
+	FRAME_MODE_LABEL,
+	FRAME_MODES,
+	type FrameDesign,
+	type FrameDesignDefaults,
+	type FrameMode,
+	type TemplateOption,
+} from "@/lib/design/frame-form";
 import { GROSS_UP_RATE_DEFAULT } from "@/lib/documents/types";
 import { bonusPerPcs } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
@@ -479,6 +489,8 @@ export function BookingForm({
 	sourceInvoiceId,
 	sourceInboxId,
 	sourceDoc,
+	frameTemplates = [],
+	frameDesign,
 }: {
 	action: Action;
 	packages: PackageOption[];
@@ -506,6 +518,10 @@ export function BookingForm({
 	sourceInboxId?: string;
 	/** Quotation/invoice DP asal: total yang sudah disepakati klien. */
 	sourceDoc?: { number: string; total: number };
+	/** Template frame aktif (pilihan desain frame, DR-088). */
+	frameTemplates?: TemplateOption[];
+	/** Desain frame event (design_requests spot 1) / isian Booking Masuk. */
+	frameDesign?: FrameDesignDefaults | null;
 }) {
 	const [state, formAction, pending] = useActionState(action, undefined);
 	const router = useRouter();
@@ -3444,9 +3460,23 @@ export function BookingForm({
 						</label>
 					</Section>
 
-					{/* === 7. LOCATION === */}
+					{frameRelevan && frameSize !== "none" && (
+						<Section
+							step={7}
+							title="Desain frame"
+							description="Template katalog, custom, atau desain dari klien. Masuk ke Antrean Desain."
+						>
+							<FrameDesignFields
+								templates={frameTemplates}
+								defaults={frameDesign ?? null}
+								frameSize={frameSize}
+							/>
+						</Section>
+					)}
+
+					{/* === 8. LOCATION === */}
 					<Section
-						step={7}
+						step={8}
 						title="Lokasi acara"
 						description="Venue + alamat. Klik 'Cari di Google Maps' buat pin lokasi & paste URL kembali ke kolom."
 					>
@@ -3688,9 +3718,9 @@ export function BookingForm({
 					{/* === Cluster D anchor === */}
 					<div id="cluster-contact" className="scroll-mt-20" />
 
-					{/* === 8. CONTACTS === */}
+					{/* === 9. CONTACTS === */}
 					<Section
-						step={8}
+						step={9}
 						title="Kontak"
 						description="Pembooking (yang booking + utama untuk billing) + PIC di lapangan untuk koordinasi crew hari-H."
 					>
@@ -3971,9 +4001,9 @@ export function BookingForm({
 						</div>
 					</Section>
 
-					{/* === 9. ADD-ONS === */}
+					{/* === 10. ADD-ONS === */}
 					<Section
-						step={9}
+						step={10}
 						title="Add-on"
 						description="Voucher, print extras, Snapbook (Guest Cam), dll. Yang tampil hanya pilihan yang cocok dengan paket."
 					>
@@ -4107,7 +4137,7 @@ export function BookingForm({
 
 					{/* === BONUS (free items, internal only) === */}
 					<Section
-						step={10}
+						step={11}
 						title={
 							<span className="inline-flex items-center gap-2">
 								<Gift className="size-5 text-primary" />
@@ -4238,8 +4268,8 @@ export function BookingForm({
 						)}
 					</Section>
 
-					{/* === 11. FINANCIAL === */}
-					<Section step={11} title="Harga" description="Harga dan modifier.">
+					{/* === 12. FINANCIAL === */}
+					<Section step={12} title="Harga" description="Harga dan modifier.">
 						{sourceDoc ? (
 							<div
 								className={`flex items-start gap-2 rounded-md border p-3 text-fluid-caption ${
@@ -4702,5 +4732,212 @@ function PendingNote({ children }: { children: React.ReactNode }) {
 			<AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
 			<span>{children}</span>
 		</p>
+	);
+}
+
+/**
+ * Desain frame (DR-088): satu permintaan desain per event (design_requests
+ * spot 1), sistem yang sama dengan portal klien. Semua isian terkontrol supaya
+ * tidak hilang saat simpan gagal. Desainer sudah mulai → hanya ringkasan, dan
+ * desain_mode tidak dikirim (server tidak menyentuh desain).
+ */
+function FrameDesignFields({
+	templates,
+	defaults,
+	frameSize,
+}: {
+	templates: TemplateOption[];
+	defaults: FrameDesignDefaults | null;
+	frameSize: string;
+}) {
+	const [mode, setMode] = useState<FrameMode | "">(defaults?.mode ?? "");
+	const [templateId, setTemplateId] = useState(defaults?.template_id ?? "");
+	const [brief, setBrief] = useState<FrameDesign["brief"]>(
+		defaults?.brief ?? {},
+	);
+	const tpl = templates.find((t) => t.id === templateId);
+	const tplLabel = (t: TemplateOption) =>
+		`${t.kode ? `${t.kode} · ` : ""}${t.name} · ${t.frame_size}`;
+	if (defaults?.locked)
+		return (
+			<p className="text-fluid-caption text-muted-foreground">
+				Desainer sudah mulai mengerjakan
+				{defaults.mode
+					? ` (${FRAME_MODE_LABEL[defaults.mode]}${tpl ? ` — ${tplLabel(tpl)}` : ""})`
+					: ""}
+				. Ubah brief lewat Antrean Desain supaya desainer tahu.
+			</p>
+		);
+	const setVal = (k: BriefKey, v: string) =>
+		setBrief((b) => ({ ...b, [k]: v }));
+	const set = (k: BriefKey) => ({
+		value: brief[k] ?? "",
+		onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+			setVal(k, e.target.value),
+	});
+	const setT = (k: BriefKey) => ({
+		value: brief[k] ?? "",
+		onChange: (v: string) => setVal(k, v),
+	});
+	const beda =
+		tpl && frameSize && tpl.frame_size !== frameSize
+			? `Template ${tpl.frame_size} → dibuat ukuran ${frameSize} (pesanan). Desainer menyesuaikan layout.`
+			: null;
+	return (
+		<div className="space-y-4">
+			<input type="hidden" name="desain_mode" value={mode} />
+			<input
+				type="hidden"
+				name="desain_template_id"
+				value={mode === "upload" ? "" : templateId}
+			/>
+			{BRIEF_KEYS.map((k) => (
+				<input
+					key={k}
+					type="hidden"
+					name={`desain_${k}`}
+					value={mode === "upload" && k !== "catatan" ? "" : (brief[k] ?? "")}
+				/>
+			))}
+			<fieldset className="flex flex-wrap gap-2">
+				<legend className="sr-only">Jenis desain</legend>
+				{(["", ...FRAME_MODES] as const).map((m) => (
+					<button
+						key={m || "belum"}
+						type="button"
+						onClick={() => setMode(m)}
+						aria-pressed={mode === m}
+						className={`h-9 rounded-full border px-4 text-fluid-caption font-medium transition ${
+							mode === m
+								? "border-[#059669] bg-[#059669] text-white"
+								: "border-border-default text-foreground/70 hover:bg-secondary"
+						}`}
+					>
+						{m ? FRAME_MODE_LABEL[m] : "Belum dipilih"}
+					</button>
+				))}
+			</fieldset>
+			{mode === "template" || mode === "custom" ? (
+				<Field
+					label={mode === "template" ? "Template katalog" : "Rujukan katalog"}
+					name="desain_template_pick"
+					hint={
+						beda ??
+						(mode === "custom"
+							? "Opsional — desain katalog yang jadi dasar."
+							: templates.some((t) => t.kode)
+								? "Cari pakai kode (mis. 4R-07) atau nama."
+								: "Katalog belum berkode — cari pakai nama.")
+					}
+				>
+					<Combobox
+						value={templateId}
+						onValueChange={setTemplateId}
+						allowFreeText={false}
+						placeholder="Pilih template"
+						emptyMessage="Template tidak ketemu"
+						options={[
+							...(mode === "custom"
+								? [{ value: "", label: "Tanpa rujukan" }]
+								: []),
+							...templates.map((t) => ({ value: t.id, label: tplLabel(t) })),
+						]}
+					/>
+				</Field>
+			) : null}
+			{mode === "template" || mode === "custom" ? (
+				<div className="grid gap-4 sm:grid-cols-2">
+					<Field
+						label="Nama di frame"
+						name="desain_teks_frame"
+						hint="Tercetak di frame, mis. nama pengantin."
+					>
+						<input
+							id="desain_teks_frame"
+							maxLength={160}
+							className={inputClass}
+							{...set("teks_frame")}
+						/>
+					</Field>
+					<Field
+						label="Teks lain di frame"
+						name="desain_subjudul"
+						hint="Tercetak juga. Kosongkan kalau tidak ada."
+					>
+						<input
+							id="desain_subjudul"
+							maxLength={80}
+							className={inputClass}
+							{...set("subjudul")}
+						/>
+					</Field>
+					<Field label="Tanggal di frame" name="desain_tanggal_frame">
+						<input
+							id="desain_tanggal_frame"
+							maxLength={60}
+							placeholder="12.12.2026"
+							className={inputClass}
+							{...set("tanggal_frame")}
+						/>
+					</Field>
+					<Field label="Hashtag" name="desain_hashtag">
+						<input
+							id="desain_hashtag"
+							maxLength={60}
+							placeholder="#FebiRifkiForever"
+							className={inputClass}
+							{...set("hashtag")}
+						/>
+					</Field>
+					<Field label="Tema" name="desain_tema">
+						<input
+							id="desain_tema"
+							maxLength={120}
+							placeholder="Rustic, floral"
+							className={inputClass}
+							{...set("tema")}
+						/>
+					</Field>
+					<Field label="Warna" name="desain_warna">
+						<input
+							id="desain_warna"
+							maxLength={120}
+							placeholder="Sage & cream"
+							className={inputClass}
+							{...set("warna")}
+						/>
+					</Field>
+				</div>
+			) : null}
+			{mode === "custom" ? (
+				<Field
+					label="Ubahan dari katalog"
+					name="desain_ubahan"
+					hint="Permintaan klien, mis. warna dasar putih clean, dibuat versi 4R."
+				>
+					<RichTextarea
+						rows={2}
+						maxLength={500}
+						toolbar={false}
+						{...setT("ubahan")}
+					/>
+				</Field>
+			) : null}
+			{mode ? (
+				<Field label="Catatan untuk desainer" name="desain_catatan">
+					<RichTextarea
+						rows={2}
+						maxLength={1000}
+						toolbar={false}
+						placeholder={
+							mode === "upload"
+								? "mis. file dikirim klien lewat WA"
+								: "Logo, pose, referensi"
+						}
+						{...setT("catatan")}
+					/>
+				</Field>
+			) : null}
+		</div>
 	);
 }
