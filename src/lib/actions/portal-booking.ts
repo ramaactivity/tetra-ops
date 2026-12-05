@@ -339,10 +339,16 @@ export async function createDraftBooking(
 				client.name || null,
 				"pemilik",
 			);
-			await sendClientWa(
-				phone,
-				`Halo${client.name ? ` ${client.name}` : ""}! ${vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu"} sudah memesan photobooth Tetra untuk acara kamu (${sel.date}).\n\nKamu bisa ikut melihat dan melengkapi detailnya di sini — satu ketuk langsung masuk:\n${await createInviteLink(clientId, "anggota", { title: detail?.nama_acara ?? null, booking_code: code, invited_by: vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu", role_label: "Klien" })}`,
-			);
+			// Sama dengan inviteMember: WA dari nomor Tetra hanya untuk pemesan
+			// yang nomornya terverifikasi WA, dalam batas harian total.
+			if (
+				person.wa_verified_at &&
+				(await rateLimit("invite:semua", 60, 86_400))
+			)
+				await sendClientWa(
+					phone,
+					`Halo${client.name ? ` ${client.name}` : ""}! ${vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu"} sudah memesan photobooth Tetra untuk acara kamu (${sel.date}).\n\nKamu bisa ikut melihat dan melengkapi detailnya di sini — satu ketuk langsung masuk:\n${await createInviteLink(clientId, "anggota", { title: detail?.nama_acara ?? null, booking_code: code, invited_by: vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu", role_label: "Klien" })}`,
+				);
 		}
 		return { ok: true, code };
 	}
@@ -512,6 +518,13 @@ export async function submitDpTransfer(
 		};
 	if (b.status !== "draft")
 		return { ok: false, error: "DP untuk booking ini sudah diajukan." };
+	// Cron kedaluwarsa hanya jalan sekali sehari — jangan terima DP untuk draf lewat batas.
+	if (new Date(b.expires_at) < new Date())
+		return {
+			ok: false,
+			error:
+				"Booking ini sudah kedaluwarsa. Buat booking baru atau chat admin, ya.",
+		};
 	const parsed = SubmitSchema.safeParse(raw);
 	if (!parsed.success)
 		return { ok: false, error: "Data pembayaran belum lengkap." };
@@ -532,6 +545,21 @@ export async function submitDpTransfer(
 	const admin = createAdminClient();
 	const proofErr = await checkProofAndBank(path, bankAccountId);
 	if (proofErr) return { ok: false, error: proofErr };
+
+	// Bukti DP menahan slot sampai admin memutuskan. Batasi jumlah tahanan per
+	// orang supaya satu akun tidak bisa mengunci banyak tanggal dengan bukti asal.
+	// WO wajar memesan untuk beberapa klien sekaligus.
+	const { count: pending } = await admin
+		.from("client_bookings")
+		.select("id", { count: "exact", head: true })
+		.eq("created_by_person", person.id)
+		.eq("status", "menunggu_konfirmasi");
+	if ((pending ?? 0) >= (b.managed_by === "wo" ? 5 : 1))
+		return {
+			ok: false,
+			error:
+				"Masih ada DP lain yang menunggu dicek admin. Tunggu sampai dikonfirmasi dulu, ya.",
+		};
 
 	if (
 		!(await slotAvailable(
@@ -719,7 +747,18 @@ export async function inviteMember(
 		return { ok: false, error: parsed.error.issues[0].message };
 	if (!isLikelyWaPhone(parsed.data.phone))
 		return { ok: false, error: "Nomor WhatsApp belum benar." };
-	if (!(await rateLimit(`invite:${person.id}`, 10, 86_400)))
+	// Undangan dikirim dari nomor WA Tetra: hanya pemilik nomor terverifikasi,
+	// dan ada batas harian total supaya nomor Tetra tidak bisa dipakai spam.
+	if (!person.wa_verified_at)
+		return {
+			ok: false,
+			error:
+				"Untuk mengundang orang lain, masuk lewat WhatsApp dulu (bukan email), ya.",
+		};
+	if (
+		!(await rateLimit(`invite:${person.id}`, 10, 86_400)) ||
+		!(await rateLimit("invite:semua", 60, 86_400))
+	)
 		return { ok: false, error: BUSY };
 	const phone = toWaPhone(parsed.data.phone);
 	if (phone === person.phone)

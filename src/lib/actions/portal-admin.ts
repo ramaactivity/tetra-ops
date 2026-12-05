@@ -12,6 +12,7 @@ import {
 	type Detail,
 	withRundownLine,
 } from "@/lib/portal/core";
+import { slotAvailable } from "@/lib/portal/data";
 import {
 	notifyAdminWaGroup,
 	portalUrl,
@@ -240,6 +241,47 @@ export async function acceptPortalPayment(
 			error: "Pengajuan tidak ditemukan atau sudah diputuskan.",
 		};
 	const admin = createAdminClient();
+	// Klaim dulu: klik dobel / dua owner / coba ulang tidak boleh membuat event
+	// & jurnal DP dobel. Klaim yang tertinggal >5 menit (proses mati di tengah)
+	// boleh diambil ulang; gagal di tengah → klaim dilepas supaya bisa diulang.
+	const stale = new Date(Date.now() - 5 * 60_000).toISOString();
+	const { data: claim } = await admin
+		.from("payment_submissions")
+		.update({
+			reviewed_at: new Date().toISOString(),
+			reviewed_by: me.profile.id,
+		})
+		.eq("id", s.id)
+		.eq("status", "menunggu")
+		.or(`reviewed_at.is.null,reviewed_at.lt.${stale}`)
+		.select("id")
+		.maybeSingle();
+	if (!claim)
+		return {
+			ok: false,
+			error:
+				"Pengajuan ini sedang diproses (klik dobel atau owner lain). Tunggu sebentar lalu muat ulang halaman.",
+		};
+	const r = await acceptClaimed(me, s).catch(
+		(e: unknown): Result => ({
+			ok: false,
+			error: `Gagal memproses: ${e instanceof Error ? e.message : String(e)}`,
+		}),
+	);
+	if (!r.ok)
+		await admin
+			.from("payment_submissions")
+			.update({ reviewed_at: null, reviewed_by: null })
+			.eq("id", s.id)
+			.eq("status", "menunggu");
+	return r;
+}
+
+async function acceptClaimed(
+	me: Awaited<ReturnType<typeof requireOwnerLevel>>,
+	s: Sub,
+): Promise<Result> {
+	const admin = createAdminClient();
 	const b = s.booking;
 	const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -247,6 +289,25 @@ export async function acceptPortalPayment(
 	let eventId = b.event_id;
 	let projectId: string | undefined;
 	if (!eventId) {
+		// Slot bisa terisi acara lain sejak bukti diajukan (owner input manual,
+		// bot, DP lain diterima duluan) — cek ulang sebelum mengunci tanggal.
+		if (
+			!(await slotAvailable(
+				{
+					date: b.event_date,
+					start: b.start_time?.slice(0, 5) ?? null,
+					hours: b.package_hours,
+					units: b.unit_count,
+					city: b.venue_city,
+				},
+				b.id,
+			))
+		)
+			return {
+				ok: false,
+				error:
+					"Slot tanggal & jam ini sudah terisi acara lain sejak bukti diajukan. Cek jadwal dulu, lalu tolak bukti ini atau atur jadwal lain dengan klien.",
+			};
 		const res = await createBooking(undefined, await bookingFormData(s));
 		if (!res || !("ok" in res) || !res.ok) {
 			const errs =
@@ -266,7 +327,8 @@ export async function acceptPortalPayment(
 		await admin
 			.from("client_bookings")
 			.update({ event_id: eventId })
-			.eq("id", b.id);
+			.eq("id", b.id)
+			.is("event_id", null);
 	} else {
 		const { data: ev } = await admin
 			.from("events")

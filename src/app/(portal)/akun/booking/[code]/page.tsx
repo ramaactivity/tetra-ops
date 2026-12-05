@@ -38,6 +38,7 @@ import { type Member, MembersCard } from "@/components/portal/members-card";
 import { dateLong } from "@/components/portal/status-pill";
 import { modulesFor } from "@/lib/booth-api";
 import { fetchBoothEvents, fetchGuestCards } from "@/lib/booth-sync";
+import { labelKlien } from "@/lib/design/template-name";
 import { signedPdfQuery } from "@/lib/documents/pdf-link";
 import { getPortalPerson } from "@/lib/portal/auth";
 import {
@@ -295,7 +296,7 @@ export default async function BookingDetailPage({
 			admin
 				.from("design_templates")
 				.select(
-					"id, name, category, frame_size, orientation, preview_path, preview_url, text_mode, source, featured",
+					"id, kode, category, frame_size, orientation, preview_path, preview_url, text_mode, source, featured",
 				)
 				.eq("is_active", true)
 				.eq("booth_archived", false)
@@ -308,9 +309,9 @@ export default async function BookingDetailPage({
 				.map((t) => t.preview_path as string | null)
 				.filter((x): x is string => !!x),
 		);
-		templates = (tpl.data ?? []).map((t) => ({
+		templates = (tpl.data ?? []).map((t, i) => ({
 			id: t.id,
-			name: t.name,
+			name: labelKlien(t, i + 1),
 			category: t.category,
 			frame_size: t.frame_size,
 			orientation: t.orientation,

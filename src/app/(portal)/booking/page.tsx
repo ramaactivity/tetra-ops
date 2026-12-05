@@ -1,5 +1,6 @@
 import { dig } from "@/components/portal/booking/logic";
 import { BookingWizard } from "@/components/portal/booking/wizard";
+import { labelKlien } from "@/lib/design/template-name";
 import { getPortalPerson } from "@/lib/portal/auth";
 import { configNumber, loadCatalog } from "@/lib/portal/data";
 import { signedUrls } from "@/lib/portal/design-server";
@@ -21,7 +22,7 @@ export default async function BookingPage() {
 			.maybeSingle(),
 		createAdminClient()
 			.from("design_templates")
-			.select("id, name, category, frame_size, preview_path, preview_url")
+			.select("id, kode, category, frame_size, preview_path, preview_url")
 			.eq("is_active", true)
 			.eq("booth_archived", false)
 			.order("featured", { ascending: false })
@@ -37,9 +38,9 @@ export default async function BookingPage() {
 		3600,
 	);
 	const templates = tplRows
-		.map((t) => ({
+		.map((t, i) => ({
 			id: t.id as string,
-			name: t.name as string,
+			name: labelKlien(t as { kode: string | null; frame_size: string }, i + 1),
 			category: (t.category as string | null) ?? null,
 			frame: t.frame_size as string,
 			url:

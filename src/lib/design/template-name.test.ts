@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	kodeFromFile,
+	labelKlien,
 	nameFromFile,
 	normalKode,
 	ukuranKode,
@@ -34,4 +35,16 @@ test("normalKode: hanya kode utuh", () => {
 	assert.equal(normalKode(""), null);
 	assert.equal(ukuranKode("PL-12"), "polaroid");
 	assert.equal(ukuranKode("2R-07A"), "2R");
+});
+
+test("label template untuk klien tidak memakai nama internal", () => {
+	assert.equal(labelKlien({ kode: "4R-07", frame_size: "4R" }, 3), "4R-07");
+	assert.equal(
+		labelKlien({ kode: null, frame_size: "2R" }, 3),
+		"Template 2R · 03",
+	);
+	assert.equal(
+		labelKlien({ frame_size: "polaroid" }, 12),
+		"Template Polaroid · 12",
+	);
 });

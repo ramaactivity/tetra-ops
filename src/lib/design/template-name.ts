@@ -18,6 +18,20 @@ export function kodeFromFile(filename: string): string | null {
 	return m ? `${m[1]}-${m[2]}${m[3] ?? ""}`.toUpperCase() : null;
 }
 
+/**
+ * Label template yang dilihat klien. Nama internal template sering nama klien
+ * lama ("Wulan & Bimo") — jangan dipajang ke klien lain (privasi). Pakai kode
+ * katalog kalau sudah ada, kalau belum "Template 4R · 03" (urutan katalog).
+ */
+export function labelKlien(
+	t: { kode?: string | null; frame_size: string },
+	urut: number,
+): string {
+	if (t.kode) return t.kode;
+	const uk = t.frame_size === "polaroid" ? "Polaroid" : t.frame_size;
+	return `Template ${uk} · ${String(urut).padStart(2, "0")}`;
+}
+
 /** Ukuran frame dari awalan kode (2R/4R/PL). */
 export function ukuranKode(kode: string): "2R" | "4R" | "polaroid" {
 	return kode.startsWith("PL") ? "polaroid" : (kode.slice(0, 2) as "2R" | "4R");
