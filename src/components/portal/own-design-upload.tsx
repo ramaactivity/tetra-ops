@@ -211,8 +211,8 @@ export function OwnDesignUpload({
 											aria-pressed={on}
 											aria-label={
 												c === f.src?.suggested.toLowerCase()
-													? `Warna dari desain ${c}`
-													: c
+													? `Warna kotak foto: dari desain (${c})`
+													: `Warna kotak foto: ${c}`
 											}
 											onClick={() =>
 												f.setKey({
@@ -256,7 +256,6 @@ export function OwnDesignUpload({
 										tolerance: v,
 									})
 								}
-								aria-label="Kepekaan warna"
 								style={{
 									position: "relative",
 									display: "flex",
@@ -285,6 +284,7 @@ export function OwnDesignUpload({
 									/>
 								</Slider.Track>
 								<Slider.Thumb
+									aria-label="Kepekaan warna"
 									style={{
 										display: "block",
 										width: 24,
