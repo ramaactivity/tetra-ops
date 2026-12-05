@@ -290,7 +290,15 @@ Booth landing / ?promo= ──────────────────�
 16. ✅ Draf web baru → grup WA + Telegram grup owner + lonceng; error insert dicatat (edd6594e).
 
 **P3 — tampilan & kebiasaan klien**
-17. Migrasi ke v4 "Lembut" (token dulu → struktur), ganti ilustrasi kosong dengan foto asli Tetra.
+17. ✅ Migrasi ke v4 "Lembut" (bc3e02b2): token v4 di `portal.css` + jembatan nama v2 → nilai v4 (pola tetra-booth
+    #349); ~630 kode warna v2 di 26 file dipetakan (warna kain backdrop & kunci kroma tidak); garis tinta/putus-putus →
+    hairline, bayangan berlapis → bayangan lembut; tombol pill (utama graphite, tekan scale .97 160 ms); terpilih = sage +
+    cincin sage-deep; Geist Mono dibuang (angka Plus Jakarta tabular); dekorasi lingkaran & emoji halaman masuk dibuang.
+    Diperiksa screenshot HP 390 + desktop 1230: pembuka, tanggal, lokasi, paket, dashboard (ringkasan/data/desain),
+    daftar booking, undangan.
+    ⏳ Foto asli: repo tidak punya foto Tetra; contoh cetakan masih ikon (foto klien butuh izin). Menunggu Rama
+    menyediakan 3–4 foto berizin (strip 2×6, 4R, suasana booth).
+    ⏳ Memecah `wizard.tsx`/`steps.tsx` belum dikerjakan (migrasi cukup lewat token & penggantian massal).
 18. Hero "Cek tanggal acaramu" (tanggal dulu), tombol "Tanya admin" mengambang, Snapbook satu kartu + varian.
 19. Garis status ala "Pesanan saya" di dashboard klien.
 20. ✅ Diet bundle + kerapian teknis (7b0f9984, cbd05bca): `randomCode/newWaCode/newToken/sha256` pindah ke
@@ -299,7 +307,7 @@ Booth landing / ?promo= ──────────────────�
     `loading.tsx` (kerangka tenang). 6 textarea → `TextArea` portal (tumbuh mengikuti isi + hitungan karakter dari 80%);
     `type=color` → pilihan warna (tebakan dari desain di depan, ketuk-di-gambar tetap ada); `type=range` → slider Radix.
     Shortcut layar utama iOS kini "Tetra Photobooth". Ikon tab tetap logo "tetra." (itu merek Tetra, bukan khusus Ops).
-    ⏳ Sisa: memecah `wizard.tsx`/`steps.tsx` dikerjakan bersama migrasi v4 (#17).
+    ⏳ Sisa: memecah `wizard.tsx`/`steps.tsx` (lihat #17).
 
 ---
 
