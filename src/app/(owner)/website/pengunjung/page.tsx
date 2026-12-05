@@ -8,6 +8,7 @@ import { KpiCard } from "@/components/operations/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { ambilArtikelWebsite } from "@/lib/seo/seo";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -159,11 +160,35 @@ export default async function PengunjungPage({
 	const hari = PERIODE.find((p) => String(p) === pilih) ?? 30;
 
 	const supabase = await createClient();
-	const [r, artikel] = await Promise.all([
+	const [r, artikel, bw] = await Promise.all([
 		supabase.rpc("website_pengunjung", { p_hari: hari }),
 		ambilArtikelWebsite().catch(() => null), // judul artikel = pemanis; tanpa jembatan, nama dari alamat
+		// Booking dari wizard web (bukan salinan event buatan admin = terms "undangan-admin", bukan demo) yang dibuat
+		// dalam periode, beserta nasibnya: bukti DP masuk, DP diterima.
+		createAdminClient()
+			.from("client_bookings")
+			.select("status, payment_submissions(id)")
+			.eq("is_demo", false)
+			.neq("terms_version", "undangan-admin")
+			.gte(
+				"created_at",
+				new Date(Date.now() - hari * 86_400_000).toISOString(),
+			),
 	]);
 	if (r.error) throw new Error(`Gagal memuat pengunjung: ${r.error.message}`);
+	if (bw.error)
+		throw new Error(`Gagal memuat booking web: ${bw.error.message}`);
+	const web = bw.data ?? [];
+	const hasil = {
+		masuk: web.length,
+		dpKirim: web.filter(
+			(b) =>
+				b.payment_submissions.length > 0 ||
+				b.status === "menunggu_konfirmasi" ||
+				b.status === "resmi",
+		).length,
+		dpTerima: web.filter((b) => b.status === "resmi").length,
+	};
 	const d = r.data as Ringkas;
 	const judul = new Map(
 		(artikel?.artikel ?? []).map((a) => [a.path, a.judul] as const),
@@ -323,8 +348,8 @@ export default async function PengunjungPage({
 				</>
 			)}
 
-			{d.booking || d.corong.length ? (
-				<BookingOnline d={d} hari={hari} />
+			{d.booking || d.corong.length || hasil.masuk ? (
+				<BookingOnline d={d} hari={hari} hasil={hasil} />
 			) : null}
 
 			<p className="text-muted-foreground max-w-3xl text-xs text-pretty">
@@ -339,29 +364,53 @@ export default async function PengunjungPage({
 }
 
 /** Tombol "Booking online" di website + sampai langkah mana orang berhenti di wizard. */
-function BookingOnline({ d, hari }: { d: Ringkas; hari: number }) {
+function BookingOnline({
+	d,
+	hari,
+	hasil,
+}: {
+	d: Ringkas;
+	hari: number;
+	hasil: { masuk: number; dpKirim: number; dpTerima: number };
+}) {
 	const peta = new Map(d.corong.map((b) => [b.kunci, b.jumlah]));
 	const corong = LANGKAH.filter(([k]) => peta.has(k)).map(([k]) => ({
 		kunci: k,
 		jumlah: peta.get(k) ?? 0,
 	}));
 	const nama = new Map(LANGKAH);
-	const awal = Math.max(1, ...corong.map((b) => b.jumlah));
+	const awal = Math.max(0, ...corong.map((b) => b.jumlah)); // 0 = belum ada data langkah → tanpa persen
+	const akhir: Baris[] = [
+		{ kunci: "Kirim rincian ke admin (WA)", jumlah: peta.get("rincian") ?? 0 },
+		{ kunci: "Booking web masuk", jumlah: hasil.masuk },
+		{ kunci: "Kirim bukti DP", jumlah: hasil.dpKirim },
+		{ kunci: "DP diterima, jadi acara", jumlah: hasil.dpTerima },
+	];
 	return (
 		<section className={cn(KARTU, "p-4 sm:p-6")}>
 			<h2 className="type-heading">Booking online</h2>
 			<p className="text-muted-foreground mt-1 text-sm text-pretty">
 				Tombol Booking online di website diklik {angka(d.booking)} kali dalam{" "}
 				{hari} hari. Angka tiap langkah adalah jumlah orang yang sampai ke sana,
-				jadi selisihnya adalah yang berhenti di langkah sebelumnya.
+				jadi selisihnya adalah yang berhenti di langkah sebelumnya. Hasil
+				dihitung dari booking web yang dibuat dalam periode ini; persennya
+				terhadap orang yang membuka halaman booking.
 			</p>
 			<div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))] lg:items-start">
-				<Daftar
-					judul="Sampai langkah mana"
-					baris={corong}
-					nama={(k) => nama.get(k) ?? k}
-					persenDari={awal}
-				/>
+				<div className="grid gap-6">
+					<Daftar
+						judul="Sampai langkah mana"
+						baris={corong}
+						nama={(k) => nama.get(k) ?? k}
+						persenDari={awal}
+					/>
+					<Daftar
+						judul="Hasil"
+						baris={akhir}
+						nama={(k) => k}
+						persenDari={awal}
+					/>
+				</div>
 				<Daftar
 					judul="Tombol Booking online yang diklik"
 					baris={d.booking_asal}
@@ -427,7 +476,7 @@ function Daftar({
 	baris: Baris[];
 	nama: (k: string) => string;
 	sub?: (b: Baris) => string;
-	/** Persen terhadap angka ini (corong: langkah pertama), bukan terhadap jumlah semua baris. */
+	/** Persen terhadap angka ini (corong: langkah pertama), bukan terhadap jumlah semua baris. 0 = tanpa persen. */
 	persenDari?: number;
 }) {
 	const total = persenDari ?? (baris.reduce((s, b) => s + b.jumlah, 0) || 1);
@@ -446,10 +495,13 @@ function Daftar({
 									{nama(b.kunci)}
 								</span>
 								<span className="text-foreground shrink-0 text-sm tabular-nums">
-									{angka(b.jumlah)}{" "}
-									<span className="text-muted-foreground text-xs">
-										{Math.round((b.jumlah / total) * 100)}%
-									</span>
+									{angka(b.jumlah)}
+									{total > 0 ? (
+										<span className="text-muted-foreground text-xs">
+											{" "}
+											{Math.round((b.jumlah / total) * 100)}%
+										</span>
+									) : null}
 								</span>
 							</span>
 							{sub ? (
