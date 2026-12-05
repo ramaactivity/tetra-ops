@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { isJabodetabek } from "@/lib/availability";
+import { matchBackdrop } from "@/lib/booking-inbox/defaults";
 import { formatRupiah } from "@/lib/format";
 import { LAYOUT_POLAROID_MINGLE } from "@/lib/portal/core";
 import {
@@ -500,19 +501,34 @@ export function planQuotation(
 		main.includes = main.includes.filter(
 			(s) => !s.startsWith(`${PENDING_PREFIX} Backdrop`),
 		);
-		if (
-			/^dekorasi[_\s]?klien$/i.test(bd) ||
-			bd.toUpperCase() === "CLIENT-PROVIDED"
-		) {
-			main.includes.push("Backdrop: memakai dekorasi dari klien");
-		} else {
-			const b = catalog.backdrops.find(
-				(x) => x.code.toUpperCase() === bd.toUpperCase(),
-			);
-			if (!b) return { ok: false, error: `backdrop "${bd}" tidak dikenal` };
-			if (!b.is_active)
+		{
+			// Kosakata bot ("Silver", "Luxury #01", "dekorasi_klien") → satu
+			// pencocok dengan Booking Masuk: kode/nama master persis → kata kunci.
+			// Dari Klien selalu dikenali walau tidak ada di katalog dokumen.
+			const code = matchBackdrop(bd, [
+				...catalog.backdrops.map((x) => ({
+					id: x.code,
+					code: x.code,
+					name: x.name,
+				})),
+				{ id: "CLIENT-PROVIDED", code: "CLIENT-PROVIDED", name: "Dari Klien" },
+			]);
+			const b = catalog.backdrops.find((x) => x.code === code);
+			if (code === "CLIENT-PROVIDED")
+				main.includes.push("Backdrop: memakai dekorasi dari klien");
+			else if (!b)
+				// Tidak dikenal → baris isian admin (memblokir kirim sampai dicek),
+				// bukan menggagalkan seluruh penawaran.
+				items.push({
+					name: `Backdrop ${bd}`,
+					includes: ["Tidak ada di katalog — dicek admin"],
+					qty: 1,
+					unit_price: 0,
+					needs_admin_price: true,
+				});
+			else if (!b.is_active)
 				return { ok: false, error: `backdrop ${b.name} sudah tidak tersedia` };
-			if (b.type === "basic_included")
+			else if (b.type === "basic_included")
 				main.includes.push(`Backdrop: ${b.name}`);
 			else
 				items.push({

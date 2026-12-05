@@ -264,6 +264,25 @@ test("backdrop basic masuk include; nonaktif (Hitam) ditolak", () => {
 	);
 });
 
+test("backdrop kosakata bot (nama/warna) dicocokkan; tak dikenal = isian admin, bukan gagal", () => {
+	const v = (backdrop: string) =>
+		ok(plan({ layanan: [{ kategori: "videobooth_360", jam: 4 }], backdrop }));
+	for (const s of ["Gold", "Basic Gold", "gold"])
+		assert.ok(v(s).items[0].includes.includes("Backdrop: Basic Gold"), s);
+	assert.deepEqual(v("Luxury #01").butuh_isian_admin, [
+		"Backdrop Rental Luxury #01",
+	]);
+	for (const s of ["dekorasi_klien", "Dari Klien"])
+		assert.ok(
+			v(s).items[0].includes.includes("Backdrop: memakai dekorasi dari klien"),
+			s,
+		);
+	// Silver tidak ada di katalog uji → baris isian admin, dokumen tetap jadi.
+	const silver = v("Silver");
+	assert.deepEqual(silver.butuh_isian_admin, ["Backdrop Silver"]);
+	assert.ok(pendingAdminItems(silver.items).length > 0);
+});
+
 test("usulan diskon tidak mengubah total", () => {
 	const base = ok(plan({ layanan: [{ kategori: "videobooth_360", jam: 4 }] }));
 	const p = ok(
