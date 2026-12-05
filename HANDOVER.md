@@ -8,8 +8,8 @@
 
 > **Update 2026-12-06 — portal booking (booking.tetraphoto.com):** audit DR-091 selesai kecuali yang butuh Rama.
 > Status per temuan, keputusan, dan sisa ⏳ ada di `docs/AUDIT-BOOKING-PORTAL-2026-12.md` (baca itu, bukan dokumen ini,
-> untuk kerjaan portal). Sisa butuh Rama: ulasan Google asli untuk website, akun Sentry, akun QRIS Midtrans,
-> persetujuan link booking berprefill di bot Hermes.
+> untuk kerjaan portal). Sisa butuh Rama: ulasan Google asli untuk website, akun Sentry, akun QRIS Midtrans.
+> Link booking berprefill di bot Hermes LIVE sejak 6 Des (penanda `[LINK_BOOKING tanggal= paket=]`, URL dibangun Node).
 
 ---
 
