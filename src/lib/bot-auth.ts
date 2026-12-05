@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
 /**
  * Validate WhatsApp-bot API requests (e.g. GET /api/availability).
  *
@@ -29,6 +31,14 @@ export function isAuthorizedBearer(request: Request, envName: string): boolean {
 		// No token configured → allow only outside production (local dev).
 		return process.env.NODE_ENV !== "production";
 	}
-	const auth = request.headers.get("authorization") ?? "";
-	return auth === `Bearer ${expected}`;
+	return bearerMatches(request, expected);
+}
+
+/** Bandingkan header Bearer tanpa bocor lewat waktu (hash dulu → panjang sama). */
+export function bearerMatches(request: Request, expected: string): boolean {
+	const h = (x: string) => createHash("sha256").update(x).digest();
+	return timingSafeEqual(
+		h(request.headers.get("authorization") ?? ""),
+		h(`Bearer ${expected}`),
+	);
 }

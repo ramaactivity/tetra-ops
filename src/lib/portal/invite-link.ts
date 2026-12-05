@@ -3,7 +3,8 @@ import "server-only";
 /**
  * Link undangan pribadi portal (DR-045): /akun/masuk/<token>. Halaman sambutan
  * menyebut nama & isi undangan, tombol "Buka" membuat sesi tanpa kode WA.
- * Berlaku 14 hari, boleh dipakai ulang selama berlaku (HP lain).
+ * Berlaku 14 hari, boleh dipakai ulang selama berlaku (HP lain). Dicabut
+ * (cabutUndangan) saat orangnya dikeluarkan dari booking / akses vendornya dicabut.
  */
 import { portalBase } from "@/lib/app-url";
 import { newToken, sha256 } from "@/lib/portal/crypto";
@@ -41,6 +42,24 @@ export async function createInviteLink(
 			expires_at: new Date(Date.now() + DAYS * 86_400_000).toISOString(),
 		});
 	return `${portalBase()}/akun/masuk/${token}`;
+}
+
+/** Matikan link undangan orang ini: per booking (kode) atau semua undangan vendor. */
+export async function cabutUndangan(
+	personId: string,
+	by: { bookingCode: string } | { kind: "vendor" },
+): Promise<void> {
+	let q = createAdminClient()
+		.from("portal_invites")
+		.update({ expires_at: new Date().toISOString() })
+		.eq("person_id", personId)
+		.gt("expires_at", new Date().toISOString());
+	q =
+		"kind" in by
+			? q.eq("kind", by.kind)
+			: q.eq("context->>booking_code", by.bookingCode);
+	const { error } = await q;
+	if (error) console.error("[portal] cabut undangan:", error.message);
 }
 
 export type InviteView = {

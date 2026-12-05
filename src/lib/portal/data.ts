@@ -45,6 +45,9 @@ export async function loadCatalog(): Promise<Catalog> {
 			.is("deleted_at", null)
 			.order("price"),
 	]);
+	// Jangan telan error jadi katalog kosong (wizard tanpa paket): lempar → halaman error portal.
+	if (pk.error || ad.error)
+		throw new Error(`Katalog gagal dimuat: ${(pk.error ?? ad.error)?.message}`);
 	return {
 		products: groupCatalog((pk.data ?? []) as PublicPackageRow[]),
 		addons: (ad.data ?? []).map((a) => ({
@@ -182,17 +185,20 @@ export async function loadMyBookings(
 	person: PortalPerson,
 ): Promise<PortalBooking[]> {
 	const admin = createAdminClient();
-	const { data: ms } = await admin
+	const { data: ms, error: me } = await admin
 		.from("booking_members")
 		.select("role, booking_id")
 		.eq("person_id", person.id);
+	// Error ≠ "Belum ada booking": lempar supaya klien lihat halaman coba lagi.
+	if (me) throw new Error(`Booking gagal dimuat: ${me.message}`);
 	const ids = (ms ?? []).map((m) => m.booking_id);
 	if (ids.length === 0) return [];
-	const { data } = await admin
+	const { data, error } = await admin
 		.from("client_bookings")
 		.select(BOOKING_COLS)
 		.in("id", ids)
 		.order("event_date", { ascending: true });
+	if (error) throw new Error(`Booking gagal dimuat: ${error.message}`);
 	return withLiveEvent(
 		(data ?? []).map((b) => ({
 			...(b as Omit<PortalBooking, "role">),
@@ -226,11 +232,13 @@ export { quoteSelection };
 export async function vendorForPhone(
 	phone: string,
 ): Promise<{ id: string; name: string } | null> {
-	const { data } = await createAdminClient()
+	const { data, error } = await createAdminClient()
 		.from("contacts")
 		.select("id, name, phone, default_pic_contact, vendor_pics")
 		.eq("type", "vendor")
 		.eq("is_active", true);
+	// null = "bukan WO" → komisi hilang diam-diam; error harus terlihat.
+	if (error) throw new Error(`Data vendor gagal dimuat: ${error.message}`);
 	const norm = (v: unknown) =>
 		typeof v === "string" && v ? toWaPhone(v) : null;
 	for (const c of data ?? []) {
@@ -248,11 +256,13 @@ export async function vendorForPhone(
 
 /** Total pembayaran event DI LUAR DP (dasar refund, kebijakan website). */
 export async function paidBeyondDp(eventId: string): Promise<number> {
-	const { data } = await createAdminClient()
+	const { data, error } = await createAdminClient()
 		.from("payments")
 		.select("amount, payment_type")
 		.eq("event_id", eventId)
 		.eq("is_reversed", false);
+	// 0 palsu = dasar refund salah.
+	if (error) throw new Error(`Pembayaran gagal dimuat: ${error.message}`);
 	return (data ?? [])
 		.filter((p) => p.payment_type !== "dp")
 		.reduce((s, p) => s + Number(p.amount), 0);

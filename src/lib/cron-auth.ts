@@ -1,3 +1,5 @@
+import { bearerMatches } from "@/lib/bot-auth";
+
 /**
  * Validate Vercel Cron requests.
  *
@@ -23,6 +25,5 @@ export function isAuthorizedCron(request: Request): boolean {
 		// Tanpa secret → izinkan hanya di luar production.
 		return process.env.NODE_ENV !== "production";
 	}
-	const auth = request.headers.get("authorization") ?? "";
-	return auth === `Bearer ${expected}`;
+	return bearerMatches(request, expected);
 }

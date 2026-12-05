@@ -62,8 +62,9 @@ export function ChangeRequest({
 			newDate: date || undefined,
 			newStart: start,
 			reason,
-		});
+		}).catch(() => null);
 		setBusy(false);
+		if (!r) return setError("Gagal mengirim. Cek koneksi lalu coba lagi.");
 		if (!r.ok) return setError(r.error);
 		setMode(null);
 		router.refresh();

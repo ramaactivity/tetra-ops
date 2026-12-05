@@ -18,6 +18,19 @@ const nextConfig: NextConfig = {
 			"date-fns",
 		],
 	},
+	// Header keamanan dasar (audit portal §3.8 #10): halaman tidak bisa di-iframe situs
+	// lain (clickjacking tombol Terima DP/OTP), tipe file tidak ditebak, referrer dipangkas.
+	headers: async () => [
+		{
+			source: "/:path*",
+			headers: [
+				{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+				{ key: "X-Frame-Options", value: "SAMEORIGIN" },
+				{ key: "X-Content-Type-Options", value: "nosniff" },
+				{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+			],
+		},
+	],
 	// Master-data master-data dipindah keluar dari /settings ke lokasi yang lebih
 	// logis (Operations / Finance / Kontak). Redirect permanen (308) supaya
 	// bookmark & link lama tetap jalan. Tiap rute butuh entri base + `/:path*`

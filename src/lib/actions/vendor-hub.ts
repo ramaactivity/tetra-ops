@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { createInviteLink } from "@/lib/portal/invite-link";
+import { cabutUndangan, createInviteLink } from "@/lib/portal/invite-link";
 import { sendClientWa } from "@/lib/portal/notify";
 import { syncVendorBookings } from "@/lib/portal/vendor";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -220,6 +220,7 @@ export async function revokeVendorAccess(
 				.eq("person_id", personId)
 				.eq("role", "wo");
 	}
+	await cabutUndangan(personId, { kind: "vendor" });
 	done(contactId);
 	return { ok: true, note: "Akses dicabut." };
 }

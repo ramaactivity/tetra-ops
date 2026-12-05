@@ -291,7 +291,13 @@ export async function submitEmailCode(
 			ok: false,
 			error: "Kode sudah tidak berlaku. Minta kode baru, ya.",
 		};
-	if (v.attempts >= 5)
+	// Penghitung atomik (hit_rate_limit = upsert+RETURNING): tebakan paralel tidak bisa
+	// lolos lewat baca-lalu-tulis kolom attempts. Per kode 5x, per IP 30x/jam.
+	if (
+		v.attempts >= 5 ||
+		!(await rateLimit(`kode:${v.id}`, 5, 86_400)) ||
+		!(await rateLimit(`kode:ip:${await clientIp()}`, 30, 3600))
+	)
 		return { ok: false, error: "Terlalu banyak salah. Minta kode baru, ya." };
 	const admin = createAdminClient();
 	if (sha256(code.trim()) !== v.code_hash) {

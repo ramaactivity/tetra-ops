@@ -1,5 +1,5 @@
 import { Briefcase, Eye, Sparkles, Users } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MON3, PKG } from "@/components/portal/booking/content";
 import {
@@ -117,13 +117,8 @@ export default async function BookingDetailPage({
 		b = await loadMyBooking(person, code.toUpperCase());
 	}
 	if (!b) {
-		// Kode benar tapi yang login bukan anggotanya → jelaskan, jangan 404.
-		const { data: other } = await createAdminClient()
-			.from("client_bookings")
-			.select("id")
-			.eq("public_code", code.toUpperCase())
-			.maybeSingle();
-		if (!other) notFound();
+		// Bukan anggotanya (atau kode salah): satu layar yang sama untuk keduanya, supaya
+		// keberadaan kode booking orang lain tidak bisa ditebak dari beda 404 vs layar ini.
 		return (
 			<DashShell
 				nav={[
@@ -135,7 +130,7 @@ export default async function BookingDetailPage({
 			>
 				<PageHead
 					back={{ href: "/akun", label: "Booking saya" }}
-					title="Booking ini terhubung ke nomor lain"
+					title="Booking ini tidak ada di akunmu"
 					meta={`Kamu sedang masuk dengan +${person.phone}.`}
 				/>
 				<Section id="nomor-lain" title="Cara membukanya">
@@ -147,9 +142,10 @@ export default async function BookingDetailPage({
 							color: "#3D4347",
 						}}
 					>
-						Keluar dulu, lalu masuk lagi dengan nomor WhatsApp yang didaftarkan
-						untuk booking ini. Kalau perlu menambah nomor, minta pemesan
-						mengundangmu dari menu Orang &amp; akses, atau chat admin Tetra.
+						Kalau kodenya benar, booking ini terhubung ke nomor lain. Keluar
+						dulu, lalu masuk lagi dengan nomor WhatsApp yang didaftarkan untuk
+						booking ini. Kalau perlu menambah nomor, minta pemesan mengundangmu
+						dari menu Orang &amp; akses, atau chat admin Tetra.
 					</p>
 					<LogoutAndLogin />
 				</Section>

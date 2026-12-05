@@ -34,7 +34,7 @@ import {
 	vendorForPhone,
 	vendorSettingsForBooking,
 } from "@/lib/portal/data";
-import { createInviteLink } from "@/lib/portal/invite-link";
+import { cabutUndangan, createInviteLink } from "@/lib/portal/invite-link";
 import {
 	notifyPortalDraft,
 	notifyPortalPaymentSubmitted,
@@ -819,6 +819,7 @@ export async function removeMember(
 		.eq("booking_id", b.id)
 		.eq("person_id", personId)
 		.neq("role", "pemesan");
+	await cabutUndangan(personId, { bookingCode: b.public_code });
 	revalidatePath(`/akun/booking/${code}`);
 	return { ok: true };
 }
