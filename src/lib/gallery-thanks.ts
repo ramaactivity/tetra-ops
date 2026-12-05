@@ -1,7 +1,7 @@
 /**
  * Ucapan terima kasih + link galeri Booth ke klien setelah acara (permintaan
  * owner 2026-10-09 lewat Hermes, template A; tanpa doa/penutup sejak 11 Nov — usulan
- * CS Mintet #47, gaya pesan Rama). Bagian murni: jadwal,
+ * CS Mintet #47, gaya pesan Rama; teks baru + ajakan ulasan Google dari Rama 5 Des). Bagian murni: jadwal,
  * teks, daftar penerima. Pengambil data & pengirim di gallery-thanks-run.ts.
  */
 import { isLikelyWaPhone, toWaPhone } from "@/lib/whatsapp";
@@ -73,6 +73,37 @@ export function sapa(nama: string | null): string {
 		: `Kak ${n}`;
 }
 
+/**
+ * Link "Minta ulasan" Google Business Profile Tetra. Sama dengan `reviewUrl` di
+ * setelan promo Booth (halaman tamu); kalau di sana diganti, ganti juga di sini.
+ */
+export const ULASAN_GOOGLE = "https://g.page/r/CUeCL25ZYT9eEAI/review";
+
+/** Kalimat pembuka per jenis acara (contoh wedding dari Rama 5 Des; jenis lain disesuaikan). */
+const PEMBUKA: Record<Kind, string> = {
+	wedding:
+		"Makasih banyak ya sudah seru-seruan bareng Tetra Photobooth di hari bahagia kalian. Selamat menempuh hidup baru!",
+	engagement:
+		"Makasih banyak ya sudah seru-seruan bareng Tetra Photobooth di hari lamaran kalian. Selamat ya untuk lamarannya!",
+	// Yang berulang tahun sering bukan yang chat (anak/keluarga): tanpa ucapan selamat.
+	birthday:
+		"Makasih banyak ya sudah seru-seruan bareng Tetra Photobooth di acara ulang tahunnya hari ini.",
+	corporate:
+		"Makasih banyak ya sudah mempercayakan photobooth acaranya hari ini ke Tetra.",
+	wisuda:
+		"Makasih banyak ya sudah seru-seruan bareng Tetra Photobooth di acara wisudanya hari ini. Selamat untuk para wisudawan!",
+	lain: "Makasih banyak ya sudah seru-seruan bareng Tetra Photobooth di acaranya hari ini.",
+};
+
+const BAGIKAN: Record<Kind, string> = {
+	wedding: "keluarga atau teman-teman",
+	engagement: "keluarga atau teman-teman",
+	birthday: "keluarga atau teman-teman",
+	corporate: "peserta & tim",
+	wisuda: "teman & keluarga",
+	lain: "keluarga atau teman-teman",
+};
+
 export function composeKlien(input: {
 	panggilan: string | null;
 	category: string | null;
@@ -81,25 +112,29 @@ export function composeKlien(input: {
 	expiresAt: string | null;
 }): string {
 	const k = kindOf(input.category);
-	const acara =
-		k === "wedding" || k === "engagement" ? "hari bahagia kalian" : "acaranya";
-	const salam = `Halo ${sapa(input.panggilan)} 👋`;
+	const pasangan = k === "wedding" || k === "engagement";
+	const salam = sapa(input.panggilan);
+	const kak = salam.split(" ")[0]; // "Kak" / "Bu" / "Teh" … ikut sapaan pembuka
 	return [
-		salam,
+		`Halo ${salam} 👋`,
 		"",
-		`Makasih ya sudah pakai Tetra Photobooth untuk ${acara} hari ini.`,
+		PEMBUKA[k],
 		"",
-		"Semua foto photobooth-nya sudah bisa dilihat & diunduh di sini:",
+		"Semua foto photobooth-nya sudah beres dan bisa langsung dilihat atau diunduh di sini:",
 		input.galleryUrl,
 		"",
-		`Bisa download semua sekaligus, tandai favorit, dan bagikan ke ${k === "corporate" ? "peserta & tim" : k === "wisuda" ? "teman & keluarga" : "keluarga"}. ${
+		`Di dalamnya bisa download semua sekaligus, tandai foto favorit, terus tinggal share ke ${BAGIKAN[k]}. ${
 			input.expiresAt
-				? `Galerinya aktif sampai ${tanggal(lastActiveDay(input.expiresAt))}, disimpan dulu ya.`
-				: "Disimpan dulu ya."
+				? `Galerinya aktif sampai ${tanggal(lastActiveDay(input.expiresAt))}, jadi jangan lupa disimpan ya.`
+				: "Jangan lupa disimpan ya."
 		}`,
 		"",
 		// Booth #367/#375: tombol Simpan ke Google Drive di galeri klien (Rama 4 Des: klien perlu dikasih tahu).
-		"Biar fotonya tetap tersimpan setelah galeri berakhir, tekan tombol Simpan ke Google Drive di galerinya, semua foto otomatis masuk ke akun Google Drive-nya.",
+		`Biar fotonya tetap aman setelah galerinya berakhir, klik tombol Simpan ke Google Drive di halaman galeri, nanti semua fotonya otomatis masuk ke akun Google Drive${pasangan ? " kalian" : "-nya"}.`,
+		"",
+		// Rama 5 Des: minta ulasan Google di pesan ini. Tanpa imbalan (kebijakan Google).
+		`Oh iya ${kak}, kalau nanti sudah santai, boleh minta tolong ceritain pengalaman pakai Tetra di Google? Kalau sekalian upload satu-dua foto favorit tadi, makin membantu calon klien lain. Linknya di sini:`,
+		ULASAN_GOOGLE,
 	].join("\n");
 }
 
@@ -108,7 +143,7 @@ export function composeWo(input: {
 	judul: string;
 	galleryUrl: string;
 }): string {
-	return `Halo ${sapa(input.nama)} 👋 terima kasih sudah kerja bareng Tetra di acara ${input.judul} hari ini. Ini link galeri foto photobooth-nya, boleh diteruskan ke klien ya: ${input.galleryUrl}`;
+	return `Halo ${sapa(input.nama)} 👋 terima kasih sudah kerja bareng Tetra di acara ${input.judul} hari ini. Ini link galeri foto photobooth-nya, boleh diteruskan ke klien ya: ${input.galleryUrl}\n\nKalau berkenan, boleh juga kasih ulasan singkat soal kerja bareng Tetra di Google ya:\n${ULASAN_GOOGLE}`;
 }
 
 /**

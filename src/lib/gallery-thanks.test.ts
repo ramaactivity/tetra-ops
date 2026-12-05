@@ -6,7 +6,42 @@ import {
 	composeWo,
 	galleryWindow,
 	penerima,
+	ULASAN_GOOGLE,
 } from "./gallery-thanks";
+
+test("pembuka per jenis acara: selamat hanya yang pas, sapaan ulasan ikut sapaan pembuka", () => {
+	const t = (category: string, panggilan: string | null = "Rina") =>
+		composeKlien({
+			panggilan,
+			category,
+			nama: null,
+			galleryUrl: "u",
+			expiresAt: null,
+		});
+	assert.match(
+		t("Lamaran"),
+		/hari lamaran kalian\. Selamat ya untuk lamarannya!/,
+	);
+	assert.match(t("Ulang Tahun"), /acara ulang tahunnya hari ini\.\n/);
+	assert.doesNotMatch(t("Ulang Tahun"), /[Ss]elamat|\bkalian\b/);
+	assert.match(t("Wisuda"), /Selamat untuk para wisudawan!/);
+	assert.match(t("Wisuda"), /share ke teman & keluarga\./);
+	assert.match(t("Lainnya"), /di acaranya hari ini\.\n/);
+	assert.match(t("wedding", "Bu Rina"), /^Oh iya Bu, /m);
+	for (const c of [
+		"wedding",
+		"Lamaran",
+		"Ulang Tahun",
+		"corporate",
+		"Wisuda",
+		"Lainnya",
+	])
+		assert.equal(
+			(t(c).match(/\p{Extended_Pictographic}/gu) || []).length,
+			1,
+			c,
+		);
+});
 
 const wib = (iso: string) => Date.parse(`${iso}+07:00`);
 const at = (ms: number) =>
@@ -40,15 +75,20 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 		expiresAt: "2027-01-10T00:00:00+07:00",
 	});
 	assert.match(k, /^Halo Kak Rafi & Dinda 👋/);
-	assert.match(k, /untuk hari bahagia kalian hari ini\./);
-	// Tanpa doa/penutup kaku dan emoji maks 1 (usulan CS Mintet #47, Rama 11 Nov).
-	assert.doesNotMatch(k + "\n", /semoga|selamat|sukses selalu/i);
+	// Teks contoh wedding dari Rama 5 Des: ucapan selamat boleh, doa/penutup kaku tetap tidak (#47, 11 Nov).
+	assert.match(k, /di hari bahagia kalian\. Selamat menempuh hidup baru!\n/);
+	assert.doesNotMatch(k, /semoga|sukses selalu|bahagia selalu/i);
+	// Ajakan ulasan Google ada di akhir, link di baris sendiri.
+	assert.ok(k.endsWith(`Linknya di sini:\n${ULASAN_GOOGLE}`));
+	assert.match(k, /^Oh iya Kak, /m);
+	assert.match(k, /akun Google Drive kalian\./);
+	assert.match(k, /di sini:\nhttps:\/\/g\/1\n/);
 	assert.equal((k.match(/\p{Extended_Pictographic}/gu) || []).length, 1);
 	assert.match(k, /https:\/\/g\/1/);
 	// Hari terakhir galeri bisa dibuka (Booth tutup 10 Jan 00.00 WIB), sama dengan pengingat H-7/H-3/H-0 (Rama 4 Des).
 	assert.match(k, /aktif sampai 9 Januari 2027/);
 	// Booth #375: klien diberi tahu tombol Simpan ke Google Drive.
-	assert.match(k, /tombol Simpan ke Google Drive di galerinya/);
+	assert.match(k, /tombol Simpan ke Google Drive di halaman galeri/);
 	const tanpa = composeKlien({
 		panggilan: null,
 		category: "corporate",
@@ -57,8 +97,10 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 		expiresAt: null,
 	});
 	assert.match(tanpa, /^Halo Kak 👋/);
-	assert.match(tanpa, /untuk acaranya hari ini/);
-	assert.match(tanpa, /Disimpan dulu ya\.\n/);
+	assert.match(tanpa, /mempercayakan photobooth acaranya hari ini ke Tetra\./);
+	assert.doesNotMatch(tanpa, /[Ss]elamat|\bkalian\b/);
+	assert.match(tanpa, /Jangan lupa disimpan ya\.\n/);
+	assert.match(tanpa, /Google Drive-nya\./);
 	assert.match(tanpa, /Simpan ke Google Drive/);
 	assert.doesNotMatch(tanpa, /semoga|sukses/i);
 	const w = composeWo({
@@ -71,6 +113,7 @@ test("teks klien vs WO; kedaluwarsa opsional", () => {
 		/^Halo Kak Puput 👋 terima kasih sudah kerja bareng Tetra di acara Rafi & Dinda/,
 	);
 	assert.match(w, /boleh diteruskan ke klien/);
+	assert.ok(w.endsWith(`di Google ya:\n${ULASAN_GOOGLE}`));
 	assert.notEqual(w, k);
 });
 
@@ -239,6 +282,6 @@ test("PIC hari H (venue/EO) dapat teks PIC, bukan ucapan pengantin; nomor sama d
 		galleryUrl: "https://x",
 		expiresAt: null,
 	});
-	assert.match(k, /bagikan ke peserta & tim\./);
+	assert.match(k, /share ke peserta & tim\./);
 	assert.doesNotMatch(k, /hari bahagia|keluarga/);
 });
