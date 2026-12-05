@@ -4,6 +4,8 @@
  * tetap di kolomnya sendiri supaya semua pembaca lama (TBC, Telegram, bot,
  * PDF) tidak berubah; cadangan disimpan di events.extra_pics.
  */
+import { rapikanNomor } from "@/lib/format";
+
 export type ExtraPic = { name: string; wa: string };
 
 /** JSON string / jsonb → daftar bersih (baris kosong dibuang, maks 5). */
@@ -20,7 +22,7 @@ export function parseExtraPics(raw: unknown): ExtraPic[] {
 	return arr
 		.map((x) => ({
 			name: typeof x?.name === "string" ? x.name.trim().slice(0, 120) : "",
-			wa: typeof x?.wa === "string" ? x.wa.trim().slice(0, 20) : "",
+			wa: typeof x?.wa === "string" ? rapikanNomor(x.wa.slice(0, 20)) : "",
 		}))
 		.filter((x) => x.name || x.wa)
 		.slice(0, 5);

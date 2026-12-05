@@ -5,7 +5,7 @@ import { z } from "zod";
 import { loadFullDates } from "@/lib/availability-load";
 import { emitBoothEvent } from "@/lib/booth-sync";
 import { isDemoPhone } from "@/lib/demo-phones";
-import { formatDateID, formatRupiah } from "@/lib/format";
+import { formatDateID, formatRupiah, rapikanNomor } from "@/lib/format";
 import { clientIp, getPortalPerson, rateLimit } from "@/lib/portal/auth";
 import {
 	type Detail,
@@ -401,7 +401,10 @@ async function syncEventDetail(
 	const upd: Record<string, string | null> = {};
 	for (const [k, col] of Object.entries(map))
 		if (typeof patch[k] === "string")
-			upd[col] = (patch[k] as string).trim() || null;
+			upd[col] =
+				(col === "pic_wa"
+					? rapikanNomor(patch[k] as string)
+					: (patch[k] as string).trim()) || null;
 	const admin = createAdminClient();
 	// Rundown → satu baris di catatan crew (catatan owner lain tidak disentuh).
 	if (Array.isArray(patch.rundown)) {

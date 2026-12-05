@@ -36,7 +36,7 @@ import {
 	unitCountOf,
 	windowsOverlap,
 } from "@/lib/events/spots";
-import { SERVICE_TYPE_LABELS } from "@/lib/format";
+import { rapikanNomor, SERVICE_TYPE_LABELS } from "@/lib/format";
 import { postApprovedDrafts } from "@/lib/payment-drafts/server";
 import { releasePromoForEvent } from "@/lib/promo";
 import {
@@ -97,12 +97,14 @@ const BookingInputSchema = z.object({
 		.refine((v) => v === "" || v.replace(/\D/g, "").length >= 9, {
 			message: "Nomor WA terlalu pendek",
 		})
-		.optional(),
+		.optional()
+		.transform((v) => (v === undefined ? undefined : rapikanNomor(v))),
 	client_wa: z
 		.string()
 		.trim()
 		.min(8, "Nomor WA terlalu pendek")
-		.max(20, "Nomor WA terlalu panjang"),
+		.max(20, "Nomor WA terlalu panjang")
+		.transform(rapikanNomor),
 	service_type: z.enum(SERVICE_TYPES),
 	package_id: z
 		.string()
@@ -226,7 +228,7 @@ const BookingInputSchema = z.object({
 	// Channel-specific referrer fields (optional; required by UI based on channel)
 	vendor_name: optionalString(120),
 	vendor_pic_name: optionalString(120),
-	vendor_contact: optionalString(60),
+	vendor_contact: optionalString(60).transform((v) => v && rapikanNomor(v)),
 	// New commission model (see migration 20260520_vendor_commission_mode.sql)
 	vendor_commission_mode: z
 		.enum(["commission", "upfront_cut"])
@@ -283,7 +285,7 @@ const BookingInputSchema = z.object({
 	direct_sales_commission: z.coerce.number().int().min(0).optional().nullable(),
 	// PIC at venue
 	pic_name: optionalString(120),
-	pic_wa: optionalString(20),
+	pic_wa: optionalString(20).transform((v) => v && rapikanNomor(v)),
 	/** PIC cadangan [{name, wa}] (JSON string) — lihat lib/events/extra-pics. */
 	extra_pics: z.string().nullish().transform(parseExtraPics),
 	/** "Ditujukan kepada" dokumen; "" = tidak diubah. */

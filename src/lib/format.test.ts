@@ -5,6 +5,7 @@ import {
 	formatRupiah,
 	formatSignedRupiah,
 	parseRupiah,
+	rapikanNomor,
 } from "./format";
 
 test("rupiah negatif pakai tanda di depan, tidak ganda", () => {
@@ -25,4 +26,16 @@ test("formatRibuan & parseRupiah — kolom uang pakai titik ribuan", () => {
 	assert.equal(parseRupiah("00250"), 250);
 	assert.equal(parseRupiah(""), 0);
 	assert.equal(parseRupiah("abc"), 0);
+});
+
+test("rapikanNomor — satu bentuk simpan, teks non-nomor dibiarkan", () => {
+	assert.equal(rapikanNomor("+62 896-5056-2373"), "089650562373");
+	assert.equal(rapikanNomor("83130628408"), "083130628408");
+	assert.equal(rapikanNomor("0812-9890-5442"), "081298905442");
+	assert.equal(rapikanNomor(" 081311112222 "), "081311112222");
+	assert.equal(rapikanNomor("-"), "-");
+	assert.equal(rapikanNomor("82918207"), "082918207");
+	assert.equal(rapikanNomor("1234"), "1234");
+	assert.equal(rapikanNomor("lewat WO 0812"), "lewat WO 0812");
+	assert.equal(rapikanNomor(""), "");
 });

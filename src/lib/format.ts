@@ -221,6 +221,18 @@ export function formatPhoneLocal(phone: string): string {
 	return digits;
 }
 
+/**
+ * Bentuk simpan nomor HP (satu aturan untuk semua kolom nomor event):
+ * "+62 896-5056-2373" / "8965056…" → "089650562373". Isian yang bukan murni
+ * nomor ("-", "lewat WO", nomor < 8 digit) disimpan apa adanya — owner yang
+ * merapikan, jangan sampai teksnya hilang.
+ */
+export function rapikanNomor(v: string): string {
+	const s = v.trim();
+	if (!/^[\d\s+().-]+$/.test(s) || s.replace(/\D/g, "").length < 8) return s;
+	return formatPhoneLocal(s);
+}
+
 /** Rupiah dengan tanda minus tipografis (−Rp 1.000); -0 dianggap 0. */
 export function formatSignedRupiah(v: number): string {
 	const n = Math.round(v) || 0;

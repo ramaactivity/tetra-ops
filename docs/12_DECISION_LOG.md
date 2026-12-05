@@ -1936,3 +1936,14 @@ Audit kontak 5 Des: `client_wa` = "WA Pembooking" (tagihan & pengingat, wajib). 
 3. Pengenal nomor ikut membaca `klien_wa`: `cocokNomor` (bot `/api/bot/klien`, bukti DP, Kontak belum terdaftar) → peran `client_wa`; `penerimaKelengkapan` → Klien = `klien_wa ?? client_wa`, WA Pembooking yang beda muncul sebagai Pemesan; pesan galeri ke klien mendahulukan `klien_wa`.
 4. Kontak belum terdaftar → "Nomor klien" sekarang mengisi `klien_wa`; WA Pembooking tidak pernah ditimpa dari sana (mengganti `klien_wa` lain tetap lewat konfirmasi).
 5. Tidak ada backfill; nomor WO di `client_wa` event lama memang benar sebagai pembooking.
+
+## DR-085: Satu aturan simpan nomor HP — `rapikanNomor` (Rama 5 Des 2026, audit kontak #3)
+
+### Context
+Audit kontak: nomor di events tersimpan campur aduk ("+62 896-…", "8313…", "0812-9890-…", "08…"). Pencocokan sudah aman (semua pakai 9 digit terakhir), tapi tampilan, salin-tempel, dan pencarian manual jadi tidak konsisten.
+
+### Decision
+1. Satu fungsi `src/lib/format.ts rapikanNomor`: isian murni nomor (digit/spasi/+/-/titik/kurung, ≥ 8 digit) → "08…" via `formatPhoneLocal`; selain itu ("-", teks) disimpan apa adanya supaya tidak ada isian owner yang hilang.
+2. Dipasang saat simpan di semua jalur tulis events: form booking (`client_wa`, `klien_wa`, `pic_wa`, `vendor_contact`, `extra_pics[].wa` lewat `parseExtraPics`) dan sinkron portal klien (`pic_wa`). Jalur bot (`parsePic`, inbox defaults) sudah merapikan sebelumnya.
+3. 12 salinan "9 digit terakhir" di modul berbeda **tidak** disatukan: tiap salinan dijaga konteksnya, risiko regresi lebih besar dari manfaatnya.
+4. Nomor lama: `scripts/rapikan-nomor-event.mts` (DRY-RUN default; `--apply` = satu blok atomik dengan guard nilai lama). Dry-run 5 Des: 88 event (86 aktif) — client_wa 84, pic_wa 83, vendor_contact 19, extra_pics 2. Apply menunggu persetujuan Rama.
