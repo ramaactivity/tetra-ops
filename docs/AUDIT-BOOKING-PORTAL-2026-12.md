@@ -267,12 +267,18 @@ Booth landing / ?promo= ──────────────────�
 - ✅ Bonus: kartu Data acara melebar 30px di HP (bug lama, fieldset) diperbaiki (2f3f9918).
 
 **P2 — pintu masuk & pengukuran**
-12. Link + QR dashboard di invoice, kuitansi, quotation (PDF & teks WA), pesan galeri, pengingat H-1.
-13. Gambar OG untuk booking.tetraphoto.com.
-14. Website: tombol "Cek tanggal / Booking online" sejajar WA di hero, kartu paket, dan tab bar HP
-    (repo website). Link paket bisa langsung mengisi wizard (`?paket=…&tanggal=…`).
-15. Pelacak langkah wizard + klik "Booking online" (pakai penghitung DR-081 yang sudah ada untuk klik WA).
-16. Kabar draf web baru ke lonceng + Telegram, bukan hanya grup WA; log kalau gagal.
+12. ✅ Link dashboard di invoice, kuitansi, dan nota lunas yang tertaut acara: footer PDF + satu baris di pesan WA
+    bawaan (8cf80729). Quotation tidak (belum ada acara), render API merek lain tidak. ⏳ QR dilewati: PDF dibaca di
+    HP yang sama, QR tidak bisa dipindai dari layar sendiri. Pesan galeri & pengingat H-1 belum.
+13. ✅ Gambar OG 1200×630 palet Booth v4 + `og:*` lengkap, tetap noindex (a68d95f1). Terlihat di produksi.
+14. ✅ Website (repo website 39a333b): hero "Lihat Galeri" → "Booking Online"; semua tautan booking (header, menu HP,
+    pricelist, hero) membawa `utm_source=website` dan dicatat. ⏳ Kartu paket & tab bar HP tidak diubah (tab bar
+    5 slot penuh; Booking online sudah ada di Menu). ⏳ Isi otomatis wizard `?paket=&tanggal=` belum: website belum
+    punya pemilih tanggal, wizard belum membaca parameter.
+15. ✅ Corong booking di Website › Pengunjung: `website_events` dapat `klik-booking` (dari website) dan `wizard`
+    (tiap layar, `POST /api/portal/langkah`, publik + saring robot + 120/jam per pengunjung). Migrasi
+    `20261205f_booking_corong.sql` sudah jalan (60ac57c0, 6590111e). Diuji ujung-ke-ujung di produksi, baris uji dihapus.
+16. ✅ Draf web baru → grup WA + Telegram grup owner + lonceng; error insert dicatat (edd6594e).
 
 **P3 — tampilan & kebiasaan klien**
 17. Migrasi ke v4 "Lembut" (token dulu → struktur), ganti ilustrasi kosong dengan foto asli Tetra.
