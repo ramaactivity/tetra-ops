@@ -63,6 +63,7 @@ const ASAL_WA: Record<string, string> = {
 	header: "Tombol Chat Admin di menu atas",
 	hero: "Tombol utama di beranda",
 	"sticky-hp": "Bar chat bawah di HP",
+	"menu-hp": "Menu di HP",
 	paket: "Bagian paket di beranda",
 	penutup: "Ajakan di bagian bawah halaman",
 	"kontak-footer": "Kontak di footer",
