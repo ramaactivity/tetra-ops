@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { normalKode, ukuranKode } from "@/lib/design/template-name";
+import { nomorKlienUtama } from "@/lib/portal/core";
 import {
 	checkDesignFile,
 	DESIGN_FILE_MIME,
@@ -14,6 +15,7 @@ import { syncEventDesignStatus } from "@/lib/portal/design-server";
 import { portalUrl, sendClientWa } from "@/lib/portal/notify";
 import { r2Delete, r2Exists, r2Get, r2UploadUrl } from "@/lib/storage/r2";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { toWaPhone } from "@/lib/whatsapp";
 
 /**
  * Sisi designer / owner modul desain (DR-031). Iqbal = owner + is_designer,
@@ -212,10 +214,24 @@ export async function addDesignVersion(
 		person: { name: string | null; phone: string };
 	}>;
 	const targets = members.filter((m) => m.role !== "pemesan");
-	for (const m of targets.length ? targets : members)
+	let to = (targets.length ? targets : members).map((m) => m.person);
+	// Acara dari bot/admin: booking portalnya dibuat tanpa anggota (belum ada
+	// yang masuk) → kabari nomor klien utama acara. Setelah masuk lewat WA,
+	// acaranya tertaut otomatis (DR-087).
+	if (to.length === 0) {
+		const { data: ev } = await admin
+			.from("events")
+			.select("client_name, klien_wa, client_wa, channel, is_demo")
+			.eq("id", r.event_id)
+			.maybeSingle();
+		const phone = ev && !ev.is_demo ? nomorKlienUtama(ev) : null;
+		if (phone)
+			to = [{ name: ev?.client_name ?? null, phone: toWaPhone(phone) }];
+	}
+	for (const p of to)
 		await sendClientWa(
-			m.person.phone,
-			`Halo ${m.person.name ?? ""}! Draf desain frame v${versionNo} untuk ${(b?.detail as { nama_acara?: string })?.nama_acara ?? "acara kamu"} sudah siap 🎨\n\nCek, beri komentar, minta revisi, atau ACC di sini: ${portalUrl(b?.public_code)}`,
+			p.phone,
+			`Halo ${p.name ?? ""}! Draf desain frame v${versionNo} untuk ${(b?.detail as { nama_acara?: string })?.nama_acara ?? "acara kamu"} sudah siap 🎨\n\nCek, beri komentar, minta revisi, atau ACC di sini: ${portalUrl(b?.public_code)}`,
 		);
 	revalidatePath("/design/portal");
 	return { ok: true };

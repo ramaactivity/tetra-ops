@@ -710,3 +710,88 @@ export function nomorKlienUtama(ev: {
 	if (ev.klien_wa?.replace(/\D/g, "")) return ev.klien_wa;
 	return ev.channel === "vendor" ? null : (ev.client_wa ?? null);
 }
+
+/** Kolom event yang menimpa salinan booking (lihat overlayEvent). */
+export const LIVE_EVENT_COLS =
+	"id, event_title, event_date, start_time, end_time, service_type, frame_size, unit_count, venue_name, venue_address, venue_city, google_maps_url, status, deleted_at, is_demo, pending_package_hours, package:packages(duration_hours), event_addons(addon_id, quantity, addon:addons(name))";
+
+export type LiveEvent = {
+	event_title: string | null;
+	event_date: string;
+	start_time: string | null;
+	end_time: string | null;
+	service_type: string | null;
+	frame_size: string | null;
+	unit_count: number | null;
+	venue_name: string | null;
+	venue_address: string | null;
+	venue_city: string | null;
+	google_maps_url: string | null;
+	status: string | null;
+	deleted_at: string | null;
+	is_demo: boolean | null;
+	pending_package_hours: number | null;
+	// to-one embed → object.
+	package: { duration_hours: number | null } | null;
+	event_addons: Array<{
+		addon_id: string;
+		quantity: number;
+		addon: { name: string | null } | null;
+	}> | null;
+};
+
+type Overlayable = {
+	status: string;
+	service_type: string;
+	package_hours: number;
+	frame_size: string | null;
+	unit_count: number;
+	addons: Array<{ addon_id: string; quantity: number; name?: string }>;
+	event_date: string;
+	start_time: string | null;
+	end_time: string | null;
+	venue_city: string | null;
+	detail: Detail;
+};
+
+/**
+ * Booking yang sudah jadi event: tanggal, jam, paket, add-on, venue, dan
+ * status dibaca dari EVENT. Owner mengedit event (bukan client_bookings), jadi
+ * salinan booking basi — klien melihat paket/tanggal lama, acara batal tetap
+ * "resmi" (audit portal 5 Des 2026, P1). Kosong di event → salinan dipakai.
+ */
+export function overlayEvent<T extends Overlayable>(b: T, e: LiveEvent): T {
+	const d: Detail = { ...b.detail };
+	if (e.event_title) d.nama_acara = e.event_title;
+	if (e.venue_name) d.venue_nama = e.venue_name;
+	if (e.venue_address) d.venue_alamat = e.venue_address;
+	if (e.venue_city) d.venue_kota = e.venue_city;
+	if (e.google_maps_url) d.maps_url = e.google_maps_url;
+	return {
+		...b,
+		// Event demo disembunyikan lewat deleted_at tapi tetap tampil di portal (DR-047).
+		status:
+			e.status === "cancelled" || (e.deleted_at && !e.is_demo)
+				? "batal"
+				: b.status,
+		event_date: e.event_date ?? b.event_date,
+		start_time: e.start_time ?? b.start_time,
+		end_time: e.end_time ?? b.end_time,
+		service_type: e.service_type ?? b.service_type,
+		package_hours: Number(
+			e.package?.duration_hours ?? e.pending_package_hours ?? b.package_hours,
+		),
+		frame_size: e.frame_size ?? b.frame_size,
+		unit_count: e.unit_count ?? b.unit_count,
+		venue_city: e.venue_city ?? b.venue_city,
+		// Nama ikut dibawa: add-on non-publik (mis. cetak banner) tidak ada di katalog portal.
+		addons: e.event_addons
+			? e.event_addons.map((a) => ({
+					addon_id: a.addon_id,
+					quantity: a.quantity,
+					...(a.addon?.name ? { name: a.addon.name } : {}),
+				}))
+			: b.addons,
+		detail: d,
+	};
+}

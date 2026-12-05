@@ -7,6 +7,9 @@ import {
 	type CatalogProduct,
 	type Detail,
 	groupCatalog,
+	LIVE_EVENT_COLS,
+	type LiveEvent,
+	overlayEvent,
 	type Payer,
 	type PublicAddonRow,
 	type PublicPackageRow,
@@ -91,7 +94,8 @@ export type PortalBooking = {
 	package_hours: number;
 	frame_size: string | null;
 	unit_count: number;
-	addons: Array<{ addon_id: string; quantity: number }>;
+	/** name: dari event (add-on non-publik tidak ada di katalog portal). */
+	addons: Array<{ addon_id: string; quantity: number; name?: string }>;
 	quoted_total: number;
 	event_date: string;
 	start_time: string | null;
@@ -147,7 +151,31 @@ export async function loadMyBooking(
 		(await vendorSettingsForBooking(booking))?.portal_enabled === false
 	)
 		return null;
-	return booking;
+	return (await withLiveEvent([booking]))[0];
+}
+
+/** Booking yang sudah jadi event → data acara dibaca dari event (overlayEvent). */
+async function withLiveEvent(rows: PortalBooking[]): Promise<PortalBooking[]> {
+	const ids = [
+		...new Set(rows.map((b) => b.event_id).filter((x): x is string => !!x)),
+	];
+	if (ids.length === 0) return rows;
+	const { data, error } = await createAdminClient()
+		.from("events")
+		.select(LIVE_EVENT_COLS)
+		.in("id", ids);
+	// Gagal baca event → tampilkan salinan booking (lebih baik dari halaman kosong), tapi tercatat.
+	if (error) {
+		console.error("[portal] baca event untuk dashboard:", error.message);
+		return rows;
+	}
+	const byId = new Map(
+		(data ?? []).map((e) => [e.id as string, e as unknown as LiveEvent]),
+	);
+	return rows.map((b) => {
+		const e = b.event_id ? byId.get(b.event_id) : undefined;
+		return e ? overlayEvent(b, e) : b;
+	});
 }
 
 export async function loadMyBookings(
@@ -165,11 +193,13 @@ export async function loadMyBookings(
 		.select(BOOKING_COLS)
 		.in("id", ids)
 		.order("event_date", { ascending: true });
-	return (data ?? []).map((b) => ({
-		...(b as Omit<PortalBooking, "role">),
-		quoted_total: Number(b.quoted_total),
-		role: (ms ?? []).find((m) => m.booking_id === b.id)?.role,
-	})) as PortalBooking[];
+	return withLiveEvent(
+		(data ?? []).map((b) => ({
+			...(b as Omit<PortalBooking, "role">),
+			quoted_total: Number(b.quoted_total),
+			role: (ms ?? []).find((m) => m.booking_id === b.id)?.role,
+		})) as PortalBooking[],
+	);
 }
 
 /** Harga ulang dari katalog sekarang (dipakai saat buat draf & tampilan). */

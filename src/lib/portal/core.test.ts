@@ -11,10 +11,12 @@ import {
 	daysUntil,
 	extractWaCode,
 	groupCatalog,
+	type LiveEvent,
 	missingForDp,
 	newWaCode,
 	nomorKlienUtama,
 	normPromo,
+	overlayEvent,
 	parseInstagram,
 	parseStageGroups,
 	payerFromCommissionMode,
@@ -663,5 +665,70 @@ test("nomorKlienUtama: WA klien dulu, WA Pembooking hanya kalau bukan lewat vend
 	assert.equal(
 		nomorKlienUtama({ klien_wa: "-", client_wa: "0813", channel: "direct" }),
 		"0813",
+	);
+});
+
+test("dashboard membaca data acara dari event, bukan salinan booking", () => {
+	const b = {
+		status: "resmi",
+		service_type: "photobooth",
+		package_hours: 2,
+		frame_size: "2R",
+		unit_count: 1,
+		addons: [{ addon_id: "a1", quantity: 1 }],
+		event_date: "2026-12-19",
+		start_time: "10:00:00",
+		end_time: "12:00:00",
+		venue_city: "Bogor",
+		detail: { nama_acara: "Rina & Dimas", venue_nama: "Gedung Lama" },
+	};
+	const ev: LiveEvent = {
+		event_title: null,
+		event_date: "2026-12-20",
+		start_time: "18:00:00",
+		end_time: null,
+		service_type: "photobooth",
+		frame_size: "4R",
+		unit_count: 1,
+		venue_name: "Gedung Baru",
+		venue_address: null,
+		venue_city: "Bogor",
+		google_maps_url: null,
+		status: "upcoming",
+		deleted_at: null,
+		is_demo: false,
+		pending_package_hours: null,
+		package: { duration_hours: 3 },
+		event_addons: [
+			{ addon_id: "banner", quantity: 1, addon: { name: "Cetak Banner" } },
+		],
+	};
+	const o = overlayEvent(b, ev);
+	assert.equal(o.event_date, "2026-12-20");
+	assert.equal(o.start_time, "18:00:00");
+	assert.equal(o.end_time, "12:00:00", "kosong di event → salinan dipakai");
+	assert.equal(o.package_hours, 3);
+	assert.equal(o.frame_size, "4R");
+	assert.equal(o.status, "resmi");
+	assert.equal(o.detail.venue_nama, "Gedung Baru");
+	assert.equal(o.detail.nama_acara, "Rina & Dimas");
+	assert.deepEqual(o.addons, [
+		{ addon_id: "banner", quantity: 1, name: "Cetak Banner" },
+	]);
+	// Batal / terhapus di Ops → batal di portal; event demo tetap tampil.
+	assert.equal(overlayEvent(b, { ...ev, status: "cancelled" }).status, "batal");
+	assert.equal(
+		overlayEvent(b, { ...ev, deleted_at: "2026-12-01" }).status,
+		"batal",
+	);
+	assert.equal(
+		overlayEvent(b, { ...ev, deleted_at: "2026-12-01", is_demo: true }).status,
+		"resmi",
+	);
+	// Ukuran menyusul: paket belum ada → jam dari pending_package_hours.
+	assert.equal(
+		overlayEvent(b, { ...ev, package: null, pending_package_hours: 4 })
+			.package_hours,
+		4,
 	);
 });

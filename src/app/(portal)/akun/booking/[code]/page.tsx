@@ -62,6 +62,7 @@ import {
 	loadDesignState,
 	signedUrls,
 } from "@/lib/portal/design-server";
+import { linkClientEvents } from "@/lib/portal/event-booking";
 import { previewPerson } from "@/lib/portal/preview";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toWaPhone } from "@/lib/whatsapp";
@@ -106,7 +107,15 @@ export default async function BookingDetailPage({
 	const preview = await previewPerson(code.toUpperCase());
 	const person = preview ?? (await getPortalPerson());
 	if (!person) redirect("/akun");
-	const b = await loadMyBooking(person, code.toUpperCase());
+	let b = await loadMyBooking(person, code.toUpperCase());
+	// Link dari WA (mis. draf desain) untuk acara yang belum tertaut ke akun ini:
+	// tautkan dulu kalau nomor klien utamanya sama (DR-087), baru buka.
+	if (!b && !preview) {
+		await linkClientEvents(person).catch((e) =>
+			console.error("[portal] tautan otomatis event klien:", e),
+		);
+		b = await loadMyBooking(person, code.toUpperCase());
+	}
 	if (!b) {
 		// Kode benar tapi yang login bukan anggotanya → jelaskan, jangan 404.
 		const { data: other } = await createAdminClient()
@@ -613,14 +622,11 @@ export default async function BookingDetailPage({
 				: b.frame_size === "4R"
 					? "4R"
 					: null;
-	const addonList = (
-		(b.addons ?? []) as Array<{ addon_id: string; quantity: number }>
-	)
+	const addonList = (b.addons ?? [])
 		.map((a) => {
-			const row = catalog.addons.find((x) => x.id === a.addon_id);
-			return row
-				? `${row.name}${a.quantity > 1 ? ` ×${a.quantity}` : ""}`
-				: null;
+			const name =
+				catalog.addons.find((x) => x.id === a.addon_id)?.name ?? a.name;
+			return name ? `${name}${a.quantity > 1 ? ` ×${a.quantity}` : ""}` : null;
 		})
 		.filter(Boolean)
 		.join(", ");
