@@ -23,7 +23,12 @@ const KARTU =
  * klien, dan draf belum DP. Dipakai Booking Masuk (antrean tunggal owner) dan Booking Portal — satu sumber.
  * Klien yang juga punya kartu bot terbuka diberi tanda supaya tidak diproses dua kali.
  */
-export async function WebQueue({ drafts = true }: { drafts?: boolean }) {
+export async function WebQueue({
+	semua = true,
+}: {
+	/** Tautan ke halaman Booking Portal (dimatikan di halaman itu sendiri). */
+	semua?: boolean;
+}) {
 	const supabase = await createClient();
 	const [subsRes, reqRes, inboxRes, terbuka] = await Promise.all([
 		supabase
@@ -89,12 +94,14 @@ export async function WebQueue({ drafts = true }: { drafts?: boolean }) {
 		<section className="space-y-2">
 			<div className="flex items-baseline justify-between gap-3 pt-2">
 				<h2 className="text-[15px] font-semibold">Dari halaman booking web</h2>
-				<Link
-					href="/operations/portal"
-					className="shrink-0 text-[13px] font-medium underline"
-				>
-					Semua booking web
-				</Link>
+				{semua ? (
+					<Link
+						href="/operations/portal"
+						className="shrink-0 text-[13px] font-medium underline"
+					>
+						Semua booking web
+					</Link>
+				) : null}
 			</div>
 			{error ? (
 				<p className="rounded-xl bg-rose-50 px-4 py-3 text-[13px] text-rose-800">
@@ -193,7 +200,7 @@ export async function WebQueue({ drafts = true }: { drafts?: boolean }) {
 				</>
 			) : null}
 
-			{drafts && draf.length > 0 ? (
+			{draf.length > 0 ? (
 				<>
 					<h3 className="pt-1 text-[13px] font-semibold text-muted-foreground">
 						Draf, belum DP ({draf.length})

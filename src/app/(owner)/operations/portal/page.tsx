@@ -65,7 +65,7 @@ export default async function PortalBookingsPage() {
 				</p>
 			)}
 
-			<WebQueue />
+			<WebQueue semua={false} />
 
 			{leads.length > 0 && (
 				<>
