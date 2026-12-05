@@ -345,7 +345,7 @@ Booth landing / ?promo= ──────────────────�
 | **Cek tanggal publik** (`/cek-tanggal` atau kotak di landing & website) | Menjawab pertanyaan nomor satu tanpa chat. |
 | **Kartu galeri + "Pesan lagi" setelah acara** | Klien lama & referensi teman; dashboard tetap berguna setelah hari H. |
 | **Minta ulasan setelah acara** → testimoni asli di landing | Website memakai testimoni placeholder; ini sumber yang jujur. |
-| **Halaman angka portal untuk owner** (kunjungan → langkah → verifikasi → draf → DP) | Supaya keputusan berikutnya pakai data. |
+| ✅ **Halaman angka portal untuk owner** (6 Des) — bukan halaman baru: kartu "Booking online" di Website › Pengunjung dapat daftar **Hasil**: kirim rincian ke admin (WA), booking web masuk, kirim bukti DP, DP diterima jadi acara, dalam periode yang sama (7/30/90 hari). Booking web = `client_bookings` non-demo, bukan salinan event admin (`undangan-admin`). Persen terhadap orang yang membuka halaman booking; disembunyikan selama data langkah belum ada. Data per 6 Des masih tipis: 90 hari = 1 booking web (kedaluwarsa), data langkah baru terkumpul sejak 5 Des. | Supaya keputusan berikutnya pakai data. |
 | **Setelan portal di Pengaturan** (galeri, biaya batal, DP minimum) | Tanpa SQL. |
 | QRIS Midtrans (fase 4) | Butuh akun produksi; nanti. |
 
