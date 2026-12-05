@@ -8,7 +8,7 @@ import {
 	processFrame,
 	readFrame,
 } from "@/lib/design/process-frame";
-import { nameFromFile } from "@/lib/design/template-name";
+import { kodeFromFile, nameFromFile } from "@/lib/design/template-name";
 import type { FrameSize } from "@/lib/portal/design";
 import { cn } from "@/lib/utils";
 import { checker, FrameUploader, uploadTemplate } from "./frame-uploader";
@@ -139,6 +139,7 @@ export function BatchFrameUploader({
 					processFrame(await readFrame(it.file)),
 					it.name,
 					category,
+					kodeFromFile(it.file.name),
 				);
 				ok++;
 				setItems((xs) => xs.filter((x) => x.id !== it.id));
@@ -359,6 +360,11 @@ function Row({
 				/>
 				<p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-muted-foreground">
 					{it.status === "reading" && <span>Membaca {it.file.name}…</span>}
+					{kodeFromFile(it.file.name) && (
+						<span className="tabular rounded-full bg-foreground px-2 py-px text-[11px] font-semibold text-background">
+							{kodeFromFile(it.file.name)}
+						</span>
+					)}
 					{chip && !bad && (
 						<span
 							className={cn(

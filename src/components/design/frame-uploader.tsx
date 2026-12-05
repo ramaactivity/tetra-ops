@@ -9,6 +9,7 @@ import {
 } from "@/lib/actions/design-admin";
 import { DEFAULT_TOLERANCE } from "@/lib/design/chroma";
 import { type FrameResult, toPngBlob } from "@/lib/design/process-frame";
+import { kodeFromFile } from "@/lib/design/template-name";
 import { cn } from "@/lib/utils";
 import { useFrame } from "./use-frame";
 
@@ -20,6 +21,8 @@ export async function uploadTemplate(
 	r: FrameResult,
 	name: string,
 	category: string,
+	/** Kode katalog dari nama file ("4R-07 …"), DR-088. */
+	kode: string | null = null,
 ): Promise<void> {
 	if (r.error || !r.frameSize)
 		throw new Error(r.error ?? "Ukuran tidak dikenali.");
@@ -43,6 +46,7 @@ export async function uploadTemplate(
 		previewPath: up.path,
 		textMode: "baked",
 		slotCount: r.slots.length,
+		kode,
 	});
 	if (!res.ok) throw new Error(res.error);
 }
@@ -82,7 +86,12 @@ export function FrameUploader({
 		if (!r) return;
 		setSaving(true);
 		try {
-			await uploadTemplate(r, name, category);
+			await uploadTemplate(
+				r,
+				name,
+				category,
+				initialFile ? kodeFromFile(initialFile.name) : null,
+			);
 			toast.success("Template ditambahkan");
 			onDone();
 		} catch (e) {

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { normalKode, ukuranKode } from "@/lib/design/template-name";
 import { checkDesignFile, FRAME_SIZES, readPngInfo } from "@/lib/portal/design";
 import { syncEventDesignStatus } from "@/lib/portal/design-server";
 import { portalUrl, sendClientWa } from "@/lib/portal/notify";
@@ -212,13 +213,42 @@ const TemplateSchema = z.object({
 	slotCount: z.number().int().min(0).max(12).optional(),
 	boothLayoutId: z.union([z.uuid(), z.literal("")]).optional(),
 	boothPresetId: z.string().trim().max(60).optional(),
+	kode: z.string().trim().max(12).nullish(),
 });
+
+/** Kode katalog: format + ukuran sesuai awalan. undefined = tidak diubah. */
+function cekKode(
+	raw: string | null | undefined,
+	frameSize: string,
+): { kode: string | null } | { error: string } {
+	if (!raw) return { kode: null };
+	const kode = normalKode(raw);
+	if (!kode)
+		return {
+			error: `Kode "${raw}" bukan format katalog (mis. 4R-07, 2R-07A, PL-12).`,
+		};
+	if (ukuranKode(kode) !== frameSize)
+		return {
+			error: `Kode ${kode} untuk ukuran ${ukuranKode(kode)}, template ini ${frameSize}.`,
+		};
+	return { kode };
+}
+
+const kodeDobel = (
+	e: { code?: string; message: string },
+	kode: string | null,
+) =>
+	e.code === "23505" && kode
+		? `Kode ${kode} sudah dipakai template lain.`
+		: e.message;
 
 /** Template manual (PNG overlay, biasanya teks bawaan). Ukuran dicek dari header PNG. */
 export async function createDesignTemplate(raw: unknown): Promise<Result> {
 	await requireOwnerLevel();
 	const p = TemplateSchema.safeParse(raw);
 	if (!p.success) return { ok: false, error: p.error.issues[0].message };
+	const k = cekKode(p.data.kode, p.data.frameSize);
+	if ("error" in k) return { ok: false, error: k.error };
 	if (p.data.previewPath.endsWith(".png")) {
 		const head = await r2Get(p.data.previewPath, 4096);
 		const info = head ? readPngInfo(head.bytes) : null;
@@ -246,8 +276,12 @@ export async function createDesignTemplate(raw: unknown): Promise<Result> {
 			source: "manual",
 			booth_layout_id: p.data.boothLayoutId || null,
 			booth_preset_id: p.data.boothPresetId || null,
+			kode: k.kode,
 		});
-	if (error) return { ok: false, error: error.message };
+	if (error) {
+		if (error.code === "23505") await r2Delete([p.data.previewPath]);
+		return { ok: false, error: kodeDobel(error, k.kode) };
+	}
 	revalidatePath("/design/templates");
 	return { ok: true };
 }
@@ -266,6 +300,7 @@ const PatchSchema = z
 		is_active: z.boolean(),
 		featured: z.boolean(),
 		sort: z.number().int().min(-9999).max(9999),
+		kode: z.string().trim().max(12).nullable(),
 	})
 	.partial();
 
@@ -279,17 +314,31 @@ export async function updateDesignTemplate(
 		return { ok: false, error: "Template tidak ditemukan." };
 	const p = PatchSchema.safeParse(raw);
 	if (!p.success) return { ok: false, error: p.error.issues[0].message };
-	const { error } = await createAdminClient()
+	const admin = createAdminClient();
+	let kode: string | null | undefined;
+	if (p.data.kode !== undefined) {
+		const { data: t } = await admin
+			.from("design_templates")
+			.select("frame_size")
+			.eq("id", id)
+			.maybeSingle();
+		if (!t) return { ok: false, error: "Template tidak ditemukan." };
+		const k = cekKode(p.data.kode, t.frame_size as string);
+		if ("error" in k) return { ok: false, error: k.error };
+		kode = k.kode;
+	}
+	const { error } = await admin
 		.from("design_templates")
 		.update({
 			...p.data,
+			...(kode !== undefined ? { kode } : {}),
 			...(p.data.category !== undefined
 				? { category: p.data.category || null }
 				: {}),
 			updated_at: new Date().toISOString(),
 		})
 		.eq("id", id);
-	if (error) return { ok: false, error: error.message };
+	if (error) return { ok: false, error: kodeDobel(error, kode ?? null) };
 	revalidatePath("/design/templates");
 	return { ok: true };
 }
@@ -428,4 +477,16 @@ export async function syncBoothTemplates(): Promise<
 		ok: true,
 		note: `${baru} template baru, ${diperbarui} diperbarui${dilewati ? `, ${dilewati} dilewati (format tidak cocok)` : ""}.`,
 	};
+}
+
+/** "Katalog berkode sudah lengkap" (DR-088): bot boleh menyimpulkan kode salah ketik. */
+export async function setKatalogKodeLengkap(on: boolean): Promise<Result> {
+	await requireOwnerLevel();
+	const { error } = await createAdminClient()
+		.from("system_config")
+		.update({ value: on, updated_at: new Date().toISOString() })
+		.eq("key", "design.katalog_kode_lengkap");
+	if (error) return { ok: false, error: error.message };
+	revalidatePath("/design/templates");
+	return { ok: true };
 }

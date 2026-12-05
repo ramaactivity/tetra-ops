@@ -15,20 +15,26 @@ export const dynamic = "force-dynamic";
  */
 export default async function DesignTemplatesPage() {
 	const supabase = await createClient();
-	const [{ data, error }, { data: used }] = await Promise.all([
-		supabase
-			.from("design_templates")
-			.select(
-				"id, name, category, frame_size, orientation, preview_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at",
-			)
-			.order("featured", { ascending: false })
-			.order("sort")
-			.order("created_at", { ascending: false }),
-		supabase
-			.from("design_requests")
-			.select("template_id")
-			.not("template_id", "is", null),
-	]);
+	const [{ data, error }, { data: used }, { data: katalog }] =
+		await Promise.all([
+			supabase
+				.from("design_templates")
+				.select(
+					"id, kode, name, category, frame_size, orientation, preview_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at",
+				)
+				.order("featured", { ascending: false })
+				.order("sort")
+				.order("created_at", { ascending: false }),
+			supabase
+				.from("design_requests")
+				.select("template_id")
+				.not("template_id", "is", null),
+			supabase
+				.from("system_config")
+				.select("value")
+				.eq("key", "design.katalog_kode_lengkap")
+				.maybeSingle(),
+		]);
 	const rows = data ?? [];
 	const urls = await signedUrls(
 		rows
@@ -51,6 +57,7 @@ export default async function DesignTemplatesPage() {
 
 	const templates: StudioTemplate[] = rows.map((t) => ({
 		id: t.id as string,
+		kode: (t.kode as string | null) ?? null,
 		name: t.name as string,
 		category: (t.category as string | null) ?? null,
 		frame_size: t.frame_size as string,
@@ -79,6 +86,7 @@ export default async function DesignTemplatesPage() {
 				boothReady={Boolean(boothUrl && process.env.TETRA_BOOTH_API_TOKEN)}
 				boothAdminUrl={boothUrl ? `${boothUrl}/admin/templates` : null}
 				lastSynced={lastSynced}
+				katalogLengkap={katalog?.value === true}
 			/>
 		</Container>
 	);

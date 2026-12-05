@@ -34,6 +34,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import {
 	deleteDesignTemplate,
+	setKatalogKodeLengkap,
 	syncBoothTemplates,
 	updateDesignTemplate,
 } from "@/lib/actions/design-admin";
@@ -42,6 +43,7 @@ import { BatchFrameUploader } from "./batch-frame-uploader";
 
 export type StudioTemplate = {
 	id: string;
+	kode: string | null;
 	name: string;
 	category: string | null;
 	frame_size: string;
@@ -97,11 +99,13 @@ export function TemplateStudio({
 	boothReady,
 	boothAdminUrl,
 	lastSynced,
+	katalogLengkap,
 }: {
 	templates: StudioTemplate[];
 	boothReady: boolean;
 	boothAdminUrl: string | null;
 	lastSynced: string | null;
+	katalogLengkap: boolean;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -137,7 +141,9 @@ export function TemplateStudio({
 						: true,
 		)
 		.filter((t) =>
-			`${t.name} ${t.category ?? ""}`.toLowerCase().includes(q.toLowerCase()),
+			`${t.kode ?? ""} ${t.name} ${t.category ?? ""}`
+				.toLowerCase()
+				.includes(q.toLowerCase()),
 		);
 
 	const run = (
@@ -240,6 +246,31 @@ export function TemplateStudio({
 							: "Belum pernah sinkron dari Booth."
 						: "Koneksi ke Booth belum diatur — sementara pakai template PNG manual."}
 				</p>
+				<div className="border-border-subtle mt-3 flex items-center gap-3 border-t pt-3">
+					<div className="min-w-0 flex-1">
+						<p className="text-[13.5px] font-semibold">
+							Katalog berkode sudah lengkap
+						</p>
+						<p className="type-caption text-muted-foreground">
+							{live.filter((t) => t.kode).length} template punya kode. Nyalakan
+							setelah semua file katalog masuk — baru setelah itu bot boleh
+							bilang ke klien kalau kodenya tidak ada.
+						</p>
+					</div>
+					<Switch
+						checked={katalogLengkap}
+						disabled={pending}
+						aria-label="Katalog berkode sudah lengkap"
+						onCheckedChange={() =>
+							run(
+								() => setKatalogKodeLengkap(!katalogLengkap),
+								katalogLengkap
+									? "Katalog ditandai belum lengkap"
+									: "Katalog ditandai lengkap",
+							)
+						}
+					/>
+				</div>
 			</section>
 
 			<dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -347,7 +378,7 @@ export function TemplateStudio({
 									<LayoutTemplate className="size-6 text-muted-foreground" />
 								)}
 								<span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold shadow-sm">
-									{t.frame_size}
+									{t.kode ?? t.frame_size}
 									{t.orientation === "landscape" ? " · L" : ""}
 								</span>
 								<button
@@ -429,7 +460,7 @@ export function TemplateStudio({
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end">
 											<DropdownMenuItem onClick={() => setEditing(t)}>
-												<Pencil className="size-4" /> Ubah nama & tema
+												<Pencil className="size-4" /> Ubah nama, kode & tema
 											</DropdownMenuItem>
 											{t.url && (
 												<DropdownMenuItem
@@ -532,9 +563,14 @@ function EditForm({
 	t: StudioTemplate;
 	themes: string[];
 	pending: boolean;
-	onSave: (p: { name: string; category: string | null }) => void;
+	onSave: (p: {
+		name: string;
+		category: string | null;
+		kode: string | null;
+	}) => void;
 }) {
 	const [name, setName] = useState(t.name);
+	const [kode, setKode] = useState(t.kode ?? "");
 	const [category, setCategory] = useState(t.category ?? "");
 	const input =
 		"border-border-default bg-background h-10 w-full rounded-xl border px-3 text-sm";
@@ -547,6 +583,21 @@ function EditForm({
 					onChange={(e) => setName(e.target.value)}
 					className={input}
 				/>
+			</label>
+			<label className="block space-y-1">
+				<span className="text-[13px] font-medium">Kode katalog</span>
+				<input
+					value={kode}
+					onChange={(e) => setKode(e.target.value.toUpperCase())}
+					placeholder={
+						t.frame_size === "polaroid" ? "PL-12" : `${t.frame_size}-07`
+					}
+					spellCheck={false}
+					className={cn(input, "tabular")}
+				/>
+				<span className="type-caption text-muted-foreground">
+					Kode yang klien sebut ke bot. Kosongkan kalau belum ada.
+				</span>
 			</label>
 			<div className="space-y-1.5">
 				<span className="text-[13px] font-medium">Tema</span>
@@ -569,7 +620,11 @@ function EditForm({
 					type="button"
 					disabled={pending || name.trim().length < 2}
 					onClick={() =>
-						onSave({ name: name.trim(), category: category || null })
+						onSave({
+							name: name.trim(),
+							category: category || null,
+							kode: kode.trim() || null,
+						})
 					}
 					className="bg-foreground text-background h-9 rounded-full px-5 text-[13px] font-medium disabled:opacity-40"
 				>

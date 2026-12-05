@@ -1970,3 +1970,14 @@ Yekki (Acara Natal 19 Des, event buatan admin lewat WA) verifikasi nomor di book
 3. **Akses bot:** `POST /api/bot/dashboard-klien {phone, event_id?, name?}` (API spec §25) melakukan hal yang sama dengan tombol owner untuk nomor klien utama, lalu mengembalikan link masuk satu-ketuk (14 hari). Nomor selain klien utama → 404. Endpoint tidak mengirim WA; kalimat dan kapan dipakai ditentukan Hermes (cs-wa).
 4. Tombol owner, tautan otomatis, dan endpoint bot memakai satu jalur (`joinEventBooking` + `ensurePortalPerson`, event-booking.ts).
 5. Tidak ada backfill: event lama tertaut saat kliennya membuka dashboard atau saat bot/owner membuat link.
+
+## DR-088: Kode katalog frame + desain frame dari booking (Rama via hermes-90, 5 Des 2026)
+
+### Context
+Rama: desain frame punya kolom sendiri di booking engine (bukan catatan crew), dan klien bisa menyebut kode katalog ("4R-07") ke bot — diketik atau dibaca dari screenshot katalog. Kontrak dengan sesi HERMES (kartu t_bee0fefb): data POST /api/bot/booking tetap flat + kunci baru `kode_frame`; GET /api/bot/frame untuk konfirmasi ke klien.
+
+### Decision
+1. **Tidak ada sistem desain ketiga.** Desain frame per event = `design_requests` yang sudah ada (mode template/custom/upload, template_id, brief jsonb, stage, Antrean Desain). Event tanpa portal mendapat booking portal lewat `ensureEventBooking` (pola yang sama dengan semua event vendor), jadi `booking_id` tetap NOT NULL dan jalur file/ACC portal tidak berubah.
+2. **Tahap 1 (live):** `design_templates.kode` (migrasi `20261205d`, unik, CHECK `^(2R|4R|PL)-\d{2,3}[A-Z]?$`, huruf besar, kode saja). Diisi dari nama file unggahan ("4R-07 Floral Gold.png" → kode 4R-07, nama "Floral Gold"; `kodeFromFile`/`nameFromFile`) atau diedit di /design/templates. Awalan harus cocok dengan ukuran template; kode dobel ditolak. Sinkron Booth tidak menyentuh kolom ini.
+3. Setelan `design.katalog_kode_lengkap` (default mati), toggle "Katalog berkode sudah lengkap" di /design/templates. GET /api/bot/frame 404 → `{ok:false, katalog_siap}`; bot hanya boleh bilang "kode tidak ada di katalog" kalau katalog_siap true (unggahan bertahap tidak boleh jadi info palsu ke klien).
+4. Pemetaan bot (tahap 3): desain_frame "Template katalog"|"Custom"|"Desain sendiri" → mode template|custom|upload; nilai bebas lain → brief.catatan; kode_frame tanpa desain_frame → mode template; brief pakai kunci portal (`teks_frame` = teks yang dicetak, `subjudul`, `tanggal_frame`, `hashtag`, `tema`, `warna`, `catatan`) — keterangan bebas tidak pernah masuk teks yang dicetak.
