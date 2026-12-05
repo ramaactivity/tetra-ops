@@ -268,7 +268,8 @@ Booth landing / ?promo= ──────────────────�
 
 **P2 — pintu masuk & pengukuran**
 12. ✅ Link dashboard di invoice, kuitansi, dan nota lunas yang tertaut acara: footer PDF + satu baris di pesan WA
-    bawaan (8cf80729). Quotation tidak (belum ada acara), render API merek lain tidak. ⏳ QR dilewati: PDF dibaca di
+    bawaan (8cf80729), hanya kalau penerima = nomor klien utama (401b0f62, masukan hermes-c4: WO/PIC dapat dashboard
+    kosong). Quotation tidak (belum ada acara), render API merek lain tidak. ⏳ QR dilewati: PDF dibaca di
     HP yang sama, QR tidak bisa dipindai dari layar sendiri. Pesan galeri & pengingat H-1 belum.
 13. ✅ Gambar OG 1200×630 palet Booth v4 + `og:*` lengkap, tetap noindex (a68d95f1). Terlihat di produksi.
 14. ✅ Website (repo website 39a333b): hero "Lihat Galeri" → "Booking Online"; semua tautan booking (header, menu HP,
