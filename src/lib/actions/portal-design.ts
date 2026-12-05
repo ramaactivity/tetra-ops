@@ -6,6 +6,7 @@ import { getPortalPerson, rateLimit } from "@/lib/portal/auth";
 import { configNumber, loadMyBooking } from "@/lib/portal/data";
 import {
 	checkDesignFile,
+	DESIGN_FILE_MIME,
 	FRAME_SIZES,
 	readPngInfo,
 	revisionLeft,
@@ -144,15 +145,6 @@ export async function submitDesignBrief(
 	return { ok: true };
 }
 
-const FILE_MIME: Record<string, string> = {
-	"image/jpeg": "jpg",
-	"image/png": "png",
-	"image/webp": "webp",
-	"image/heic": "heic",
-	"image/heif": "heif",
-	"application/pdf": "pdf",
-};
-
 /** Upload referensi / logo langsung ke Storage privat (signed upload URL). */
 export async function requestDesignFileUpload(
 	code: string,
@@ -161,7 +153,7 @@ export async function requestDesignFileUpload(
 ): Promise<{ ok: true; path: string; uploadUrl: string } | Fail> {
 	const r = await myRequest(code, requestId);
 	if ("error" in r) return { ok: false, error: r.error };
-	const ext = FILE_MIME[file.type];
+	const ext = DESIGN_FILE_MIME[file.type];
 	if (!ext)
 		return { ok: false, error: "Format harus gambar (JPG/PNG/HEIC) atau PDF." };
 	if (file.size <= 0 || file.size > 25 * 1024 * 1024)

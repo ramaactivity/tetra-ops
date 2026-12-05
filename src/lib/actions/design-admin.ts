@@ -4,10 +4,15 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { normalKode, ukuranKode } from "@/lib/design/template-name";
-import { checkDesignFile, FRAME_SIZES, readPngInfo } from "@/lib/portal/design";
+import {
+	checkDesignFile,
+	DESIGN_FILE_MIME,
+	FRAME_SIZES,
+	readPngInfo,
+} from "@/lib/portal/design";
 import { syncEventDesignStatus } from "@/lib/portal/design-server";
 import { portalUrl, sendClientWa } from "@/lib/portal/notify";
-import { r2Delete, r2Get, r2UploadUrl } from "@/lib/storage/r2";
+import { r2Delete, r2Exists, r2Get, r2UploadUrl } from "@/lib/storage/r2";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -33,6 +38,76 @@ async function loadReq(requestId: string) {
 		.eq("id", requestId)
 		.maybeSingle();
 	return data;
+}
+
+/**
+ * Referensi dari WA (poster, flyer, banner, key visual klien) ditempel tim ke
+ * permintaan desain — tabel & folder sama dengan unggahan klien di portal,
+ * subfolder `tim/` (uploaded_by kosong = tim).
+ */
+export async function requestReferensiUpload(
+	requestId: string,
+	file: { type: string; size: number },
+): Promise<
+	{ ok: true; path: string; uploadUrl: string } | { ok: false; error: string }
+> {
+	await requireOwnerLevel();
+	const r = await loadReq(requestId);
+	if (!r) return { ok: false, error: "Permintaan desain tidak ditemukan." };
+	const ext = DESIGN_FILE_MIME[file.type];
+	if (!ext)
+		return { ok: false, error: "Format harus gambar (JPG/PNG/HEIC) atau PDF." };
+	if (file.size <= 0 || file.size > 25 * 1024 * 1024)
+		return { ok: false, error: "Ukuran file maksimal 25 MB." };
+	const path = `bookings/${r.booking_id}/desain/${r.id}/tim/${crypto.randomUUID()}.${ext}`;
+	return { ok: true, path, uploadUrl: r2UploadUrl(path, file.type, file.size) };
+}
+
+export async function addReferensi(
+	requestId: string,
+	raw: { kind: string; path: string; name: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+	await requireOwnerLevel();
+	const r = await loadReq(requestId);
+	if (!r) return { ok: false, error: "Permintaan desain tidak ditemukan." };
+	if (!raw.path.startsWith(`bookings/${r.booking_id}/desain/${r.id}/tim/`))
+		return { ok: false, error: "File tidak valid." };
+	if (!(await r2Exists(raw.path)))
+		return { ok: false, error: "File belum terupload. Coba lagi." };
+	const { error } = await createAdminClient()
+		.from("design_files")
+		.insert({
+			request_id: r.id,
+			kind: raw.kind === "logo" ? "logo" : "referensi",
+			path: raw.path,
+			file_name: raw.name.slice(0, 120),
+		});
+	if (error) return { ok: false, error: error.message };
+	revalidatePath("/design/portal");
+	return { ok: true };
+}
+
+/** Hapus referensi (salah tempel). Berkas klien maupun tim. */
+export async function hapusReferensi(
+	fileId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+	await requireOwnerLevel();
+	if (!z.uuid().safeParse(fileId).success)
+		return { ok: false, error: "File tidak valid." };
+	const admin = createAdminClient();
+	const { data, error } = await admin
+		.from("design_files")
+		.delete()
+		.eq("id", fileId)
+		.select("path")
+		.maybeSingle();
+	if (error) return { ok: false, error: error.message };
+	if (data?.path)
+		await r2Delete([data.path as string]).catch((e) =>
+			console.error("[referensi] hapus R2:", e),
+		);
+	revalidatePath("/design/portal");
+	return { ok: true };
 }
 
 /** Signed upload URL untuk PNG versi desain (maks 25 MB, batas bucket). */

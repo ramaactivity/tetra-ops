@@ -5,6 +5,16 @@
  */
 
 export const FRAME_SIZES = ["2R", "4R", "polaroid"] as const;
+
+/** Referensi / logo yang boleh diunggah (klien di portal & tim dari WA). */
+export const DESIGN_FILE_MIME: Record<string, string> = {
+	"image/jpeg": "jpg",
+	"image/png": "png",
+	"image/webp": "webp",
+	"image/heic": "heic",
+	"image/heif": "heif",
+	"application/pdf": "pdf",
+};
 export type FrameSize = (typeof FRAME_SIZES)[number];
 export type Orientation = "portrait" | "landscape";
 

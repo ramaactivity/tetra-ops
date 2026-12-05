@@ -135,6 +135,7 @@ export type DesignFile = {
 	kind: string;
 	file_name: string | null;
 	url: string | null;
+	pdf: boolean;
 };
 export type DesignRequestView = {
 	id: string;
@@ -226,6 +227,7 @@ export async function loadDesignState(
 				kind: f.kind,
 				file_name: f.file_name,
 				url: urls.get(f.path as string) ?? null,
+				pdf: (f.path as string).endsWith(".pdf"),
 			})),
 	}));
 }

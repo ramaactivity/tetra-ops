@@ -1,13 +1,18 @@
 import { Brush } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
-import { DesignerPanel } from "@/components/portal/designer-panel";
+import {
+	DesignerPanel,
+	ReferensiFiles,
+} from "@/components/portal/designer-panel";
 import { EmptyState } from "@/components/ui/empty-state";
+import { BRIEF_KEYS, BRIEF_LABEL } from "@/lib/design/frame-form";
 import { formatDateID } from "@/lib/format";
 import { STAGE_LABEL, type Stage } from "@/lib/portal/design";
 import {
 	type DesignRequestView,
 	loadDesignState,
+	signedUrls,
 } from "@/lib/portal/design-server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,7 +44,7 @@ export default async function DesignQueuePage() {
 	const { data, error } = await supabase
 		.from("design_requests")
 		.select(
-			"id, event_id, stage, approved_at, mode, template:design_templates(name), event:events(project_id, client_name, event_title, event_date), booking:client_bookings(public_code)",
+			"id, event_id, stage, approved_at, mode, template:design_templates(name, kode, frame_size, orientation, preview_path, preview_url), event:events(project_id, client_name, event_title, event_date), booking:client_bookings(public_code)",
 		)
 		.or(`stage.neq.acc,approved_at.gte.${since}`)
 		.order("updated_at", { ascending: false })
@@ -49,7 +54,14 @@ export default async function DesignQueuePage() {
 		event_id: string;
 		stage: Stage;
 		mode: string | null;
-		template: { name: string } | null;
+		template: {
+			name: string;
+			kode: string | null;
+			frame_size: string;
+			orientation: string;
+			preview_path: string | null;
+			preview_url: string | null;
+		} | null;
 		event: {
 			project_id: string;
 			client_name: string | null;
@@ -62,6 +74,13 @@ export default async function DesignQueuePage() {
 		(a, b) =>
 			ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage) ||
 			(a.event?.event_date ?? "").localeCompare(b.event?.event_date ?? ""),
+	);
+	const previews = await signedUrls(
+		rows.flatMap((r) =>
+			r.template?.preview_path && !r.template.preview_url
+				? [r.template.preview_path]
+				: [],
+		),
 	);
 	// ponytail: satu loadDesignState per event (N kecil, ±8 event/bulan); gabungkan kalau antrean membesar.
 	const states = new Map<string, DesignRequestView[]>();
@@ -134,40 +153,44 @@ export default async function DesignQueuePage() {
 									</span>
 								</div>
 
-								<div className="grid gap-1 text-[13px]">
-									<p>
-										<b>
-											{r.mode === "template"
-												? `Template: ${row.template?.name ?? "-"}`
-												: r.mode === "custom"
-													? "Custom"
-													: r.mode === "upload"
-														? "Desain dari klien — cek sebelum dipasang di Booth"
+								<div className="grid gap-1.5 text-[13px]">
+									<p className="font-semibold">
+										{r.mode === "template"
+											? "Template katalog"
+											: r.mode === "custom"
+												? "Custom"
+												: r.mode === "upload"
+													? "Desain dari klien — cek sebelum dipasang di Booth"
+													: Object.values(r.brief).some(Boolean)
+														? "Jenis desain belum dipilih"
 														: "Brief belum dikirim"}
-										</b>
 									</p>
-									{Object.entries(r.brief)
-										.filter(([, v]) => v)
-										.map(([k, v]) => (
-											<p key={k}>
-												<span className="text-muted-foreground">
-													{k.replace("_", " ")}:
-												</span>{" "}
-												{v}
-											</p>
-										))}
-									{r.files.map((f) => (
-										<a
-											key={f.id}
-											href={f.url ?? "#"}
-											target="_blank"
-											rel="noopener"
-											className="underline"
-										>
-											{f.kind}: {f.file_name}
-										</a>
+									{row.template && r.mode !== "upload" && (
+										<TemplateRef
+											t={row.template}
+											url={
+												row.template.preview_url ??
+												(row.template.preview_path
+													? (previews.get(row.template.preview_path) ?? null)
+													: null)
+											}
+											pesanan={r.size}
+											rujukan={r.mode === "custom"}
+										/>
+									)}
+									{r.brief.ubahan && (
+										<p className="whitespace-pre-line font-medium">
+											<b>Ubahan klien:</b> {r.brief.ubahan}
+										</p>
+									)}
+									{briefRows(r.brief).map(([k, label, v]) => (
+										<p key={k} className="whitespace-pre-line">
+											<span className="text-muted-foreground">{label}:</span>{" "}
+											{v}
+										</p>
 									))}
 								</div>
+								<ReferensiFiles r={r} />
 
 								{latest && (
 									<div className="flex gap-3">
@@ -223,4 +246,70 @@ export default async function DesignQueuePage() {
 			)}
 		</Container>
 	);
+}
+
+type TemplateInfo = {
+	name: string;
+	kode: string | null;
+	frame_size: string;
+	orientation: string;
+};
+
+/** Template katalog yang dipilih / dirujuk + tanda kalau ukuran pesanan beda. */
+function TemplateRef({
+	t,
+	url,
+	pesanan,
+	rujukan,
+}: {
+	t: TemplateInfo;
+	url: string | null;
+	pesanan: string | null;
+	rujukan: boolean;
+}) {
+	const beda = pesanan && pesanan.toLowerCase() !== t.frame_size.toLowerCase();
+	return (
+		<div className="flex items-center gap-3">
+			{url && (
+				// biome-ignore lint/performance/noImgElement: signed URL privat.
+				<img
+					src={url}
+					alt={t.name}
+					width={64}
+					height={80}
+					className="h-20 w-16 rounded-lg border border-border-subtle object-contain"
+				/>
+			)}
+			<div className="min-w-0">
+				<p className="truncate">
+					{rujukan && <span className="text-muted-foreground">Rujukan: </span>}
+					{t.kode && <b className="tabular">{t.kode}</b>}
+					{t.kode ? " · " : ""}
+					{t.name}
+				</p>
+				<p className="text-[12.5px] text-muted-foreground">
+					{t.frame_size} {t.orientation}
+				</p>
+				{beda && (
+					<p className="text-[12.5px] font-semibold text-amber-800">
+						Template {t.kode ?? t.frame_size} → dibuat ukuran {pesanan}
+					</p>
+				)}
+			</div>
+		</div>
+	);
+}
+
+/** Brief untuk desainer: urutan & label baku, ubahan tampil terpisah. */
+function briefRows(brief: Record<string, string>): [string, string, string][] {
+	const baku = BRIEF_KEYS.filter((k) => k !== "ubahan" && brief[k]).map(
+		(k): [string, string, string] => [k, BRIEF_LABEL[k], brief[k]],
+	);
+	const lain = Object.entries(brief)
+		.filter(
+			([k, v]) =>
+				v && typeof v === "string" && !(BRIEF_KEYS as string[]).includes(k),
+		)
+		.map(([k, v]): [string, string, string] => [k, k.replaceAll("_", " "), v]);
+	return [...baku, ...lain];
 }

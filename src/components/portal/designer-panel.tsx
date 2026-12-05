@@ -1,16 +1,21 @@
 "use client";
 
-import { Loader2, Play, Send, Upload } from "lucide-react";
+import { FileText, Loader2, Play, Plus, Send, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
 import {
 	addDesignVersion,
+	addReferensi,
 	adminCommentDesign,
+	hapusReferensi,
+	requestReferensiUpload,
 	requestVersionUpload,
 	startDesignWork,
 } from "@/lib/actions/design-admin";
+import { compressImage } from "@/lib/crew/image-compression";
 import {
 	checkDesignFile,
 	FRAME_SIZES,
@@ -195,6 +200,151 @@ export function DesignerPanel({ r }: { r: DesignRequestView }) {
 				>
 					<Send /> Kirim
 				</Button>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * Referensi & logo klien (portal atau ditempel tim dari WA): poster, flyer,
+ * banner, key visual — bahan brief untuk desain custom. Gambar tampil
+ * sebagai pratinjau supaya desainer tidak perlu membuka satu per satu.
+ */
+export function ReferensiFiles({ r }: { r: DesignRequestView }) {
+	const router = useRouter();
+	const confirm = useConfirm();
+	const [busy, setBusy] = useState(false);
+
+	async function upload(files: File[]) {
+		setBusy(true);
+		let ok = 0;
+		for (const file of files) {
+			try {
+				const f = await compressImage(file, {
+					targetMaxBytes: 3 * 1024 * 1024,
+				}).catch(() => file);
+				const up = await requestReferensiUpload(r.id, {
+					type: f.type,
+					size: f.size,
+				});
+				if (!up.ok) throw new Error(up.error);
+				const put = await fetch(up.uploadUrl, {
+					method: "PUT",
+					body: f,
+					headers: { "content-type": f.type },
+				});
+				if (!put.ok)
+					throw new Error("Upload gagal. Cek koneksi lalu coba lagi.");
+				const res = await addReferensi(r.id, {
+					kind: "referensi",
+					path: up.path,
+					name: file.name,
+				});
+				if (!res.ok) throw new Error(res.error);
+				ok++;
+			} catch (e) {
+				toast.error(
+					`${file.name}: ${e instanceof Error ? e.message : "gagal diunggah"}`,
+				);
+			}
+		}
+		if (ok) {
+			toast.success(`${ok} referensi ditambahkan`);
+			router.refresh();
+		}
+		setBusy(false);
+	}
+
+	async function hapus(id: string, name: string | null) {
+		if (
+			!(await confirm({
+				title: "Hapus referensi ini?",
+				description: name ?? undefined,
+				confirmLabel: "Hapus",
+				variant: "destructive",
+			}))
+		)
+			return;
+		const res = await hapusReferensi(id);
+		if (!res.ok) toast.error(res.error);
+		else router.refresh();
+	}
+
+	if (!r.files.length && r.stage === "acc") return null;
+	return (
+		<div className="space-y-2">
+			{r.files.length > 0 && (
+				<p className="text-[13px] font-medium">
+					Referensi klien · {r.files.length}
+				</p>
+			)}
+			<div className="flex flex-wrap gap-2">
+				{r.files.map((f) => (
+					<div key={f.id} className="group relative">
+						<a
+							href={f.url ?? "#"}
+							target="_blank"
+							rel="noopener"
+							title={f.file_name ?? undefined}
+							className="flex size-24 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-secondary"
+						>
+							{f.pdf || !f.url ? (
+								<span className="flex flex-col items-center gap-1 px-2 text-center text-[11px] text-muted-foreground">
+									<FileText className="size-5" />
+									<span className="line-clamp-2 break-all">
+										{f.file_name ?? "PDF"}
+									</span>
+								</span>
+							) : (
+								// biome-ignore lint/performance/noImgElement: signed URL privat.
+								<img
+									src={f.url}
+									alt={f.file_name ?? "Referensi"}
+									width={96}
+									height={96}
+									className="size-full object-cover"
+								/>
+							)}
+						</a>
+						{f.kind === "logo" && (
+							<span className="absolute bottom-1 left-1 rounded-full bg-background/90 px-1.5 text-[11px] font-medium">
+								Logo
+							</span>
+						)}
+						<button
+							type="button"
+							aria-label={`Hapus ${f.file_name ?? "referensi"}`}
+							onClick={() => hapus(f.id, f.file_name)}
+							className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border border-border-subtle bg-card text-muted-foreground shadow-sm hover:text-foreground"
+						>
+							<X className="size-3.5" />
+						</button>
+					</div>
+				))}
+				{r.stage !== "acc" && (
+					<label
+						className={`flex size-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-default px-2 text-center text-[11.5px] text-muted-foreground hover:text-foreground ${busy ? "pointer-events-none opacity-60" : ""}`}
+					>
+						{busy ? (
+							<Loader2 className="size-5 animate-spin" />
+						) : (
+							<Plus className="size-5" />
+						)}
+						Tambah referensi dari WA
+						<input
+							type="file"
+							multiple
+							accept="image/*,application/pdf"
+							className="sr-only"
+							disabled={busy}
+							onChange={(e) => {
+								const files = Array.from(e.target.files ?? []);
+								e.target.value = "";
+								if (files.length) upload(files);
+							}}
+						/>
+					</label>
+				)}
 			</div>
 		</div>
 	);
