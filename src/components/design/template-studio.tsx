@@ -4,6 +4,7 @@ import {
 	ExternalLink,
 	ImagePlus,
 	LayoutTemplate,
+	Maximize2,
 	MoreHorizontal,
 	Pencil,
 	RefreshCw,
@@ -403,6 +404,18 @@ export function TemplateStudio({
 										fill={t.featured ? "currentColor" : "none"}
 									/>
 								</button>
+								{t.url && (
+									<a
+										href={t.url}
+										target="_blank"
+										rel="noreferrer"
+										aria-label={`Lihat ${t.name} ukuran penuh`}
+										title="Lihat ukuran penuh"
+										className="text-foreground absolute bottom-2 right-2 grid size-8 place-items-center rounded-full bg-white/90 shadow-sm transition-transform hover:scale-105 active:scale-95"
+									>
+										<Maximize2 className="size-4" />
+									</a>
+								)}
 							</div>
 							<div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
 								<div className="min-w-0">
@@ -462,13 +475,6 @@ export function TemplateStudio({
 											<DropdownMenuItem onClick={() => setEditing(t)}>
 												<Pencil className="size-4" /> Ubah nama, kode & tema
 											</DropdownMenuItem>
-											{t.url && (
-												<DropdownMenuItem
-													onClick={() => window.open(t.url ?? "", "_blank")}
-												>
-													<ExternalLink className="size-4" /> Lihat ukuran penuh
-												</DropdownMenuItem>
-											)}
 											<DropdownMenuItem
 												variant="destructive"
 												onClick={async () => {
