@@ -56,7 +56,11 @@ const BACKDROP_WORDS: Array<[RegExp, string]> = [
 	// Banner dicetak Tetra (desain klien) — dicek dulu: teksnya sering memuat
 	// "dari klien" (Yessi 19 Nov jatuh ke Dari Klien).
 	[/cetak|banner|print/, "BG-CETAK-BANNER"],
-	[/dekor|dari klien|\bklien\b|vendor|sendiri/, "CLIENT-PROVIDED"],
+	[/luxury\s*#?0?1\b/, "BG-RENTAL-LUX-01"],
+	[/luxury\s*#?0?2\b/, "BG-RENTAL-LUX-02"],
+	// Dekor dari WO/EO/vendor ≠ dekor klien sendiri (Hermes 5 Des).
+	[/vendor|dari (wo|eo)\b/, "BG-VENDOR-DECOR"],
+	[/dekor|dari klien|\bklien\b|sendiri/, "CLIENT-PROVIDED"],
 	[/putih|white/, "BG-BASIC-WHITE"],
 	[/merah|red/, "BG-BASIC-RED"],
 	[/gold|emas/, "BG-BASIC-GOLD"],
@@ -68,10 +72,17 @@ const BACKDROP_WORDS: Array<[RegExp, string]> = [
 /** Nama backdrop bebas → id backdrop Tetra; "dekorasi acara" → Dari Klien. */
 export function matchBackdrop(
 	raw: string | null | undefined,
-	backdrops: Pick<BackdropOption, "id" | "code">[],
+	backdrops: Array<
+		Pick<BackdropOption, "id" | "code"> & { name?: string | null }
+	>,
 ): string {
-	const s = (raw ?? "").toLowerCase();
+	const s = (raw ?? "").trim().toLowerCase();
 	if (!s) return "";
+	// Nama/kode master persis (skill bot mengirim nama master) menang duluan.
+	const persis = backdrops.find(
+		(b) => b.code.toLowerCase() === s || b.name?.trim().toLowerCase() === s,
+	);
+	if (persis) return persis.id;
 	// Klien belum memutuskan ("masih dibahas: silver atau banner") → jangan menebak.
 	if (/masih|belum|\batau\b|\bor\b/.test(s)) return "";
 	const hit = BACKDROP_WORDS.find(([re]) => re.test(s));

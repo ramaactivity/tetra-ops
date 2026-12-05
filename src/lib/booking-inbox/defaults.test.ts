@@ -312,6 +312,21 @@ test("backdrop yang masih dibahas tidak ditebak", async () => {
 	assert.equal(matchBackdrop("cetak banner desain klien", bds), "banner");
 });
 
+test("backdrop: nama master persis menang; vendor ≠ dekor klien; rental luxury", async () => {
+	const { matchBackdrop } = await import("./defaults");
+	const bds = [
+		...backdrops,
+		{ id: "vd", code: "BG-VENDOR-DECOR", name: "Vendor Decor" },
+		{ id: "l1", code: "BG-RENTAL-LUX-01", name: "Backdrop Rental Luxury #01" },
+		{ id: "l2", code: "BG-RENTAL-LUX-02", name: "Backdrop Rental Luxury #02" },
+	];
+	assert.equal(matchBackdrop("Vendor Decor", bds), "vd");
+	assert.equal(matchBackdrop("Backdrop Rental Luxury #02", bds), "l2");
+	assert.equal(matchBackdrop("luxury 1", bds), "l1");
+	assert.equal(matchBackdrop("dekor dari WO", bds), "vd");
+	assert.equal(matchBackdrop("Dari Klien", bds), "client");
+});
+
 test("kategori: jenis bot dibaca dulu, nama acara memperjelas", () => {
 	assert.equal(
 		guessCategory({ nama_acara: "Acara Natal", jenis: "Keagamaan/Komunitas" }),
