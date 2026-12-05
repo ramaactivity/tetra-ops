@@ -4,6 +4,7 @@ import type {
 	BookingFormDefaults,
 	PackageOption,
 } from "@/components/booking/booking-form";
+import { FRAME_BOT_KEYS } from "@/lib/design/frame-form";
 import { parseTimeRange } from "@/lib/documents/booking-defaults";
 import { formatInstagram, parseInstagram } from "@/lib/events/instagram";
 import { type RevisiAddon, resolveAddon } from "@/lib/events/revisi";
@@ -190,6 +191,8 @@ export function inboxToBookingDefaults(
 	packages: PackageOption[],
 	backdrops: Pick<BackdropOption, "id" | "code">[],
 	addonCatalog: RevisiAddon[] = [],
+	/** Isian frame sudah masuk bagian Desain frame (DR-088) → tidak dicatat dobel. */
+	opts: { frameDiDesain?: boolean } = {},
 ): BookingFormDefaults {
 	const d = item.data ?? {};
 	const category = guessCategory(d);
@@ -221,9 +224,13 @@ export function inboxToBookingDefaults(
 	const isEstimate = !d.tanggal_iso || tentative;
 
 	const backdropId = matchBackdrop(d.backdrop, backdrops);
-	const notes = NOTE_KEYS.filter(([k]) => d[k]).map(
-		([k, label]) => `- ${label}: ${d[k]}`,
-	);
+	const notes = NOTE_KEYS.filter(
+		([k]) =>
+			d[k] &&
+			!(
+				opts.frameDiDesain && (FRAME_BOT_KEYS as readonly string[]).includes(k)
+			),
+	).map(([k, label]) => `- ${label}: ${d[k]}`);
 	// Instagram punya kolom sendiri (Rama 5 Des); teks yang bukan akun IG
 	// tetap dicatat supaya tidak hilang.
 	const instagram = parseInstagram(d.instagram);

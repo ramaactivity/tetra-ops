@@ -5,6 +5,7 @@ import type { BookingFormDefaults } from "@/components/booking/booking-form";
 import { resolveOwnerActorId } from "@/lib/auth/owner-actor";
 import type { InboxAddon, InboxData } from "@/lib/booking-inbox/core";
 import { todayWIB } from "@/lib/dates";
+import { isiDesainDariChat } from "@/lib/design/frame-design-server";
 import { offerSendToOwner, ownerGroupChatId } from "@/lib/documents/approval";
 import { isOwnerTg } from "@/lib/documents/approval-auth";
 import { parseGrossUpRate } from "@/lib/documents/types";
@@ -172,15 +173,39 @@ export async function processBotUpdates(
 		.eq("event_id", q.eventId);
 	if (prevErr) throw new Error(`event_bot_updates: ${prevErr.message}`);
 	const seen = new Set((prev ?? []).map((r) => `${r.kolom}\u0000${r.nilai}`));
-	const { rows, sama } = planKiriman(
+	// Desain frame (DR-088): kunci frame masuk design_requests, bukan catatan crew.
+	const desain = await isiDesainDariChat(
+		q.eventId,
 		q.kiriman,
+		(ctx.ev.frame_size as string | null) ?? null,
+		formatDateID(todayWIB()),
+	).catch((e) => {
+		console.error("[bot-updates] desain frame:", e);
+		return { ditangani: [] as string[], peringatan: null };
+	});
+	const kiriman = Object.fromEntries(
+		Object.entries(q.kiriman).filter(([k]) => !desain.ditangani.includes(k)),
+	) as InboxData;
+	const tambah = (s: BotUpdateSummary): BotUpdateSummary => ({
+		...s,
+		diisi: [...s.diisi, ...(desain.ditangani as BotKolom[])],
+		...(desain.peringatan
+			? {
+					peringatan: [s.peringatan, desain.peringatan]
+						.filter(Boolean)
+						.join(" · "),
+				}
+			: {}),
+	});
+	const { rows, sama } = planKiriman(
+		kiriman,
 		ctx.cur,
 		ctx.cat,
 		seen,
 		q.addons,
 		q.hanyaUsulan,
 	);
-	if (!rows.length) return { diisi: [], usulan: [], sama };
+	if (!rows.length) return tambah({ diisi: [], usulan: [], sama });
 
 	// AUTO: satu simpan lewat inti Edit booking. Gagal → jadi usulan (owner
 	// tetap bisa memutuskan), alasannya dicatat.
@@ -236,12 +261,12 @@ export async function processBotUpdates(
 	await kabarOwner(admin, ctx, rows, out, autoErr).catch((e) =>
 		console.error("[bot-updates] kabar owner:", e),
 	);
-	return {
+	return tambah({
 		diisi: out.filter((r) => r.status === "diterapkan").map((r) => r.kolom),
 		usulan: out.filter((r) => r.status === "menunggu").map((r) => r.kolom),
 		sama,
 		...(autoErr ? { peringatan: `Isi otomatis gagal: ${autoErr}` } : {}),
-	};
+	});
 }
 
 type Btn = { text: string; callback_data?: string; url?: string };

@@ -56,6 +56,10 @@ export const INBOX_DATA_KEYS = [
 	"ukuran_frame",
 	"orientasi",
 	"desain_frame",
+	/** Kode katalog frame "4R-07" (DR-088) — dicocokkan ke design_templates.kode. */
+	"kode_frame",
+	/** Permintaan ubah dari desain katalog (warna, ukuran lain) → brief.ubahan. */
+	"ubahan_frame",
 	"teks_frame",
 	/** Form wedding: "Nama / Inisial di Frame", "Tanggal di Frame", "Hashtag". */
 	"nama_frame",
@@ -91,6 +95,8 @@ export const INBOX_DATA_LABEL: Record<InboxDataKey, string> = {
 	ukuran_frame: "Ukuran frame",
 	orientasi: "Orientasi",
 	desain_frame: "Desain frame",
+	kode_frame: "Kode frame",
+	ubahan_frame: "Ubahan frame",
 	teks_frame: "Teks frame",
 	nama_frame: "Nama di frame",
 	tanggal_frame: "Tanggal di frame",

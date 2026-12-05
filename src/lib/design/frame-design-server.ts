@@ -8,10 +8,14 @@ import {
 } from "@/lib/portal/event-booking";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+	FRAME_BOT_KEYS,
+	type FrameBotData,
 	type FrameDesign,
 	type FrameDesignDefaults,
+	frameDesignFromBot,
 	frameDesignKosong,
 	gabungBrief,
+	gabungDesainChat,
 	type TemplateOption,
 } from "./frame-form";
 
@@ -116,4 +120,43 @@ export async function simpanDesainFrame(
 		.eq("id", id)
 		.eq("stage", "brief");
 	return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/**
+ * Info frame dari chat ke event yang sudah ada (bot-updates, DR-088). Isian
+ * kosong diisi, yang berbeda dicatat untuk desainer (tidak ditimpa).
+ * `ditangani` = kunci frame yang sudah masuk desain → tidak jadi catatan crew.
+ * Desainer sudah mulai / event tanpa cetak / gagal → kosong (jatuh ke catatan
+ * crew seperti sebelumnya, tidak ada yang hilang).
+ */
+export async function isiDesainDariChat(
+	eventId: string,
+	kiriman: FrameBotData,
+	frameSize: string | null,
+	tanggal: string,
+): Promise<{ ditangani: string[]; peringatan: string | null }> {
+	const kosong = { ditangani: [], peringatan: null };
+	const keys = FRAME_BOT_KEYS.filter((k) => kiriman[k]?.trim());
+	if (!keys.length || frameSize === "none") return kosong;
+	const { design, peringatan } = frameDesignFromBot(
+		kiriman,
+		await loadTemplateOptions(),
+	);
+	if (!design) return kosong;
+	const cur = await loadFrameDesign(eventId);
+	if (cur?.locked) return kosong;
+	const next = cur ? gabungDesainChat(cur, design, tanggal) : design;
+	if (cur && !("berubah" in next && next.berubah))
+		return { ditangani: keys, peringatan };
+	// Brief hasil gabung sudah lengkap → jangan sampai kunci lama terhapus.
+	const res = await simpanDesainFrame(eventId, {
+		mode: next.mode,
+		template_id: next.template_id,
+		brief: next.brief,
+	});
+	if (!res.ok) {
+		console.error("[desain-frame] dari chat:", res.error);
+		return kosong;
+	}
+	return { ditangani: keys, peringatan };
 }

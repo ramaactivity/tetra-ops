@@ -22,6 +22,7 @@ import {
 } from "@/lib/booking-inbox/defaults";
 import { fetchGuestCards } from "@/lib/booth-sync";
 import { loadTemplateOptions } from "@/lib/design/frame-design-server";
+import { frameDesignFromBot } from "@/lib/design/frame-form";
 import { quotationToBookingDefaults } from "@/lib/documents/booking-defaults";
 import { loadDocument } from "@/lib/documents/load";
 import { computeTotals } from "@/lib/documents/totals";
@@ -127,6 +128,10 @@ export default async function NewBookingPage({
 				(packages ?? []) as PackageOption[],
 			)
 		: undefined;
+	// Desain frame dari chat (DR-088) → bagian Desain frame, bukan catatan crew.
+	const inboxFrame = inboxItem
+		? frameDesignFromBot(inboxItem.data ?? {}, frameTemplates)
+		: null;
 	const inboxDefaults = inboxItem
 		? inboxToBookingDefaults(
 				inboxItem,
@@ -137,6 +142,7 @@ export default async function NewBookingPage({
 					name: a.name as string,
 					price: Number(a.price),
 				})),
+				{ frameDiDesain: Boolean(inboxFrame?.design) },
 			)
 		: undefined;
 	// Dokumen + Booking Masuk sekaligus → gabungan (harga dari dokumen, jam/PIC
@@ -220,6 +226,11 @@ export default async function NewBookingPage({
 					({inboxItem.client_name ?? inboxItem.client_wa ?? "klien"}). Cek ulang
 					semua isian — terutama paket, jam & backdrop — lalu simpan. Detail
 					yang tak punya kolom ada di Catatan Crew.
+					{inboxFrame?.peringatan ? (
+						<p className="mt-1 font-medium text-amber-800">
+							{inboxFrame.peringatan}
+						</p>
+					) : null}
 				</div>
 			) : (
 				<SourceDocPicker options={sourceOptions} />
@@ -229,6 +240,11 @@ export default async function NewBookingPage({
 					action={createBooking}
 					defaults={sourceDefaults}
 					frameTemplates={frameTemplates}
+					frameDesign={
+						inboxFrame?.design
+							? { ...inboxFrame.design, locked: false }
+							: null
+					}
 					sourceQuotationId={
 						validSource?.doc_type === "quotation" ? validSource.id : undefined
 					}
