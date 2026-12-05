@@ -4,11 +4,11 @@ import { CheckCircle2 } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
 import { RichTextarea } from "@/components/ui/rich-textarea";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import {
 	type SystemConfigFormState,
 	updateSystemConfigBatch,
 } from "@/lib/actions/system-config";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type ConfigEntry = {
 	key: string;
@@ -19,6 +19,7 @@ export type ConfigEntry = {
 
 const CATEGORY_LABELS: Record<string, string> = {
 	financial: "Financial",
+	portal: "Portal booking",
 	commission: "Komisi",
 	crew: "Crew",
 	system: "System",
@@ -29,6 +30,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 const CATEGORY_HINTS: Record<string, string> = {
 	financial:
 		"Default DP, gross-up rate, platform fee, owner pool — dipakai oleh booking & settlement.",
+	portal:
+		"Angka yang dipakai booking.tetraphoto.com: DP minimum, masa berlaku draf, batas revisi desain, galeri.",
 	commission: "Aturan komisi sales / vendor / relasi.",
 	crew: "Default fee crew per tier (senior / junior).",
 	system: "Lokal, currency, format tanggal.",
@@ -38,6 +41,7 @@ const CATEGORY_HINTS: Record<string, string> = {
 
 const CATEGORY_ORDER = [
 	"financial",
+	"portal",
 	"commission",
 	"crew",
 	"profile",
