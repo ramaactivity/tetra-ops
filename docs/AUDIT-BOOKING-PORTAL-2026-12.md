@@ -264,8 +264,9 @@ Booth landing / ?promo= ──────────────────�
 10. ✅ Booking Masuk = antrean tunggal: bukti bayar, permintaan, dan draf web tampil di atas kartu bot (komponen
     `WebQueue`, dipakai juga di Booking Portal). Klien yang sama di dua jalur ditandai di kedua kartu. Badge, lonceng,
     dan Telegram portal mengarah ke Booking Masuk. Bot: `POST /api/bot/klien` → `booking_web` (kontrak §21)
-    (dacc7703, 5f9fd99b). ⏳ Bukti bayar WA (`payment_drafts`, Billing › Uang Masuk) dan bukti web masih dua alur
-    persetujuan; cek jadwal sudah menghitung keduanya sejak awal.
+    (dacc7703, 5f9fd99b). ✅ Kontrak `kode_web` (fedfe6ed, API spec §26): bukti WA & booking chat untuk klien yang
+    punya booking web ditempel ke kartu web — satu bukti hanya lewat Terima DP (RPC atomik `tempel_draft_ke_web`).
+    ⏳ Klien tanpa booking web tetap memakai alur bukti WA (`payment_drafts`, Billing › Uang Masuk) — memang terpisah.
 11. ✅ `hargaDurasi()` (src/lib/pricing/paket.ts) dipakai wizard, event, dan quotation; tarif tambahan durasi quotation
     dari harga add-on extend di katalog (ad673f70). Dicek ke DB: tidak ada selisih harga antar-mesin hari ini. Test
     lintas-mesin terbukti gagal kalau aturan kembali berbeda. ⏳ `quoted_total` draf tetap beku (catatan selisih saat
