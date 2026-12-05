@@ -514,8 +514,8 @@ test("grup admin WA: format perintah bot + hanya 3 titik kirim (booking baru, bu
 				/notifyAdminWaGroup\(/g,
 			) ?? []
 		).length;
-	assert.equal(calls("../actions/portal-booking.ts"), 1); // booking baru (draf)
-	assert.equal(calls("./notify.ts"), 2); // definisi + bukti DP/pelunasan diunggah
+	assert.equal(calls("../actions/portal-booking.ts"), 0); // draf lewat notifyPortalDraft
+	assert.equal(calls("./notify.ts"), 3); // definisi + bukti DP/pelunasan + notifyPortalDraft
 	assert.equal(calls("../actions/portal-admin.ts"), 1); // DP/pelunasan diterima
 	assert.equal(calls("../actions/design-admin.ts"), 0);
 	assert.equal(calls("../actions/portal-invite.ts"), 0);

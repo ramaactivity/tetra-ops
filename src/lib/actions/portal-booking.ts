@@ -36,7 +36,7 @@ import {
 } from "@/lib/portal/data";
 import { createInviteLink } from "@/lib/portal/invite-link";
 import {
-	notifyAdminWaGroup,
+	notifyPortalDraft,
 	notifyPortalPaymentSubmitted,
 	notifyPortalRequest,
 	sendClientWa,
@@ -324,7 +324,7 @@ export async function createDraftBooking(
 			.eq("person_id", person.id)
 			.is("converted_booking_id", null);
 		if (!isDemoPhone(person.phone))
-			await notifyAdminWaGroup([
+			await notifyPortalDraft(data.id, [
 				`📥 Booking baru dari web (draf, belum DP) · ${code}`,
 				`${person.name ?? "-"}${asWo ? " (WO)" : ""} · ${detail?.nama_acara ?? detail?.kategori ?? "acara"}`,
 				`📅 ${formatDateID(sel.date)}${sel.start ? ` ${sel.start}` : ""} · ${sel.city ?? "-"}`,

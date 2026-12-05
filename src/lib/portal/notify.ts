@@ -21,9 +21,10 @@ import { sendToOwnerGroup } from "@/lib/telegram/notify";
  */
 export async function notifyAdminWaGroup(lines: string[]): Promise<void> {
 	try {
-		await createAdminClient()
+		const { error } = await createAdminClient()
 			.from("bot_commands")
 			.insert({ command: adminGroupCommand(lines), status: "pending" });
+		if (error) console.error("[portal/notify] grup admin:", error.message);
 	} catch (e) {
 		console.error("[portal/notify] grup admin:", e);
 	}
@@ -106,24 +107,15 @@ export async function notifyPortalPaymentSubmitted(
 			].join("\n"),
 		);
 
-		const { data: owners } = await admin
-			.from("users")
-			.select("id, role")
-			.eq("is_active", true)
-			.is("deleted_at", null);
-		const rows = (owners ?? [])
-			.filter((u) => u.role === "owner" || u.role === "super_admin")
-			.map((u) => ({
-				user_id: u.id,
-				severity: "warning",
-				category: "financial",
-				title,
-				body: `${acara} — ${formatDateID(b.event_date)}. Cek bukti transfer lalu terima atau tolak.`,
-				entity_type: "client_booking",
-				entity_id: submissionId,
-				action_url: "/operations/portal",
-			}));
-		if (rows.length) await admin.from("notifications").insert(rows);
+		await notifyOwnersInApp(admin, {
+			severity: "warning",
+			category: "financial",
+			title,
+			body: `${acara} — ${formatDateID(b.event_date)}. Cek bukti transfer lalu terima atau tolak.`,
+			entity_type: "client_booking",
+			entity_id: submissionId,
+			action_url: "/operations/portal",
+		});
 	} catch (e) {
 		console.error("[portal/notify] payment submitted:", e);
 	}
@@ -177,25 +169,75 @@ export async function notifyPortalRequest(
 		);
 		await sendToOwnerGroup(lines.join("\n"));
 
-		const { data: owners } = await admin
-			.from("users")
-			.select("id, role")
-			.eq("is_active", true)
-			.is("deleted_at", null);
-		const rows = (owners ?? [])
-			.filter((u) => u.role === "owner" || u.role === "super_admin")
-			.map((u) => ({
-				user_id: u.id,
-				severity: r.kind === "batal" ? "alert" : "warning",
-				category: "operational",
-				title,
-				body: "Cek dan proses permintaan klien di Booking Portal.",
-				entity_type: "booking_request",
-				entity_id: requestId,
-				action_url: "/operations/portal",
-			}));
-		if (rows.length) await admin.from("notifications").insert(rows);
+		await notifyOwnersInApp(admin, {
+			severity: r.kind === "batal" ? "alert" : "warning",
+			category: "operational",
+			title,
+			body: "Cek dan proses permintaan klien di Booking Portal.",
+			entity_type: "booking_request",
+			entity_id: requestId,
+			action_url: "/operations/portal",
+		});
 	} catch (e) {
 		console.error("[portal/notify] request:", e);
+	}
+}
+
+/** Lonceng in-app untuk semua owner/super admin aktif. Error dicatat, tidak dilempar. */
+async function notifyOwnersInApp(
+	admin: ReturnType<typeof createAdminClient>,
+	row: {
+		severity: string;
+		category: string;
+		title: string;
+		body: string;
+		entity_type: string;
+		entity_id: string;
+		action_url: string;
+	},
+): Promise<void> {
+	const { data: owners, error: e1 } = await admin
+		.from("users")
+		.select("id, role")
+		.eq("is_active", true)
+		.is("deleted_at", null);
+	if (e1) console.error("[portal/notify] owners:", e1.message);
+	const rows = (owners ?? [])
+		.filter((u) => u.role === "owner" || u.role === "super_admin")
+		.map((u) => ({ user_id: u.id, ...row }));
+	if (!rows.length) return;
+	const { error } = await admin.from("notifications").insert(rows);
+	if (error) console.error("[portal/notify] notifications:", error.message);
+}
+
+/**
+ * Draf booking baru dari wizard web (DR-091 P2 #16): dulu hanya grup WA admin — kalau bot mati, owner tidak tahu.
+ * Kini juga Telegram grup owner + lonceng in-app. `lines[0]` = judul.
+ */
+export async function notifyPortalDraft(
+	bookingId: string,
+	lines: string[],
+): Promise<void> {
+	await notifyAdminWaGroup(lines);
+	const url = `${appUrl()}/operations/portal`;
+	await sendToOwnerGroup(
+		[
+			`<b>${tgEscape(lines[0])}</b>`,
+			...lines.slice(1).map(tgEscape),
+			`<a href="${url}">Buka Booking Portal</a>`,
+		].join("\n"),
+	);
+	try {
+		await notifyOwnersInApp(createAdminClient(), {
+			severity: "info",
+			category: "operational",
+			title: lines[0].replace(/^\p{Extended_Pictographic}\s*/u, ""),
+			body: lines.slice(1).join(" · "),
+			entity_type: "client_booking",
+			entity_id: bookingId,
+			action_url: "/operations/portal",
+		});
+	} catch (e) {
+		console.error("[portal/notify] draft in-app:", e);
 	}
 }
