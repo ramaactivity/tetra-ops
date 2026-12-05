@@ -261,8 +261,15 @@ Booth landing / ?promo= ──────────────────�
    menautkan acara (DR-087). Sengaja tanpa membuat akun anggota yang belum terverifikasi.
 9. ✅ Info bot yang masuk ke event (venue/maps/nama acara) ikut tampil lewat overlay. ⏳ Instagram dua kolom dibiarkan:
    `detail.instagram` dikirim ke Booth, `events.client_instagram` tidak (beda izin, DR-083).
-10. Satu antrean "Masuk" untuk owner (bot + web), bot bisa melihat draf web.
-11. Satu fungsi harga untuk wizard, event, dan quotation.
+10. ✅ Booking Masuk = antrean tunggal: bukti bayar, permintaan, dan draf web tampil di atas kartu bot (komponen
+    `WebQueue`, dipakai juga di Booking Portal). Klien yang sama di dua jalur ditandai di kedua kartu. Badge, lonceng,
+    dan Telegram portal mengarah ke Booking Masuk. Bot: `POST /api/bot/klien` → `booking_web` (kontrak §21)
+    (dacc7703, 5f9fd99b). ⏳ Bukti bayar WA (`payment_drafts`, Billing › Uang Masuk) dan bukti web masih dua alur
+    persetujuan; cek jadwal sudah menghitung keduanya sejak awal.
+11. ✅ `hargaDurasi()` (src/lib/pricing/paket.ts) dipakai wizard, event, dan quotation; tarif tambahan durasi quotation
+    dari harga add-on extend di katalog (ad673f70). Dicek ke DB: tidak ada selisih harga antar-mesin hari ini. Test
+    lintas-mesin terbukti gagal kalau aturan kembali berbeda. ⏳ `quoted_total` draf tetap beku (catatan selisih saat
+    DP diterima sudah ada).
 
 - ✅ Bonus: kartu Data acara melebar 30px di HP (bug lama, fieldset) diperbaiki (2f3f9918).
 
