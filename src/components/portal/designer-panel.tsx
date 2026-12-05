@@ -285,7 +285,7 @@ export function ReferensiFiles({ r }: { r: DesignRequestView }) {
 							href={f.url ?? "#"}
 							target="_blank"
 							rel="noopener"
-							title={f.file_name ?? undefined}
+							title={f.keterangan ?? f.file_name ?? undefined}
 							className="flex size-24 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-secondary"
 						>
 							{f.pdf || !f.url ? (
@@ -306,9 +306,10 @@ export function ReferensiFiles({ r }: { r: DesignRequestView }) {
 								/>
 							)}
 						</a>
-						{f.kind === "logo" && (
+						{(f.kind === "logo" ||
+							f.keterangan?.startsWith("desain_final")) && (
 							<span className="absolute bottom-1 left-1 rounded-full bg-background/90 px-1.5 text-[11px] font-medium">
-								Logo
+								{f.kind === "logo" ? "Logo" : "Desain final"}
 							</span>
 						)}
 						<button

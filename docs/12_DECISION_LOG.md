@@ -1997,3 +1997,16 @@ Audit kontak: halaman /contacts membaca tabel `contacts` hasil impor lama — kl
 2. **Nomor WO bukan klien.** Event lewat vendor tanpa `klien_wa` yang `client_wa`-nya nomor WO (sama dengan kontak vendornya di event mana pun, atau nomor kartu vendor) → klien dikelompokkan per nama, kolom WA "Belum ada", nomor WO tampil sebagai "pemesan". Mencegah satu nomor WO jadi "klien 13 acara". Data 5 Des: 175 klien dari 182 event; 38 event bernomor WO, 67 bernomor kosong/"-" (64 di antaranya event lama hasil migrasi).
 3. Kolom: Klien · WA klien · Acara (jumlah + berikutnya/terakhir, tautan ke event) · Lewat/pemesan · Instagram; filter Ada acara mendatang / Sudah lewat; cari nama/nomor/IG/WO.
 4. Tabel `contacts` **tidak dihapus**: tetap dipakai kartu vendor & impor legacy. Halaman lamanya pindah ke /contacts/arsip ("Arsip impor"); /vendors "Lihat kontak" dan /contacts/import mengarah ke sana.
+
+## DR-090: Referensi desain dari bot WA → Antrean Desain (Rama 5 Des 2026, kontrak Hermes t_6c485d90)
+
+### Context
+Klien sering mengirim poster, flyer, banner, key visual, atau logo lewat WA sebagai bahan desain custom. DR-088 §8 baru menyediakan tempel manual oleh tim. Rama setuju penerusan otomatis dari bot sebagai tahap terpisah; rilis bot SETELAH paket kode frame.
+
+### Decision
+1. **POST /api/bot/desain/referensi** (Bearer AVAILABILITY_API_TOKEN), body `{phone, event_id|null, gambar (base64), gambar_mime, caption, isi, waktu_pesan (ISO +07:00), wa_msg_id}`. Selalu 200 `{ok:true, tersimpan, id, alasan?}` untuk keputusan bisnis; 400 hanya body rusak, 500 hanya gagal teknis (bot mencoba ulang). Bot menghapus salinan lokal hanya kalau `tersimpan:true`.
+2. **Idempoten per wa_msg_id** (satu gambar = satu POST; tabel `design_referensi_bot`, UNIQUE). Kiriman ulang setelah gagal menempel → ditempel ulang, tidak dobel.
+3. Tujuan: `event_id` acara yang masih akan datang → langsung `design_files` acara itu. `event_id` tidak dikenal / lewat / batal → `tersimpan:false, alasan:"event_id tidak dikenal"` (tidak pernah membuat acara). `event_id` null (tahap booking) → tertahan di kartu Booking Masuk nomor itu (tampil "Referensi desain dari chat" di kartu) dan dipindah ke `design_files` saat kartu jadi event (Buat booking & Gabungkan ke event). Kartu nomor itu sudah jadi event → langsung ke acaranya.
+4. Jenis dari awalan `isi`: `logo:` → kind logo; `inspirasi:` / `desain_final:` → kind referensi, label "Desain final" di kartu. `isi` disimpan di `design_files.keterangan` (kolom baru, tooltip pratinjau).
+5. Desain yang sudah dikerjakan/ACC **tidak dibuka ulang**: referensi tetap jadi entri baru + notifikasi desainer & grup owner (`notifyDesigner`).
+6. Hanya gambar (jpg/png/webp/heic); format lain → `tersimpan:false` (bot meneruskan ke admin). File di R2 `referensi-bot/{event|inbox}/…`.

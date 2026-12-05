@@ -161,7 +161,8 @@ export default async function DesignQueuePage() {
 												? "Custom"
 												: r.mode === "upload"
 													? "Desain dari klien — cek sebelum dipasang di Booth"
-													: Object.values(r.brief).some(Boolean)
+													: Object.values(r.brief).some(Boolean) ||
+															r.files.length
 														? "Jenis desain belum dipilih"
 														: "Brief belum dikirim"}
 									</p>

@@ -58,6 +58,40 @@ export async function loadFrameDesign(
 }
 
 /**
+ * Permintaan desain spot 1 sebuah event; dibuat (beserta booking portal, pola
+ * event vendor) kalau belum ada.
+ */
+export async function pastikanPermintaanDesain(
+	eventId: string,
+): Promise<
+	{ id: string; booking_id: string; stage: string } | { error: string }
+> {
+	const admin = createAdminClient();
+	const cari = () =>
+		admin
+			.from("design_requests")
+			.select("id, booking_id, stage")
+			.eq("event_id", eventId)
+			.eq("spot_no", 1)
+			.maybeSingle();
+	const { data: ada } = await cari();
+	if (ada) return ada as { id: string; booking_id: string; stage: string };
+	const { data: ev } = await admin
+		.from("events")
+		.select(EVENT_BOOKING_SELECT)
+		.eq("id", eventId)
+		.maybeSingle();
+	if (!ev) return { error: "Event tidak ditemukan." };
+	const b = await ensureEventBooking(ev as unknown as EventForBooking, null);
+	if (!b) return { error: "Gagal menyiapkan dashboard desain." };
+	await ensureDesignRequests(b.id, eventId);
+	const { data: baru } = await cari();
+	return baru
+		? (baru as { id: string; booking_id: string; stage: string })
+		: { error: "Gagal membuat permintaan desain." };
+}
+
+/**
  * Simpan desain dari form. Desainer sudah mulai (stage ≠ brief) → tidak
  * ditimpa, pemanggil memberi tahu owner. Gagal tidak membatalkan booking.
  */
@@ -89,23 +123,9 @@ export async function simpanDesainFrame(
 	}
 	let id = req?.id as string | undefined;
 	if (!id) {
-		const { data: ev } = await admin
-			.from("events")
-			.select(EVENT_BOOKING_SELECT)
-			.eq("id", eventId)
-			.maybeSingle();
-		if (!ev) return { ok: false, error: "Event tidak ditemukan." };
-		const b = await ensureEventBooking(ev as unknown as EventForBooking, null);
-		if (!b) return { ok: false, error: "Gagal menyiapkan dashboard desain." };
-		await ensureDesignRequests(b.id, eventId);
-		const { data: baru } = await admin
-			.from("design_requests")
-			.select("id")
-			.eq("event_id", eventId)
-			.eq("spot_no", 1)
-			.maybeSingle();
-		id = baru?.id as string | undefined;
-		if (!id) return { ok: false, error: "Gagal membuat permintaan desain." };
+		const baru = await pastikanPermintaanDesain(eventId);
+		if ("error" in baru) return { ok: false, error: baru.error };
+		id = baru.id;
 	}
 	const { error } = await admin
 		.from("design_requests")

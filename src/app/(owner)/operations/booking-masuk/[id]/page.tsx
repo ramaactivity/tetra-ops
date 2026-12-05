@@ -31,12 +31,14 @@ import {
 	inboxToBookingDefaults,
 } from "@/lib/booking-inbox/defaults";
 import { openSourceDoc } from "@/lib/booking-inbox/klien-data";
+import { referensiTertahan } from "@/lib/design/referensi-bot";
 import { formatDateID, formatPhoneLocal, formatRupiah } from "@/lib/format";
 import {
 	loadDraftsForBooking,
 	upcomingEventsByPhone,
 } from "@/lib/payment-drafts/server";
 import { draftViewsAndBanks } from "@/lib/payment-drafts/view";
+import { signedUrls } from "@/lib/portal/design-server";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -306,6 +308,8 @@ export default async function BookingMasukDetailPage({
 
 			{item.addons?.length ? <InboxAddons item={item} /> : null}
 
+			<ReferensiDesain inboxId={item.id} />
+
 			{draftViews.length > 0 ? (
 				<DpDraftsSection
 					drafts={draftViews}
@@ -333,6 +337,47 @@ export default async function BookingMasukDetailPage({
 				)}
 			</section>
 		</Container>
+	);
+}
+
+/**
+ * Referensi desain dari chat (DR-090) yang tertahan di kartu ini — ikut ke
+ * Antrean Desain begitu kartu jadi event.
+ */
+async function ReferensiDesain({ inboxId }: { inboxId: string }) {
+	const rows = await referensiTertahan(inboxId);
+	if (!rows.length) return null;
+	const urls = await signedUrls(rows.map((r) => r.path));
+	return (
+		<section className={cn(CARD, "space-y-2")}>
+			<h2 className="text-[15px] font-semibold">
+				Referensi desain dari chat · {rows.length}
+			</h2>
+			<p className="text-[13px] text-muted-foreground">
+				Ikut masuk Antrean Desain setelah kartu ini dibuat jadi event.
+			</p>
+			<div className="flex flex-wrap gap-2">
+				{rows.map((r) => (
+					<a
+						key={r.id}
+						href={urls.get(r.path)}
+						target="_blank"
+						rel="noopener"
+						title={r.isi ?? undefined}
+						className="size-24 overflow-hidden rounded-xl border border-border-subtle bg-secondary"
+					>
+						{/* biome-ignore lint/performance/noImgElement: signed URL privat. */}
+						<img
+							src={urls.get(r.path)}
+							alt={r.isi ?? "Referensi desain"}
+							width={96}
+							height={96}
+							className="size-full object-cover"
+						/>
+					</a>
+				))}
+			</div>
+		</section>
 	);
 }
 

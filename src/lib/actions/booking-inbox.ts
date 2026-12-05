@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { pindahkanReferensiInbox } from "@/lib/design/referensi-bot";
 import {
 	postApprovedDrafts,
 	upcomingEventsByPhone,
@@ -156,6 +157,7 @@ export async function gabungkanInboxKeEvent(
 		.eq("id", id)
 		.in("status", ["baru", "diproses"]);
 	if (error) return { ok: false, error: error.message };
+	await pindahkanReferensiInbox(id, eventId);
 	const dp = await postApprovedDrafts(eventId, me.profile.id);
 	if (dp.failed.length)
 		console.error("[gabungkanInboxKeEvent] bukti disetujui:", dp.failed);

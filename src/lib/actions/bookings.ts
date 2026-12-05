@@ -12,6 +12,7 @@ import { emitBoothEvent } from "@/lib/booth-sync";
 import { todayWIB } from "@/lib/dates";
 import { simpanDesainFrame } from "@/lib/design/frame-design-server";
 import { parseFrameForm } from "@/lib/design/frame-form";
+import { pindahkanReferensiInbox } from "@/lib/design/referensi-bot";
 import {
 	getOrCreateInvoice,
 	linkInvoiceToEvent,
@@ -1511,6 +1512,8 @@ export async function createBooking(
 				if (leadErr) console.error("[createBooking] lead:", leadErr.message);
 			}
 			revalidatePath("/operations/booking-masuk");
+			// DR-090: referensi desain dari chat yang tertahan di kartu → Antrean Desain.
+			if (inboxRow) await pindahkanReferensiInbox(sourceInboxId, eventId);
 		}
 
 		// DR-055: bukti DP dari WA yang sudah disetujui masuk buku sekarang

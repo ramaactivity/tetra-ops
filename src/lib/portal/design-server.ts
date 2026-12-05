@@ -136,6 +136,8 @@ export type DesignFile = {
 	file_name: string | null;
 	url: string | null;
 	pdf: boolean;
+	/** Dari bot: "inspirasi: …" / "logo: …" / "desain_final: …". */
+	keterangan: string | null;
 };
 export type DesignRequestView = {
 	id: string;
@@ -183,7 +185,7 @@ export async function loadDesignState(
 			.order("created_at"),
 		admin
 			.from("design_files")
-			.select("id, request_id, kind, path, file_name")
+			.select("id, request_id, kind, path, file_name, keterangan")
 			.in("request_id", ids)
 			.order("created_at"),
 	]);
@@ -228,6 +230,7 @@ export async function loadDesignState(
 				file_name: f.file_name,
 				url: urls.get(f.path as string) ?? null,
 				pdf: (f.path as string).endsWith(".pdf"),
+				keterangan: (f.keterangan as string | null) ?? null,
 			})),
 	}));
 }
