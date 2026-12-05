@@ -8,6 +8,7 @@ import {
 	BACKDROP_CUSTOM_GROUP,
 	BACKDROP_WALL,
 } from "@/lib/documents/backdrop-custom";
+import { hargaDurasi } from "@/lib/pricing/paket";
 
 // ── Katalog publik ──────────────────────────────────────────────────────────
 
@@ -57,11 +58,7 @@ export const PRODUCT_LABELS: Record<string, string> = {
 
 const PRODUCT_ORDER = Object.keys(PRODUCT_LABELS);
 
-/**
- * Kelompokkan paket per kategori × durasi. Harga per durasi sama untuk semua
- * ukuran (pricelist); kalau ternyata beda, ambil yang terendah — sama dengan
- * aturan resolveBasePrice untuk paket "durasi saja".
- */
+/** Kelompokkan paket per kategori × durasi; harga per durasi = hargaDurasi (aturan yang sama dengan event & quotation). */
 export function groupCatalog(rows: PublicPackageRow[]): CatalogProduct[] {
 	const byCat = new Map<string, PublicPackageRow[]>();
 	for (const r of rows) {
@@ -72,11 +69,8 @@ export function groupCatalog(rows: PublicPackageRow[]): CatalogProduct[] {
 	return [...byCat.entries()]
 		.map(([category, list]) => {
 			const prices = new Map<number, number>();
-			for (const r of list) {
-				const cur = prices.get(r.duration_hours);
-				if (cur === undefined || r.base_price < cur)
-					prices.set(r.duration_hours, r.base_price);
-			}
+			for (const h of new Set(list.map((r) => r.duration_hours)))
+				prices.set(h, hargaDurasi(list, category, h) as number);
 			const frames = [
 				...new Set(
 					list

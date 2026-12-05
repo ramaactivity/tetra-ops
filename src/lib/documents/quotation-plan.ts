@@ -14,7 +14,8 @@ import { z } from "zod";
 import { isJabodetabek } from "@/lib/availability";
 import { matchBackdrop } from "@/lib/booking-inbox/defaults";
 import { formatRupiah } from "@/lib/format";
-import { LAYOUT_POLAROID_MINGLE } from "@/lib/portal/core";
+import { extendAddonFor, LAYOUT_POLAROID_MINGLE } from "@/lib/portal/core";
+import { hargaDurasi } from "@/lib/pricing/paket";
 import {
 	BACKDROP_CUSTOM_GROUP,
 	parseUkuranM,
@@ -34,15 +35,26 @@ import {
 	QUOTATION_VALID_DAYS,
 } from "./types";
 
-/** Tarif tambahan durasi di atas paket (Rp/jam). */
+/** Tarif tambahan durasi di atas paket (Rp/jam) — cadangan bila add-on extend tidak ada di katalog. */
 export const EXTRA_HOUR_PRICE = 500_000;
-/** DR-041: paket combo (3+ crew) extend Rp750rb/jam; Mingle Rp600rb/jam (pricelist Des 2026). */
-export const extraHourPrice = (category: string) =>
-	category === "photostage_combo" || category === "magazine_combo"
+/**
+ * Tarif tambahan durasi = harga add-on extend di katalog (extendAddonFor: 2 crew / combo 3+ crew / Mingle), sama
+ * dengan yang dipakai wizard & event. Angka DR-041 di bawah hanya cadangan kalau add-on itu hilang/nonaktif.
+ */
+export function extraHourPrice(
+	category: string,
+	addons: Pick<CatalogAddon, "name" | "price" | "is_active">[] = [],
+): number {
+	const a = addons.find(
+		(x) => x.name === extendAddonFor(category) && x.is_active !== false,
+	);
+	if (a) return Number(a.price);
+	return category === "photostage_combo" || category === "magazine_combo"
 		? 750_000
 		: category === "mingle" || category === "mingle_file"
 			? 600_000
 			: EXTRA_HOUR_PRICE;
+}
 
 export const SERVICE_CATEGORIES = [
 	"photobooth_classic",
@@ -239,6 +251,7 @@ export function pickPackage(
 	category: string,
 	format: string | null,
 	hours: number,
+	addons: CatalogAddon[] = [],
 ): { pkg: CatalogPackage; extraHours: number } | null {
 	const fmt = format?.toLowerCase() ?? null;
 	const pool = packages.filter(
@@ -256,13 +269,16 @@ export function pickPackage(
 			? pool.filter((p) => p.frame_size === "4R" || p.frame_size === "none")
 			: pool;
 	if (byFormat.length === 0) return null;
-	const exact = byFormat.find((p) => p.duration_hours === hours);
+	const harga = hargaDurasi(byFormat, category, hours);
+	const exact = byFormat.find(
+		(p) => p.duration_hours === hours && Number(p.base_price) === harga,
+	);
 	if (exact) return { pkg: exact, extraHours: 0 };
 	let best: { pkg: CatalogPackage; extraHours: number; cost: number } | null =
 		null;
 	for (const p of byFormat) {
 		const extra = Math.max(0, hours - p.duration_hours);
-		const cost = p.base_price + extra * extraHourPrice(p.category);
+		const cost = p.base_price + extra * extraHourPrice(p.category, addons);
 		if (
 			!best ||
 			cost < best.cost ||
@@ -335,7 +351,13 @@ export function planQuotation(
 					ok: false,
 					error: `layanan[${i}]: isi package_id, atau kategori + jam`,
 				};
-			const hit = pickPackage(catalog.packages, l.kategori, fmt, l.jam);
+			const hit = pickPackage(
+				catalog.packages,
+				l.kategori,
+				fmt,
+				l.jam,
+				catalog.addons,
+			);
 			if (!hit)
 				return {
 					ok: false,
@@ -401,10 +423,10 @@ export function planQuotation(
 				// × 3 terbaca 9 jam oleh klien (Ruangguru, 13 Nov 2026).
 				name: "Tambahan durasi 1 jam",
 				includes: [
-					`${SERVICE_LABEL[pkg.category as ServiceCategory] ?? pkg.name} · Rp ${extraHourPrice(pkg.category).toLocaleString("id-ID")}/jam`,
+					`${SERVICE_LABEL[pkg.category as ServiceCategory] ?? pkg.name} · Rp ${extraHourPrice(pkg.category, catalog.addons).toLocaleString("id-ID")}/jam`,
 				],
 				qty: extraHours * l.qty,
-				unit_price: extraHourPrice(pkg.category),
+				unit_price: extraHourPrice(pkg.category, catalog.addons),
 			});
 	}
 

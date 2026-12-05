@@ -41,6 +41,7 @@ import {
 } from "@/lib/events/spots";
 import { rapikanNomor, SERVICE_TYPE_LABELS } from "@/lib/format";
 import { postApprovedDrafts } from "@/lib/payment-drafts/server";
+import { hargaDurasi } from "@/lib/pricing/paket";
 import { releasePromoForEvent } from "@/lib/promo";
 import {
 	formatScheduleInline,
@@ -644,20 +645,22 @@ async function resolveBasePrice(
 		if (pkg?.base_price)
 			return (pkg.base_price as number) * (input.unit_count ?? 1);
 	}
-	// Paket sementara (durasi saja): ambil harga durasi itu dari pricelist.
-	// Harga sama untuk semua ukuran, jadi tidak ada yang berubah saat paket
-	// dikunci nanti; kalau ternyata beda, pakai yang terendah supaya event
-	// tidak pernah menagih klien lebih dari yang disepakati.
+	// Paket sementara (durasi saja): harga durasi itu dari pricelist — aturan
+	// yang sama dengan wizard & quotation (hargaDurasi).
 	if (input.pending_package_hours) {
 		const { data: pkgs } = await supabase
 			.from("packages")
-			.select("base_price")
+			.select("category, frame_size, duration_hours, base_price")
 			.eq("category", input.service_type)
 			.eq("duration_hours", input.pending_package_hours)
 			.is("deleted_at", null)
 			.eq("is_active", true);
-		const prices = (pkgs ?? []).map((p) => Number(p.base_price));
-		if (prices.length > 0) return Math.min(...prices) * (input.unit_count ?? 1);
+		const harga = hargaDurasi(
+			pkgs ?? [],
+			input.service_type,
+			input.pending_package_hours,
+		);
+		if (harga !== null) return harga * (input.unit_count ?? 1);
 	}
 	return 0;
 }
