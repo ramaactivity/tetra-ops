@@ -56,9 +56,10 @@ import { getAssignableCrew } from "@/lib/crew/assignable";
 import { applyDateTransitions } from "@/lib/event-status-transition";
 import { addonQty } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
-import { periksaEvent } from "@/lib/events/periksa";
 import { parseExtraPics } from "@/lib/events/extra-pics";
+import { instagramUrl, parseInstagram } from "@/lib/events/instagram";
 import { penerimaKelengkapan } from "@/lib/events/penerima";
+import { periksaEvent } from "@/lib/events/periksa";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
 import { toEventForWA, type WaEventRow } from "@/lib/events/wa-event";
@@ -114,7 +115,7 @@ export default async function EventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, client_email, is_compliment,
+			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, client_email, client_instagram, is_compliment,
 			pic_name, pic_wa, pic_contact_id, extra_pics,
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
@@ -191,17 +192,23 @@ export default async function EventDetailPage({
 
 	if (!event) notFound();
 	// Booking portal yang menempel ke event → link dashboard klien (owner saja).
-	const portalCode = canEdit
-		? ((
+	const portal = canEdit
+		? (
 				await createAdminClient()
 					.from("client_bookings")
-					.select("public_code")
+					.select("public_code, instagram")
 					.eq("event_id", event.id)
 					.order("created_at")
 					.limit(1)
 					.maybeSingle()
-			).data?.public_code ?? null)
+			).data
 		: null;
+	const portalCode = (portal?.public_code as string | undefined) ?? null;
+	// Akun dari form booking/bot + yang klien isi sendiri di portal.
+	const instagram = parseInstagram([
+		...((event.client_instagram as string[] | null) ?? []),
+		...((portal?.instagram as string[] | null) ?? []),
+	]);
 
 	// Orang vendor (owner/PIC/planner) + siapa yang sudah punya dasbor rekanan.
 	const vendorPeople =
@@ -1047,6 +1054,23 @@ export default async function EventDetailPage({
 								{event.event_title && (
 									<DetailRow label="Nama acara">{event.event_title}</DetailRow>
 								)}
+								{instagram.length ? (
+									<DetailRow label="Instagram">
+										<span className="flex flex-wrap gap-x-3 gap-y-0.5">
+											{instagram.map((h) => (
+												<a
+													key={h}
+													href={instagramUrl(h)}
+													target="_blank"
+													rel="noopener noreferrer"
+													className="text-[#0070f3] hover:underline"
+												>
+													@{h}
+												</a>
+											))}
+										</span>
+									</DetailRow>
+								) : null}
 								{event.client_email && (
 									<DetailRow label="Email">
 										<a

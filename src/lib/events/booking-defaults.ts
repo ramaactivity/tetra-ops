@@ -1,4 +1,5 @@
 import type { BookingFormDefaults } from "@/components/booking/booking-form";
+import { formatInstagram } from "@/lib/events/instagram";
 
 /**
  * Satu-satunya pemetaan "baris event → isian form Edit booking". Dipakai
@@ -6,7 +7,7 @@ import type { BookingFormDefaults } from "@/components/booking/booking-form";
  * = menyimpan form Edit booking dengan beberapa kolom diganti — bukan jalur
  * tulis kedua.
  */
-export const BOOKING_EDIT_SELECT = `id, project_id, channel, client_name, client_org, event_title, client_wa, client_email, unit_count, spots,
+export const BOOKING_EDIT_SELECT = `id, project_id, channel, client_name, client_org, event_title, client_instagram, client_wa, client_email, unit_count, spots,
 	service_type, package_id, pending_package_hours, frame_size,
 	event_category, event_date,
 	event_date_is_estimate, due_date,
@@ -33,6 +34,7 @@ export function bookingDefaultsFromEvent(event: any): BookingFormDefaults {
 		client_name: event.client_name,
 		client_org: event.client_org ?? "",
 		event_title: event.event_title ?? "",
+		client_instagram: formatInstagram(event.client_instagram),
 		client_wa: event.client_wa,
 		client_email: event.client_email ?? "",
 		service_type: event.service_type,

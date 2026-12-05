@@ -5,6 +5,7 @@ import type {
 	PackageOption,
 } from "@/components/booking/booking-form";
 import { parseTimeRange } from "@/lib/documents/booking-defaults";
+import { formatInstagram, parseInstagram } from "@/lib/events/instagram";
 import { type RevisiAddon, resolveAddon } from "@/lib/events/revisi";
 import { formatPhoneLocal, formatRupiah } from "@/lib/format";
 import type { InboxAddon, InboxData, InboxRow } from "./core";
@@ -148,7 +149,6 @@ export function parseUnitCount(v: string | null | undefined): number {
 
 /** Kunci bot tanpa kolom event sendiri → baris catatan crew (juga dipakai bot-updates). */
 export const NOTE_KEYS: Array<[keyof InboxData, string]> = [
-	["instagram", "Instagram"],
 	["jumlah_tamu", "Jumlah tamu"],
 	["kontak_wo", "Kontak WO"],
 	["orientasi", "Orientasi frame"],
@@ -210,6 +210,11 @@ export function inboxToBookingDefaults(
 	const notes = NOTE_KEYS.filter(([k]) => d[k]).map(
 		([k, label]) => `- ${label}: ${d[k]}`,
 	);
+	// Instagram punya kolom sendiri (Rama 5 Des); teks yang bukan akun IG
+	// tetap dicatat supaya tidak hilang.
+	const instagram = parseInstagram(d.instagram);
+	if (d.instagram?.trim() && !instagram.length)
+		notes.unshift(`- Instagram: ${d.instagram}`);
 	if (d.backdrop && !backdropId)
 		notes.push(`- Backdrop diminta: ${d.backdrop}`);
 	if (d.paket && !pkg) notes.push(`- Paket diminta: ${d.paket}`);
@@ -239,6 +244,7 @@ export function inboxToBookingDefaults(
 		client_org: category === "wedding" ? namaAcara : chatName,
 		event_title: category === "wedding" ? "" : namaAcara,
 		booker_name: chatName,
+		client_instagram: formatInstagram(instagram),
 		client_wa: item.client_wa ? formatPhoneLocal(item.client_wa) : "",
 		event_date: d.tanggal_iso ?? "",
 		event_date_is_estimate: isEstimate ? "on" : "",

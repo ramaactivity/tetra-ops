@@ -242,3 +242,24 @@ test("pengirim WO/vendor (hanya_usulan): tidak ada yang diisi otomatis", () => {
 		],
 	);
 });
+
+test("instagram dari chat: kolom kosong diisi, akun baru ditambah lewat usulan", () => {
+	const kosong = plan({ instagram: "febbylstr2 & kikiriuh_" });
+	assert.deepEqual(
+		kosong.rows.map((r) => [r.kolom, r.mode]),
+		[["instagram", "auto"]],
+	);
+	const out = applyAuto(ev(), kosong.rows, "5 Des");
+	assert.equal(out.client_instagram, "@febbylstr2, @kikiriuh_");
+	assert.equal(out.crew_notes, "");
+
+	const ada = ev({ client_instagram: "@febbylstr2" });
+	assert.equal(plan({ instagram: "@febbylstr2" }, ada).rows.length, 0);
+	const tambah = plan({ instagram: "kikiriuh_" }, ada).rows[0];
+	assert.equal(tambah.mode, "usulan");
+	assert.deepEqual(tambah.plan.kind === "set" ? tambah.plan.patch : null, {
+		client_instagram: "@febbylstr2, @kikiriuh_",
+	});
+	// Bukan akun → catatan crew, bukan kolom.
+	assert.equal(plan({ instagram: "nanti dikirim" }).rows[0].plan.kind, "note");
+});

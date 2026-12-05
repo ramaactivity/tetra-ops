@@ -1910,3 +1910,17 @@ katalog.
 2. **Event dan tagihannya tidak disentuh** — `channel` direct→vendor mengubah hitungan uang (komisi/potongan). Kalau acaranya memang lewat WO, owner ubah di form booking event.
 3. `POST /api/bot/kontak-usulan`: nomor yang tercatat di master vendor (phone atau `vendor_pics[].contact`) tidak diusulkan → `{ ok, usulan_id: null, kandidat: 0, vendor: true }`.
 4. Batas: bot WA mengenali vendor hanya dari `contacts.phone` (cache 1 jam, `~/tetra-wa-bot/src/lib/supa.js fetchVendorContacts`). Nomor PIC kedua vendor lama belum dikenali bot sebagai rekanan sampai bot ikut membaca `vendor_pics` (perubahan bot → lewat Hermes).
+
+## DR-083: Instagram klien punya kolom sendiri — `events.client_instagram` (Rama 5 Des 2026)
+
+### Context
+Rama: "di booking engine itu ditambahkan saja kolom instagram / social media klien… jangan disimpan di catatan… biar tim sosmed saat bikin postingan bisa tag kliennya". Kasus: Booking Masuk Febi Lestari (12 Des) — bot kirim `instagram: "febbylstr2 & kikiriuh_"`, jatuh ke Catatan untuk Crew.
+
+### Decision
+1. Migrasi aditif `20261205b`: `events.client_instagram text[]` (nullable, handle tanpa @, huruf kecil, maks 6 = kontrak Booth/portal).
+2. Satu pembaca `src/lib/events/instagram.ts parseInstagram`: ada "@" → hanya kata ber-@; tanpa "@" → dipecah di koma/&/"dan", potongan berspasi = kalimat biasa (dibuang, pemanggil mencatatnya ke catatan crew). Parser portal (`lib/portal/core.ts`, isian klien sendiri) dibiarkan — perilakunya beda (pisah spasi) dan dipakai kontrak Booth.
+3. Form booking: isian "Instagram klien" di bagian Klien & acara. `updateBookingCore`: kunci yang **tidak dikirim** = kolom tidak disentuh (pemanggil lama tidak bisa menghapusnya diam-diam).
+4. Booking Masuk → event: `data.instagram` masuk kolom, bukan catatan. Info dari chat ke event yang sudah ada (bot-updates): kolom kosong langsung diisi (AUTO_SET); akun baru ditambahkan lewat usulan; akun lama tidak pernah dihapus.
+5. Tampil: halaman event (gabungan kolom ini + `client_bookings.instagram` dari portal, link instagram.com) dan halaman crew (chip). Crew boleh lihat.
+6. **Tidak dikirim ke Booth**: halaman foto tamu Booth hanya memuat akun yang klien isi sendiri di portal dengan pernyataan "ditampilkan" (INTEGRASI §2.2). Akun dari admin/bot belum tentu setuju dipublikasikan.
+7. Booking lama yang IG-nya sudah di catatan crew tidak dipindah massal. Febi diisi lewat form edit (uji jalur asli 5 Des); baris catatannya dibiarkan.

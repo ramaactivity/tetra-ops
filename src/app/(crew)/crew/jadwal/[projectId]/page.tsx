@@ -32,6 +32,7 @@ import { todayWIB } from "@/lib/dates";
 import { addonLabel } from "@/lib/events/addon-label";
 import { durationLabel, extraHoursOf } from "@/lib/events/extra-hours";
 import { parseExtraPics } from "@/lib/events/extra-pics";
+import { instagramUrl } from "@/lib/events/instagram";
 import { listMissingFields } from "@/lib/events/tbc";
 import {
 	backdropOriginLabel,
@@ -80,7 +81,7 @@ export default async function CrewEventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, client_name, event_category,
+			id, project_id, status, client_name, event_category, client_instagram,
 			pic_name, pic_wa, extra_pics, include_flashdisk_pouch,
 			frame_size, event_date, event_date_is_estimate,
 			setup_time, start_time, end_time, session_segments, backdrop_id, unit_count, spots,
@@ -418,6 +419,18 @@ export default async function CrewEventDetailPage({
 									{eventType.label}
 								</span>
 							)}
+							{/* Instagram klien — untuk tag saat posting (Rama 5 Des). */}
+							{((event.client_instagram as string[] | null) ?? []).map((h) => (
+								<a
+									key={h}
+									href={instagramUrl(h)}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="inline-flex items-center rounded-full bg-surface-3 px-2.5 py-1 text-[0.8125rem] font-medium text-foreground hover:underline"
+								>
+									@{h}
+								</a>
+							))}
 							{pkg?.name && (
 								<span className="inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-2.5 py-1 text-[0.8125rem] font-medium text-foreground">
 									<Package className="size-3.5 text-muted-foreground" />

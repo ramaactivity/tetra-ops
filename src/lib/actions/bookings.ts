@@ -28,6 +28,7 @@ import {
 	pendingPackageLabel,
 	resolvePackage,
 } from "@/lib/events/frame-package";
+import { parseInstagram } from "@/lib/events/instagram";
 import {
 	backdropUsage,
 	eventSpots,
@@ -82,6 +83,12 @@ const BookingInputSchema = z.object({
 	client_name: z.string().trim().min(2, "Minimal 2 karakter").max(120),
 	client_org: optionalString(120),
 	event_title: optionalString(120),
+	// undefined = kunci tidak dikirim (pemanggil lama) → kolom tidak disentuh.
+	client_instagram: z
+		.string()
+		.max(400)
+		.optional()
+		.transform((v) => (v === undefined ? undefined : parseInstagram(v))),
 	client_wa: z
 		.string()
 		.trim()
@@ -348,6 +355,7 @@ const FORM_KEYS = [
 	"client_name",
 	"client_org",
 	"event_title",
+	"client_instagram",
 	"client_wa",
 	"service_type",
 	"package_id",
@@ -409,6 +417,9 @@ function parseFormData(formData: FormData) {
 	);
 	return BookingInputSchema.safeParse({
 		...raw,
+		client_instagram: formData.has("client_instagram")
+			? raw.client_instagram
+			: undefined,
 		include_flashdisk_pouch: formData.get("include_flashdisk_pouch") === "on",
 		event_date_is_estimate: formData.get("event_date_is_estimate") === "on",
 	});
@@ -885,6 +896,13 @@ function buildEventPayload(
 		client_name: input.client_name,
 		client_org: input.client_org,
 		event_title: input.event_title,
+		...(input.client_instagram !== undefined
+			? {
+					client_instagram: input.client_instagram.length
+						? input.client_instagram
+						: null,
+				}
+			: {}),
 		client_wa: input.client_wa,
 		service_type: input.service_type,
 		package_id: selection.package_id,

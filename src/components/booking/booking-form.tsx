@@ -96,6 +96,7 @@ const FIELD_LABELS: Record<string, string> = {
 	client_name: "Nama Klien",
 	client_wa: "WA Pembooking",
 	client_email: "Email Klien",
+	client_instagram: "Instagram klien",
 	service_type: "Jenis layanan",
 	package_id: "Paket",
 	frame_size: "Ukuran cetak",
@@ -240,6 +241,8 @@ export type BookingFormDefaults = Partial<{
 	client_name: string;
 	client_org: string;
 	event_title: string;
+	/** "@a, @b" — disimpan sebagai events.client_instagram (tanpa @). */
+	client_instagram: string;
 	client_wa: string;
 	client_email: string;
 	service_type: string;
@@ -625,6 +628,9 @@ export function BookingForm({
 	// === Klien + nama acara → judul event (client_name, bisa di-override)
 	const [clientOrg, setClientOrg] = useState(get("client_org"));
 	const [eventTitle, setEventTitle] = useState(get("event_title"));
+	const [clientInstagram, setClientInstagram] = useState(
+		get("client_instagram"),
+	);
 	const [clientName, setClientName] = useState(get("client_name"));
 	const [clientNameTouched, setClientNameTouched] = useState(() => {
 		const cur = get("client_name");
@@ -2649,6 +2655,26 @@ export function BookingForm({
 								name="client_name"
 								value={clientName}
 								required
+							/>
+						</Field>
+
+						<Field
+							label="Instagram klien"
+							name="client_instagram"
+							error={err("client_instagram")}
+							tooltip="Supaya tim sosmed bisa nge-tag klien waktu posting. Crew juga bisa lihat."
+							hint="Bisa lebih dari satu (mis. dua pengantin), pisahkan dengan koma."
+						>
+							<input
+								type="text"
+								name="client_instagram"
+								value={clientInstagram}
+								onChange={(e) => setClientInstagram(e.target.value)}
+								placeholder="@namapengantin, @pasangannya"
+								autoCapitalize="none"
+								autoCorrect="off"
+								spellCheck={false}
+								className={inputClass}
 							/>
 						</Field>
 					</Section>

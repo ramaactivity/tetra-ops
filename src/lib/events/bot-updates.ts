@@ -20,6 +20,7 @@ import {
 	parseUnitCount,
 } from "@/lib/booking-inbox/defaults";
 import { parseExtraPics } from "@/lib/events/extra-pics";
+import { formatInstagram, parseInstagram } from "@/lib/events/instagram";
 import { formatDateID, formatRupiah as rp } from "@/lib/format";
 import { applyRevisi, type RevisiAddon, type RevisiPackage } from "./revisi";
 
@@ -48,6 +49,7 @@ export const botLabel = (k: BotKolom) =>
 
 /** Kolom kosong yang boleh langsung diisi tanpa owner. */
 export const AUTO_SET = new Set<InboxDataKey>([
+	"instagram",
 	"nama_acara",
 	"instansi",
 	"maps",
@@ -130,6 +132,21 @@ export function planBotUpdate(
 	if (noteLabel.has(kolom)) return noteOf(kolom, v, cur);
 
 	switch (kolom) {
+		case "instagram": {
+			// Akun ditambahkan, tidak pernah dihapus (dua pengantin bisa
+			// datang di kiriman berbeda). Teks yang bukan akun → catatan.
+			const baru = parseInstagram(v);
+			if (!baru.length) return noteOf(kolom, v, cur);
+			const lama = parseInstagram(cur.client_instagram ?? "");
+			if (baru.every((h) => lama.includes(h))) return { kind: "skip" };
+			const gabung = formatInstagram(parseInstagram([...lama, ...baru]));
+			return set(
+				formatInstagram(lama),
+				gabung,
+				{ client_instagram: gabung },
+				!lama.length,
+			);
+		}
 		case "nama_acara": {
 			const f = cur.event_category === "wedding" ? "client_org" : "event_title";
 			const lama = String(cur[f] ?? "");

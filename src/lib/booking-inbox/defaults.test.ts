@@ -72,10 +72,25 @@ test("contoh kontrak bot terpetakan lengkap", () => {
 	assert.equal(d.backdrop_id, "gold");
 	assert.equal(d.pic_name, "Dimas");
 	assert.equal(d.pic_wa, "081311112222");
-	assert.match(
-		String(d.crew_notes),
-		/^Dari bot WA:\n- Instagram: @rizkynadia\.wedding/,
+	// Instagram punya kolom sendiri (Rama 5 Des), tidak lagi ke catatan crew.
+	assert.equal(d.client_instagram, "@rizkynadia.wedding");
+	assert.doesNotMatch(String(d.crew_notes), /Instagram/);
+});
+
+test("instagram dua akun pengantin; teks bukan akun tetap dicatat", () => {
+	const febi = inboxToBookingDefaults(
+		item({ instagram: "febbylstr2 & kikiriuh_" }),
+		packages,
+		backdrops,
 	);
+	assert.equal(febi.client_instagram, "@febbylstr2, @kikiriuh_");
+	const aneh = inboxToBookingDefaults(
+		item({ instagram: "nanti dikirim" }),
+		packages,
+		backdrops,
+	);
+	assert.equal(aneh.client_instagram, "");
+	assert.match(String(aneh.crew_notes), /- Instagram: nanti dikirim/);
 });
 
 test("isian frame & visual dari bot ikut ke catatan crew", () => {
