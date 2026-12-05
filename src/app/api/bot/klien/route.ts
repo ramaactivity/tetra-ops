@@ -9,6 +9,7 @@ import {
 	rincianInvoice,
 	tagihanEvent,
 } from "@/lib/finance/tagihan";
+import { nomorKlienUtama } from "@/lib/portal/core";
 import { phoneTail } from "@/lib/portal/vendor-signup-core";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -149,6 +150,20 @@ export async function POST(req: NextRequest) {
 			]);
 		}
 	}
+	// Dashboard portal (DR-087, Hermes t_fddd079c D1): sudah ada booking portal
+	// untuk event ini, dan apakah nomor ini nomor klien utamanya (yang otomatis
+	// melihat dashboard saat login / boleh dibuatkan link lewat bot).
+	const adaDashboard = new Set<string>();
+	if (cocok.length) {
+		const { data: cb } = await createAdminClient()
+			.from("client_bookings")
+			.select("event_id")
+			.in(
+				"event_id",
+				cocok.map((e) => e.id),
+			);
+		for (const r of cb ?? []) adaDashboard.add(r.event_id as string);
+	}
 	// Final checker: jam vs paket, usulan dari chat yang belum di-approve owner.
 	const periksa = await periksaEvents(
 		createAdminClient(),
@@ -190,6 +205,13 @@ export async function POST(req: NextRequest) {
 				package_frame_size: pkg?.frame_size ?? null,
 				package_category: pkg?.category ?? null,
 			}),
+			dashboard: {
+				ada: adaDashboard.has(e.id),
+				klien_utama:
+					!eventId &&
+					tail.length === 9 &&
+					phoneTail(nomorKlienUtama(e)) === tail,
+			},
 			periksa: periksa
 				? (periksa.get(e.id) ?? [])
 				: ["Gagal memeriksa data acara — tanyakan ke admin dulu."],
