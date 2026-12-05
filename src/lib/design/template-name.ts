@@ -21,7 +21,9 @@ export function kodeFromFile(filename: string): string | null {
 /**
  * Label template yang dilihat klien. Nama internal template sering nama klien
  * lama ("Wulan & Bimo") — jangan dipajang ke klien lain (privasi). Pakai kode
- * katalog kalau sudah ada, kalau belum "Template 4R · 03" (urutan katalog).
+ * katalog kalau sudah ada, kalau belum "Template 3 · 4R" (urutan katalog).
+ * Angka sengaja di depan ukuran: "4R 03" yang diketik ulang klien akan dibaca
+ * bot sebagai kode katalog 4R-03 (DR-088) padahal bukan.
  */
 export function labelKlien(
 	t: { kode?: string | null; frame_size: string },
@@ -29,7 +31,7 @@ export function labelKlien(
 ): string {
 	if (t.kode) return t.kode;
 	const uk = t.frame_size === "polaroid" ? "Polaroid" : t.frame_size;
-	return `Template ${uk} · ${String(urut).padStart(2, "0")}`;
+	return `Template ${urut} · ${uk}`;
 }
 
 /** Ukuran frame dari awalan kode (2R/4R/PL). */

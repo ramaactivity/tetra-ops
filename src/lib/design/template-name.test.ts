@@ -41,10 +41,13 @@ test("label template untuk klien tidak memakai nama internal", () => {
 	assert.equal(labelKlien({ kode: "4R-07", frame_size: "4R" }, 3), "4R-07");
 	assert.equal(
 		labelKlien({ kode: null, frame_size: "2R" }, 3),
-		"Template 2R · 03",
+		"Template 3 · 2R",
 	);
 	assert.equal(
 		labelKlien({ frame_size: "polaroid" }, 12),
-		"Template Polaroid · 12",
+		"Template 12 · Polaroid",
 	);
+	// Label urutan yang diketik ulang klien tidak boleh terbaca sebagai kode katalog.
+	for (const l of ["12 · 4R", "12 4r", "12 4R", "3 2R"])
+		assert.equal(kodeFromFile(l), null, l);
 });
