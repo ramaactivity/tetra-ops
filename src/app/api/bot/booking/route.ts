@@ -12,6 +12,10 @@ import { isAuthorizedBot } from "@/lib/bot-auth";
 import { processBotUpdates } from "@/lib/events/bot-updates-server";
 import { periksaEvents } from "@/lib/events/periksa";
 import { linkOrphanDrafts } from "@/lib/payment-drafts/server";
+import {
+	type HasilTempel,
+	tempelInboxKeWeb,
+} from "@/lib/portal/tempel-web-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -123,6 +127,29 @@ export async function POST(req: NextRequest) {
 		await linkOrphanDrafts(supabase, res.body.id).catch((e) =>
 			console.error("[api/bot/booking] tautkan bukti DP:", e),
 		);
+		// Kontrak kode_web: kartu chat ditempel ke booking web (satu baris di Booking Masuk). Gagal → kartu
+		// tetap kartu biasa, bot diberi alasannya.
+		const kodeWeb = (json as { kode_web?: unknown } | null)?.kode_web;
+		const tempel: HasilTempel | null =
+			typeof kodeWeb === "string" && kodeWeb.trim()
+				? await tempelInboxKeWeb(
+						supabase,
+						{
+							id: res.body.id,
+							event_id: res.body.event_id ?? null,
+							client_wa:
+								(json as { client_wa?: string | null }).client_wa ?? null,
+						},
+						kodeWeb,
+					).catch((e): HasilTempel => {
+						console.error("[api/bot/booking] tempel ke web:", e);
+						return {
+							digabung_ke_web: false,
+							kode_web: null,
+							alasan_web: "gagal menempel ke booking web — dicek owner",
+						};
+					})
+				: null;
 		// Kartu milik event → info klien diterapkan ke event (isi otomatis /
 		// usulan owner). Gagal tidak menggagalkan kiriman; dilaporkan ke bot.
 		const pembaruan = res.body.event_id
@@ -168,6 +195,7 @@ export async function POST(req: NextRequest) {
 							},
 						}
 					: {}),
+				...(tempel ?? {}),
 				...(peringatan.length ? { peringatan } : {}),
 				...(periksa.length ? { periksa } : {}),
 			},

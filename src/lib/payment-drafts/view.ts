@@ -77,6 +77,7 @@ export async function draftViewsAndBanks(
 			alasanBelumOtomatis: r.sumber === "admin_wa" ? (r.gerbang ?? []) : [],
 			disetujuiVia: r.disetujui_via,
 			catatanPosting: r.catatan_posting,
+			keWeb: Boolean(r.portal_submission_id),
 			kuitansi: r.payment_id ? (receiptOf.get(r.payment_id) ?? null) : null,
 			kuitansiStatus: r.kuitansi_status ?? null,
 			jenis:

@@ -78,6 +78,22 @@ export default async function BookingMasukDetailPage({
 	const item = data as InboxRow;
 	const d = item.data ?? {};
 	const open = item.status === "baru" || item.status === "diproses";
+	// Ditempel ke booking web (kode_web) yang masih terbuka → DP diputuskan di kartu web; Buat Event dikunci
+	// supaya tidak lahir event kedua. Booking web kedaluwarsa/ditolak → kartu kembali bisa dipakai.
+	const { data: webRow } =
+		open && item.client_booking_id
+			? await supabase
+					.from("client_bookings")
+					.select("public_code, status, event_id")
+					.eq("id", item.client_booking_id)
+					.maybeSingle()
+			: { data: null };
+	const web =
+		webRow &&
+		!webRow.event_id &&
+		(webRow.status === "draft" || webRow.status === "menunggu_konfirmasi")
+			? (webRow.public_code as string)
+			: null;
 
 	const { data: ev } = item.event_id
 		? await supabase
@@ -189,8 +205,21 @@ export default async function BookingMasukDetailPage({
 					/>
 				) : null}
 
+				{web ? (
+					<p className="rounded-xl bg-sky-50 px-4 py-3 text-[13px] text-sky-900">
+						Kartu ini ditempel ke booking web <b>{web}</b>. DP diterima lewat
+						kartu web di{" "}
+						<Link
+							href="/operations/booking-masuk"
+							className="font-medium underline"
+						>
+							Booking Masuk
+						</Link>
+						; event dibuat dari sana dan kartu ini ikut jadi event yang sama.
+					</p>
+				) : null}
 				<div className="flex flex-wrap items-center gap-2">
-					{open ? (
+					{open && !web ? (
 						<InboxOpenActions id={item.id} sourceDoc={sourceDoc} />
 					) : null}
 					{item.status !== "dibatalkan" ? (

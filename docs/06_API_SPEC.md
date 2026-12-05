@@ -1456,3 +1456,39 @@ Hanya untuk **nomor klien utama** event (`klien_wa`, atau `client_wa` kalau buka
 | 500 | `{ ok: false, error: "gagal" }` |
 
 Tanpa `event_id`: semua event klien itu ditautkan; judul link memakai acara mendatang terdekat. Klien yang membuka `/akun` sendiri juga tertaut otomatis (DR-087 §2), jadi link ini terutama untuk satu ketuk tanpa kode verifikasi.
+
+## 26. Kontrak `kode_web` — tempel bukti & booking chat ke booking web (Hermes t_28b48c4d, Rama 5 Des 2026)
+
+Field opsional `kode_web` (string, kode booking web = `kode` dari `booking_web` di `POST /api/bot/klien`) di:
+
+- `POST /api/bot/pembayaran/draft`
+- `POST /api/bot/booking`
+
+Bot hanya mengirimnya kalau `booking_web` berisi tepat satu entri. Kode dirapikan (huruf besar, 6 karakter terakhir).
+
+**Aturan uang (Rama):** satu bukti hanya bisa dihitung sekali. Bukti yang ditempel jadi pengajuan DP di kartu web dan
+diputuskan **hanya** lewat "Terima DP" di Booking Masuk. Draft WA-nya dikunci (`status: "dibatalkan"`,
+`catatan_posting` = "Ditempel ke booking web …"); konfirmasi otomatis WA (`auto_confirm`) tidak berlaku untuk kiriman
+ber-`kode_web`, dan tombol Konfirmasi lama menolak draft itu.
+
+Respons kedua endpoint ditambah:
+
+| Field | Isi |
+|---|---|
+| `digabung_ke_web` | `true` = ditempel; `false` = tidak, data tetap di jalur biasa dan owner yang memutuskan |
+| `kode_web` | kode yang dipakai (null kalau tidak dikenali) |
+| `alasan_web` | hanya saat `false`, kalimat siap baca (mis. "nomor WA pengirim berbeda dengan nomor di booking web") |
+
+Syarat tempel (dua endpoint): booking web ada, bukan demo, belum jadi event, status draf / menunggu cek, draf belum
+kedaluwarsa, dan 9 digit terakhir `client_wa` cocok dengan nomor anggota dashboard / WA pemilik acara booking itu.
+
+Tambahan untuk bukti transfer: booking masih draf (belum ada bukti lain yang menunggu dicek), nominal terbaca,
+rekening tujuan cocok dengan rekening Tetra, DP minimal (`booking.dp_minimum`) dan ≤ total, data wajib booking
+(nama acara, pemilik, venue) terisi, slot masih kosong. Penempelan atomik di RPC `tempel_draft_ke_web` (migrasi
+`20261205g_kode_web.sql`); kirim ulang pesan yang sama = idempoten. Saat `digabung_ke_web: true`, `status` draft di
+respons = `"dibatalkan"` (artinya terkunci di jalur WA, BUKAN ditolak) — bot membaca `digabung_ke_web` dulu.
+
+Booking chat: kartu Booking Masuk tetap dibuat/diperbarui (data chat tersimpan), lalu `booking_inbox.client_booking_id`
+diisi. Selama booking web terbuka kartu itu tidak tampil di daftar bot (kartu web memberi tautan "Data dari chat WA
+ditempel di sini") dan "Buat Event"-nya dikunci. Saat DP web diterima, kartu ikut jadi event yang sama
+(`jadi_event`, lead WA converted, referensi desain pindah). Kartu milik event (`event_id`) tidak ditempel.

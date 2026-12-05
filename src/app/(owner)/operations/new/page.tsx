@@ -120,7 +120,19 @@ export default async function NewBookingPage({
 				.in("status", ["baru", "diproses"])
 				.maybeSingle()
 		: { data: null };
-	const inboxItem = inboxRaw as InboxRow | null;
+	// Kartu yang ditempel ke booking web terbuka (kode_web) tidak boleh jadi event dari sini: DP-nya
+	// diputuskan lewat Terima DP di kartu web, yang membuat event dan menandai kartu ini.
+	const webTerbuka = (inboxRaw as InboxRow | null)?.client_booking_id
+		? await supabase
+				.from("client_bookings")
+				.select("id")
+				.eq("id", (inboxRaw as InboxRow).client_booking_id as string)
+				.in("status", ["draft", "menunggu_konfirmasi"])
+				.is("event_id", null)
+				.maybeSingle()
+				.then((r) => Boolean(r.data))
+		: false;
+	const inboxItem = webTerbuka ? null : (inboxRaw as InboxRow | null);
 
 	const docDefaults = validSource
 		? quotationToBookingDefaults(
@@ -241,9 +253,7 @@ export default async function NewBookingPage({
 					defaults={sourceDefaults}
 					frameTemplates={frameTemplates}
 					frameDesign={
-						inboxFrame?.design
-							? { ...inboxFrame.design, locked: false }
-							: null
+						inboxFrame?.design ? { ...inboxFrame.design, locked: false } : null
 					}
 					sourceQuotationId={
 						validSource?.doc_type === "quotation" ? validSource.id : undefined

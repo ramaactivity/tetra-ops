@@ -47,7 +47,7 @@ export async function WebQueue({
 			.order("created_at"),
 		supabase
 			.from("booking_inbox")
-			.select("id, client_wa")
+			.select("id, client_wa, client_booking_id")
 			.in("status", ["baru", "diproses"])
 			.is("event_id", null),
 		bookingWebTerbuka(supabase).then(
@@ -76,7 +76,13 @@ export async function WebQueue({
 		}),
 	);
 	const kartuBot = new Map<string, string>();
+	// Kartu chat yang ditempel ke booking web (kode_web): booking id → kartu.
+	const tempelan = new Map<string, string>();
 	for (const it of inboxRes.data ?? []) {
+		if (it.client_booking_id) {
+			tempelan.set(it.client_booking_id as string, it.id as string);
+			continue;
+		}
 		const t = phoneTail(it.client_wa as string | null);
 		if (t.length === 9) kartuBot.set(t, it.id as string);
 	}
@@ -124,7 +130,7 @@ export async function WebQueue({
 							?.bank_name;
 						return (
 							<li key={s.id} className={KARTU}>
-								<BookingSummary b={b} kartuBot={kartuBot} />
+								<BookingSummary b={b} kartuBot={kartuBot} tempelan={tempelan} />
 								<p className="text-[13px]">
 									{s.kind === "dp" ? "DP" : "Pembayaran"}{" "}
 									<span data-nominal className="font-semibold tabular-nums">
@@ -162,7 +168,11 @@ export async function WebQueue({
 							const b = byId.get(r.booking_id) as BookingAntrean;
 							return (
 								<li key={r.id} className={KARTU}>
-									<BookingSummary b={b} kartuBot={kartuBot} />
+									<BookingSummary
+										b={b}
+										kartuBot={kartuBot}
+										tempelan={tempelan}
+									/>
 									<p className="text-[13px]">
 										{r.kind === "batal" ? (
 											<>
@@ -211,7 +221,11 @@ export async function WebQueue({
 					<ul className="space-y-2">
 						{draf.map((b) => (
 							<li key={b.id} className={KARTU}>
-								<BookingSummary b={{ ...b, event: null }} kartuBot={kartuBot} />
+								<BookingSummary
+									b={{ ...b, event: null }}
+									kartuBot={kartuBot}
+									tempelan={tempelan}
+								/>
 								<p className="text-[12.5px] text-muted-foreground">
 									Kedaluwarsa {formatDateID(b.expires_at)}
 								</p>
@@ -227,15 +241,20 @@ export async function WebQueue({
 export function BookingSummary({
 	b,
 	kartuBot,
+	tempelan,
 }: {
 	b: BookingAntrean;
 	/** 9 digit nomor → id kartu Booking Masuk (bot) yang masih terbuka. */
 	kartuBot?: Map<string, string>;
+	/** booking id → kartu chat bot yang ditempel ke booking ini (kode_web). */
+	tempelan?: Map<string, string>;
 }) {
 	const pemesan = b.pemesan;
-	const bot = kartuBot
-		? b.nomor.map((t) => kartuBot.get(t)).find(Boolean)
-		: undefined;
+	const chat = tempelan?.get(b.id);
+	const bot =
+		!chat && kartuBot
+			? b.nomor.map((t) => kartuBot.get(t)).find(Boolean)
+			: undefined;
 	return (
 		<div>
 			<p className="truncate text-[15px] font-semibold">
@@ -262,6 +281,14 @@ export function BookingSummary({
 					{pemesan ? `${pemesan.name ?? "-"} · ${pemesan.phone}` : "-"}
 				</span>
 			</div>
+			{chat ? (
+				<Link
+					href={`/operations/booking-masuk/${chat}`}
+					className="mt-1.5 inline-flex h-6 items-center rounded-full bg-sky-100 px-2.5 text-[12px] font-semibold text-sky-800"
+				>
+					Data dari chat WA ditempel di sini · lihat
+				</Link>
+			) : null}
 			{bot ? (
 				<Link
 					href={`/operations/booking-masuk/${bot}`}

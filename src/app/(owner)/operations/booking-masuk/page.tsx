@@ -52,7 +52,16 @@ export default async function BookingMasukPage({
 		.select("*")
 		.order("created_at", { ascending: false })
 		.limit(200);
-	const items = (data ?? []) as InboxRow[];
+	// Booking web terbuka (P1 #10): tanda "juga booking di web" + kartu yang ditempel ke booking web
+	// (kode_web) disembunyikan di sini — tampil di kartu web-nya, satu baris per klien.
+	const webTerbuka = await bookingWebTerbuka(supabase).catch((e) => {
+		console.error("[booking-masuk] booking web:", e);
+		return [];
+	});
+	const webId = new Set(webTerbuka.map((b) => b.id));
+	const items = ((data ?? []) as InboxRow[]).filter(
+		(it) => !(it.client_booking_id && webId.has(it.client_booking_id)),
+	);
 
 	// Bukti DP dari WA (DR-055): hitungan per booking + yang belum tertaut
 	// booking mana pun (kalau tidak ditampilkan di sini, tak terlihat di mana-mana).
@@ -98,10 +107,7 @@ export default async function BookingMasukPage({
 		terbuka.includes(it) ? (eventOf.get(phoneTail(it.client_wa)) ?? []) : [];
 	// Klien yang sama juga booking di halaman web (P1 #10) → tanda di kartunya.
 	const webOf = new Map<string, string>();
-	for (const b of await bookingWebTerbuka(supabase).catch((e) => {
-		console.error("[booking-masuk] booking web:", e);
-		return [];
-	}))
+	for (const b of webTerbuka)
 		for (const t of b.nomor) webOf.set(t, b.public_code);
 
 	// Kontak belum terdaftar (DR-064): usulan bot yang masih terbuka, plus

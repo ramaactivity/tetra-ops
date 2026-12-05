@@ -190,6 +190,18 @@ async function bookingFormData(s: Sub): Promise<FormData> {
 	}
 	const fd = new FormData();
 	for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+	// Kartu chat bot yang ditempel ke booking ini (kode_web) ikut jadi event yang sama: createBooking
+	// menandainya jadi_event, lead WA converted, referensi desain pindah. Lebih dari satu → yang terbaru.
+	const { data: kartu } = await createAdminClient()
+		.from("booking_inbox")
+		.select("id")
+		.eq("client_booking_id", b.id)
+		.in("status", ["baru", "diproses"])
+		.is("event_id", null)
+		.order("updated_at", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	if (kartu) fd.set("source_inbox_id", kartu.id as string);
 	return fd;
 }
 

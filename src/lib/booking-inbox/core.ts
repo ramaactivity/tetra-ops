@@ -258,6 +258,8 @@ export type BotBookingInput = z.output<typeof BotBookingSchema>;
 
 export type InboxRow = {
 	id: string;
+	/** Ditempel ke booking web (kontrak kode_web): disembunyikan & Buat Event dikunci selama booking web terbuka. */
+	client_booking_id?: string | null;
 	external_id: string;
 	wa_jid: string;
 	client_wa: string | null;

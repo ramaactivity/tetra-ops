@@ -48,6 +48,8 @@ export type DraftView = {
 	disetujuiVia: "admin_wa" | "app" | null;
 	/** Alasan terakhir gagal masuk buku (lebih bayar, cutoff, …). */
 	catatanPosting: string | null;
+	/** Ditempel ke booking web (kode_web) → diputuskan lewat Terima DP di kartu web. */
+	keWeb?: boolean;
 	/** Kuitansi pembayaran ini (setelah tercatat). */
 	kuitansi: { id: string; nomor: string } | null;
 	/** Usulan kuitansi lewat Hermes (null = belum dicoba). */
@@ -154,7 +156,9 @@ function DraftRow({
 	const [dialog, setDialog] = useState<"konfirmasi" | "ubah" | null>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const open = d.status === "menunggu" || d.status === "disetujui";
-	const st = STATUS[d.status];
+	const st = d.keWeb
+		? { label: "Dipindah ke booking web", cls: "bg-sky-100 text-sky-800" }
+		: STATUS[d.status];
 	const bankLine =
 		[d.bank_pengirim, d.bank_tujuan].filter(Boolean).join(" → ") || "—";
 	const jenis = d.jenis ? d.jenis.toLowerCase() : "transfer";
@@ -301,7 +305,11 @@ function DraftRow({
 					{d.alasanBelumOtomatis.join("; ")}.
 				</p>
 			) : null}
-			{d.catatanPosting && d.status !== "dibatalkan" ? (
+			{d.keWeb && d.catatanPosting ? (
+				<p className="mt-1 text-[12.5px] text-muted-foreground md:col-span-6 md:mt-0">
+					{d.catatanPosting}
+				</p>
+			) : d.catatanPosting && d.status !== "dibatalkan" ? (
 				<p className="mt-1 text-[12.5px] text-red-700 md:col-span-6 md:mt-0">
 					Belum masuk buku: {d.catatanPosting}
 				</p>

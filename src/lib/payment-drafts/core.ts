@@ -68,6 +68,11 @@ export const BotDraftSchema = z.object({
 	 * jadi target; tidak valid/dibatalkan → diabaikan, pencarian biasa jalan.
 	 */
 	event_id: z.uuid().nullish().catch(null),
+	/**
+	 * Kode booking web (kontrak kode_web, Hermes t_28b48c4d): bukti ditempel ke booking web itu dan diputuskan
+	 * lewat Terima DP di kartu web; konfirmasi otomatis WA tidak berlaku. Lihat src/lib/portal/tempel-web.ts.
+	 */
+	kode_web: z.string().trim().max(40).nullish(),
 });
 export type BotDraftInput = z.output<typeof BotDraftSchema>;
 
@@ -154,6 +159,8 @@ export type DraftRow = DraftFields & {
 	disetujui_at: string | null;
 	disetujui_via: "admin_wa" | "app" | null;
 	catatan_posting: string | null;
+	/** Ditempel ke booking web (kode_web) → diputuskan lewat Terima DP di kartu web; draft ini terkunci. */
+	portal_submission_id?: string | null;
 	kuitansi_status?:
 		| "ditawarkan_ke_owner"
 		| "dikabarkan_ke_hermes"

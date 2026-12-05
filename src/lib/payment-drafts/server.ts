@@ -20,6 +20,10 @@ import {
 	offerPaymentDocsToOwner,
 	type PaymentType,
 } from "@/lib/finance/payment-core";
+import {
+	type HasilTempel,
+	tempelDraftKeWeb,
+} from "@/lib/portal/tempel-web-server";
 import { phoneTail } from "@/lib/portal/vendor-signup-core";
 import { r2Put } from "@/lib/storage/r2";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -383,7 +387,7 @@ export function draftUrl(
 export type BotDraftResponse = {
 	status: number;
 	body:
-		| {
+		| ({
 				ok: true;
 				id: string;
 				status: DraftRow["status"];
@@ -391,12 +395,48 @@ export type BotDraftResponse = {
 				gerbang: string[];
 				/** Foto bukti sudah ada di R2 — bot menghapus salinan lokalnya hanya kalau true (25 Nov, Shella). */
 				bukti_tersimpan: boolean;
-		  }
+		  } & Partial<HasilTempel>)
 		| { ok: false; error: string; issues?: unknown };
 };
 
-/** POST /api/bot/pembayaran/draft — idempoten per pesan_id_wa. */
+/**
+ * POST /api/bot/pembayaran/draft — idempoten per pesan_id_wa. Dengan `kode_web` draft ditempel ke booking web
+ * (src/lib/portal/tempel-web-server.ts); jawabannya ikut di body (`digabung_ke_web`, `kode_web`, `alasan_web`).
+ */
 export async function handleBotDraft(
+	json: unknown,
+	appUrl: string,
+): Promise<BotDraftResponse> {
+	const res = await simpanDraftBot(json, appUrl);
+	const kode = (json as { kode_web?: unknown } | null)?.kode_web;
+	if (!res.body.ok || typeof kode !== "string" || !kode.trim()) return res;
+	const admin = createAdminClient();
+	const { data } = await admin
+		.from("payment_drafts")
+		.select("*")
+		.eq("id", res.body.id)
+		.single();
+	const hasil = await tempelDraftKeWeb(admin, data as DraftRow, kode).catch(
+		(e): HasilTempel => {
+			console.error("[payment-drafts] tempel ke web:", e);
+			return {
+				digabung_ke_web: false,
+				kode_web: null,
+				alasan_web: "gagal menempel ke booking web — dicek owner",
+			};
+		},
+	);
+	return {
+		status: res.status,
+		body: {
+			...res.body,
+			...(hasil.digabung_ke_web ? { status: "dibatalkan" as const } : {}),
+			...hasil,
+		},
+	};
+}
+
+async function simpanDraftBot(
 	json: unknown,
 	appUrl: string,
 ): Promise<BotDraftResponse> {
@@ -410,7 +450,10 @@ export async function handleBotDraft(
 				issues: parsed.error.issues,
 			},
 		};
-	const body = parsed.data;
+	// kode_web: bukti diputuskan lewat Terima DP di kartu web — jangan disetujui otomatis di jalur WA.
+	const body = parsed.data.kode_web
+		? { ...parsed.data, auto_confirm: false }
+		: parsed.data;
 	const admin = createAdminClient();
 	const { data: found } = await admin
 		.from("payment_drafts")
@@ -488,6 +531,13 @@ export async function handleBotDraft(
 			.is("bukti_file_id", null)
 			.select("*")
 			.maybeSingle();
+		// Ditempel ke booking web tanpa foto → pengajuan DP web-nya ikut terisi.
+		if (data && existing.portal_submission_id)
+			await admin
+				.from("payment_submissions")
+				.update({ proof_path: bukti.bukti_file_id })
+				.eq("id", existing.portal_submission_id)
+				.is("proof_path", null);
 		// Sudah masuk buku tanpa foto → bukti pembayarannya ikut terisi.
 		if (data && existing.payment_id)
 			await admin
@@ -505,15 +555,22 @@ export async function handleBotDraft(
 			.select("*")
 			.single();
 		// Dua kiriman bot balapan: yang kalah membaca baris pemenang.
-		if (error?.code === "23505") return handleBotDraft(json, appUrl);
+		if (error?.code === "23505") return simpanDraftBot(json, appUrl);
 		if (error) throw new Error(error.message);
 		const row = await afterApproval(admin, data as DraftRow);
 		// Bukti baru → kartu Telegram + lonceng owner, tanpa menahan balasan bot.
-		after(() =>
-			offerDraftToOwner(row).catch((e) =>
+		// Yang ditempel ke booking web (kode_web) tidak ditawarkan: diputuskan di kartu web.
+		after(async () => {
+			const { data: kini } = await admin
+				.from("payment_drafts")
+				.select("portal_submission_id")
+				.eq("id", row.id)
+				.maybeSingle();
+			if (kini?.portal_submission_id) return;
+			await offerDraftToOwner(row).catch((e) =>
 				console.error("[payment-drafts] kartu owner:", e),
-			),
-		);
+			);
+		});
 		return reply(row);
 	}
 	const { data, error } = await admin
@@ -742,6 +799,14 @@ export async function konfirmasiCore(
 	opts: { force?: boolean; kirim?: boolean } = {},
 ): Promise<KonfirmasiResult> {
 	if (d.status === "disetujui") return { ok: true };
+	// Hanya bukti yang menunggu: tercatat/dibatalkan/dipindah ke booking web tidak boleh sampai ke posting.
+	if (d.status !== "menunggu")
+		return {
+			ok: false,
+			error: d.portal_submission_id
+				? "Bukti ini sudah dipindah ke booking web — terima DP lewat kartu web di Booking Masuk."
+				: `Bukti ini sudah ${d.status === "tercatat" ? "tercatat" : "dibatalkan"}.`,
+		};
 	if (!d.nominal) return { ok: false, error: "Isi nominal yang masuk dulu." };
 	const banks = await receivingBanks(admin);
 	if (!banks.some((b) => b.id === bankAccountId))
@@ -783,7 +848,7 @@ export async function konfirmasiCore(
 			ok: false,
 			warning: `Sudah ada bukti/pembayaran ${rpx(d.nominal)} untuk klien ini dalam 24 jam terakhir. Mungkin bukti yang sama terkirim dua kali.`,
 		};
-	const { error } = await admin
+	const { data, error } = await admin
 		.from("payment_drafts")
 		.update({
 			status: "disetujui",
@@ -794,8 +859,15 @@ export async function konfirmasiCore(
 			updated_by: actorId,
 		})
 		.eq("id", d.id)
-		.eq("status", "menunggu");
+		.eq("status", "menunggu")
+		.select("id");
 	if (error) return { ok: false, error: error.message };
+	// Status berubah di antara baca & tulis (dipindah ke web, dibatalkan, owner lain) → jangan posting.
+	if (!data?.length)
+		return {
+			ok: false,
+			error: "Bukti ini baru saja diproses di tempat lain. Muat ulang halaman.",
+		};
 	// Booking sudah punya event → langsung masuk buku (DR-055).
 	const tercatat = await postIfEventExists(admin, d, actorId, {
 		kirimLangsung: opts.kirim,
