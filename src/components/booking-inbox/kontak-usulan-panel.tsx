@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
-import { tambahkanKontak, tandaiBukanKlien } from "@/lib/actions/kontak-usulan";
+import {
+	jadikanVendor,
+	pilihanVendor,
+	tambahkanKontak,
+	tandaiBukanKlien,
+} from "@/lib/actions/kontak-usulan";
 import { pilihanEventDraft } from "@/lib/actions/payment-drafts";
 
 export type KontakUsulanView = {
@@ -29,8 +34,8 @@ export type KontakUsulanView = {
 
 /**
  * "Kontak belum terdaftar" (DR-064): orang yang chat bot dari nomor yang tidak
- * ada di event mana pun. Owner memutuskan — nomor klien, PIC cadangan, atau
- * bukan klien. Tidak ada pesan WA yang terkirim dari sini.
+ * ada di event mana pun. Owner memutuskan — nomor klien, PIC cadangan, nomor
+ * WO/EO (master vendor, DR-082), atau bukan klien. Tidak ada pesan WA yang terkirim dari sini.
  */
 export function KontakUsulanPanel({ rows }: { rows: KontakUsulanView[] }) {
 	if (rows.length === 0) return null;
@@ -63,6 +68,24 @@ function Baris({ r }: { r: KontakUsulanView }) {
 	const [pending, start] = useTransition();
 	const [manual, setManual] = useState<ComboboxOption[] | null>(null);
 	const [eventId, setEventId] = useState("");
+	const [vendorOpsi, setVendorOpsi] = useState<ComboboxOption[] | null>(null);
+	const [namaWo, setNamaWo] = useState(r.judul === "Kontak WA" ? "" : r.judul);
+
+	function bukaWo() {
+		start(async () => {
+			const names = await pilihanVendor();
+			setVendorOpsi(names.map((n) => ({ value: n, label: n })));
+		});
+	}
+
+	function simpanWo() {
+		start(async () => {
+			const res = await jadikanVendor(r.id, namaWo);
+			if (!res.ok) return void toast.error(res.error);
+			toast.success(`Disimpan sebagai nomor ${namaWo.trim()} di daftar Vendor`);
+			router.refresh();
+		});
+	}
 
 	function tambah(evId: string, peran: "klien" | "pic", ganti = false) {
 		start(async () => {
@@ -200,6 +223,29 @@ function Baris({ r }: { r: KontakUsulanView }) {
 				</div>
 			) : null}
 
+			{vendorOpsi ? (
+				<div className="flex flex-wrap items-center gap-2">
+					<div className="min-w-0 flex-1 basis-64">
+						<Combobox
+							value={namaWo}
+							onValueChange={setNamaWo}
+							options={vendorOpsi}
+							placeholder="Nama WO/EO — pilih atau ketik baru"
+							emptyMessage="Belum ada — disimpan sebagai vendor baru"
+							wrapOptions
+						/>
+					</div>
+					<Button
+						size="lg"
+						className="rounded-full"
+						disabled={pending || !namaWo.trim() || !r.nomor}
+						onClick={simpanWo}
+					>
+						Simpan sebagai WO/EO
+					</Button>
+				</div>
+			) : null}
+
 			<div className="flex flex-wrap gap-1.5">
 				{manual ? null : (
 					<Button
@@ -211,6 +257,17 @@ function Baris({ r }: { r: KontakUsulanView }) {
 					>
 						{pending ? <Loader2 className="animate-spin" /> : null}
 						{r.kandidat.length ? "Event lain" : "Pilih event"}
+					</Button>
+				)}
+				{vendorOpsi ? null : (
+					<Button
+						size="lg"
+						variant="outline"
+						className="rounded-full"
+						disabled={pending || !r.nomor}
+						onClick={bukaWo}
+					>
+						Nomor WO/EO
 					</Button>
 				)}
 				<Button

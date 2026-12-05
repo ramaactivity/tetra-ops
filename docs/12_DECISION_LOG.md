@@ -1896,3 +1896,17 @@ katalog.
   WA; grafik per hari; klik WA per tombol/halaman/sumber; halaman terpopuler; asal; perangkat; kota.
 - **Batas jujur (ditulis di halaman):** orang yang sama di hari berbeda terhitung lagi; kota = perkiraan jaringan;
   WhatsApp terbuka ≠ chat terkirim. Robot, pratinjau tautan, dan browser otomatis tidak dihitung (`uaRobot`).
+
+---
+
+## DR-082: Kontak belum terdaftar → "Nomor WO/EO" (master vendor)
+
+**Status:** Accepted (owner 2026-12-05: "selain sebagai nomor client atau pic, bisa pilih nomor EO atau WO juga. ini kan sebenernya dia WO yang suka bawa klien")
+**Date:** 2026-12-05
+**Kasus:** Ariso & Friends WO (082111617772) chat bot dan diusulkan ke acara Shella; dia rekanan yang membawa klien, bukan klien/PIC acara itu.
+
+### Decision
+1. Tombol **Nomor WO/EO** di kartu Kontak belum terdaftar (DR-064) → pilih vendor yang ada atau ketik nama baru (terisi nama kontak WA) → `jadikanVendor`: `ensureVendorContact` (vendor baru: nomor ini jadi `contacts.phone`, nomor yang dibaca bot; vendor lama: masuk `vendor_pics`, dan jadi `phone` kalau kosong). Usulan ditutup `status=ditambahkan, peran='wo'` (CHECK dilebarkan, migrasi `20261205_kontak_usulan_peran_wo.sql`).
+2. **Event dan tagihannya tidak disentuh** — `channel` direct→vendor mengubah hitungan uang (komisi/potongan). Kalau acaranya memang lewat WO, owner ubah di form booking event.
+3. `POST /api/bot/kontak-usulan`: nomor yang tercatat di master vendor (phone atau `vendor_pics[].contact`) tidak diusulkan → `{ ok, usulan_id: null, kandidat: 0, vendor: true }`.
+4. Batas: bot WA mengenali vendor hanya dari `contacts.phone` (cache 1 jam, `~/tetra-wa-bot/src/lib/supa.js fetchVendorContacts`). Nomor PIC kedua vendor lama belum dikenali bot sebagai rekanan sampai bot ikut membaca `vendor_pics` (perubahan bot → lewat Hermes).

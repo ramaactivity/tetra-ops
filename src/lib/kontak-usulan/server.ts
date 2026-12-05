@@ -84,6 +84,22 @@ export async function handleKontakUsulan(json: unknown): Promise<Balasan> {
 		if (error) throw new Error(`users: ${error.message}`);
 		if ((tim ?? []).some((u) => phoneTail(u.phone_wa as string) === tail))
 			return { status: 200, body: { ...kosong, tim: true } };
+
+		// Nomor WO/EO di master vendor (DR-082) bukan klien — nomor utama atau PIC.
+		const { data: vendor, error: vErr } = await admin
+			.from("contacts")
+			.select("phone, vendor_pics")
+			.eq("type", "vendor")
+			.eq("is_active", true);
+		if (vErr) throw new Error(`contacts: ${vErr.message}`);
+		const nomorVendor = (vendor ?? []).flatMap((v) => [
+			v.phone as string | null,
+			...(
+				(v.vendor_pics as Array<{ contact?: string | null }> | null) ?? []
+			).map((p) => p?.contact ?? null),
+		]);
+		if (nomorVendor.some((n) => phoneTail(n) === tail))
+			return { status: 200, body: { ...kosong, vendor: true } };
 	}
 
 	const events = await eventsTerbuka(admin);

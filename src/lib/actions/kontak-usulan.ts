@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ensureVendorContact } from "@/lib/actions/vendors";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { selesaikanNotif } from "@/lib/kontak-usulan/server";
@@ -114,6 +115,67 @@ export async function tambahkanKontak(
 	await selesaikanNotif(admin, id);
 	revalidatePath("/operations/booking-masuk");
 	revalidatePath(`/operations/${ev.project_id}`);
+	return { ok: true };
+}
+
+/** Nama vendor aktif untuk pilihan "Nomor WO/EO". */
+export async function pilihanVendor(): Promise<string[]> {
+	await requireOwnerLevel();
+	const { data } = await createAdminClient()
+		.from("contacts")
+		.select("name")
+		.eq("type", "vendor")
+		.eq("is_active", true)
+		.order("name");
+	return (data ?? []).map((v) => v.name as string);
+}
+
+/**
+ * Nomor WO/EO (DR-082): rekanan yang membawa klien, bukan klien/PIC acara.
+ * Nomor masuk master vendor — vendor baru dibuat dengan nomor ini sebagai
+ * nomor utama (yang dibaca bot), vendor lama mendapat PIC baru. Event dan
+ * tagihannya tidak disentuh.
+ */
+export async function jadikanVendor(
+	id: string,
+	namaVendor: string,
+): Promise<Hasil> {
+	const me = await requireOwnerLevel();
+	const nama = namaVendor.trim().slice(0, 160);
+	if (!nama) return { ok: false, error: "Isi nama WO/EO dulu." };
+	const u = await loadTerbuka(id);
+	if (typeof u === "string") return { ok: false, error: u };
+	const admin = createAdminClient();
+	const nomor = lokal(u.nomor);
+	const vendorId = await ensureVendorContact(
+		{
+			name: nama,
+			pic_name: u.nama_wa ?? u.nama_kontak ?? nama,
+			pic_contact: nomor,
+		},
+		admin,
+	);
+	if (!vendorId) return { ok: false, error: "Gagal menyimpan vendor." };
+	// Vendor lama tanpa nomor utama → nomor ini jadi nomor utamanya.
+	await admin
+		.from("contacts")
+		.update({ phone: nomor })
+		.eq("id", vendorId)
+		.is("phone", null);
+	const { error } = await admin
+		.from("kontak_usulan")
+		.update({
+			status: "ditambahkan",
+			peran: "wo",
+			ditutup_oleh: me.profile.id,
+			ditutup_at: new Date().toISOString(),
+			updated_at: new Date().toISOString(),
+		})
+		.eq("id", id);
+	if (error) return { ok: false, error: error.message };
+	await selesaikanNotif(admin, id);
+	revalidatePath("/operations/booking-masuk");
+	revalidatePath("/vendors");
 	return { ok: true };
 }
 
