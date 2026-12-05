@@ -296,8 +296,9 @@ Booth landing / ?promo= ──────────────────�
     cincin sage-deep; Geist Mono dibuang (angka Plus Jakarta tabular); dekorasi lingkaran & emoji halaman masuk dibuang.
     Diperiksa screenshot HP 390 + desktop 1230: pembuka, tanggal, lokasi, paket, dashboard (ringkasan/data/desain),
     daftar booking, undangan.
-    ⏳ Foto asli: contoh cetakan masih ikon. 5 Des Rama: semua klien sudah setuju fotonya dipakai → tinggal cari
-    sumber foto (repo tidak punya; galeri/R2/Booth) dan pasang di PrintPreview.
+    ✅ Foto asli (7def3a32): 5 Des Rama — semua klien setuju fotonya dipakai. PrintPreview kini memakai potongan foto
+    galeri tetraphoto.com (`public/portal/contoh/*.webp`, hanya area foto, tanpa nama/QR klien). Butuh foto lebih
+    banyak/baru → ambil dari galeri klien di R2 Tetra Booth (izin Rama).
     ⏳ Memecah `wizard.tsx`/`steps.tsx` belum dikerjakan (migrasi cukup lewat token & penggantian massal).
 18. ✅ Tanggal dulu + Tanya admin + Snapbook satu kartu (c03ee7e3). Tombol utama pembuka = "Cek tanggal acaramu" →
     lembar kalender ketersediaan (bottom sheet di HP, dialog di desktop; komponen `MonthCal` sama dengan langkah
