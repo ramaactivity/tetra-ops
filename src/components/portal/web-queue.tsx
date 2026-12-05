@@ -1,10 +1,9 @@
-import { CalendarDays, Globe, Package, User } from "lucide-react";
+import { CalendarDays, Package, User } from "lucide-react";
 import Link from "next/link";
 import {
 	PortalRequestActions,
 	PortalReviewActions,
 } from "@/components/portal/admin-review-actions";
-import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateID, formatRupiah } from "@/lib/format";
 import {
 	BOOKING_ANTREAN_COLS,
@@ -107,11 +106,9 @@ export async function WebQueue({ drafts = true }: { drafts?: boolean }) {
 				Bukti bayar perlu dicek ({subs.length})
 			</h3>
 			{subs.length === 0 ? (
-				<EmptyState
-					icon={Globe}
-					title="Tidak ada bukti bayar web yang menunggu"
-					description="Bukti DP atau pelunasan dari dashboard klien muncul di sini."
-				/>
+				<p className="text-[13px] text-muted-foreground">
+					Tidak ada bukti bayar web yang menunggu.
+				</p>
 			) : (
 				<ul className="space-y-2">
 					{subs.map((s) => {
