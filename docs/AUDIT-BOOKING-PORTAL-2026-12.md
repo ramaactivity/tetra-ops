@@ -255,11 +255,16 @@ Booth landing / ?promo= ──────────────────�
    sebagai kode). Nama di gambar preview **dibiarkan** — keputusan Rama 5 Des: itu hanya contoh preview.
 
 **P1 — data benar & tersambung**
-7. Dashboard membaca tanggal/jam/paket/add-on/venue/status **langsung dari event**; batal di Ops = batal di portal.
-8. Booking otomatis (bot/admin) langsung punya anggota klien utama → notifikasi desain sampai.
-9. Info bot (`event_bot_updates`) & Instagram tampil di tab Data acara (satu sumber).
+7. ✅ Dashboard membaca tanggal/jam/paket/add-on/venue/status **langsung dari event**; batal di Ops = batal di portal
+   (abd8879e, `overlayEvent`). Terbukti di produksi: VNJ87C 2→3 jam, MMM3B9 add-on Break Time muncul.
+8. ✅ Draf desain untuk booking tanpa anggota dikirim ke nomor klien utama acara; membuka link dari WA langsung
+   menautkan acara (DR-087). Sengaja tanpa membuat akun anggota yang belum terverifikasi.
+9. ✅ Info bot yang masuk ke event (venue/maps/nama acara) ikut tampil lewat overlay. ⏳ Instagram dua kolom dibiarkan:
+   `detail.instagram` dikirim ke Booth, `events.client_instagram` tidak (beda izin, DR-083).
 10. Satu antrean "Masuk" untuk owner (bot + web), bot bisa melihat draf web.
 11. Satu fungsi harga untuk wizard, event, dan quotation.
+
+- ✅ Bonus: kartu Data acara melebar 30px di HP (bug lama, fieldset) diperbaiki (2f3f9918).
 
 **P2 — pintu masuk & pengukuran**
 12. Link + QR dashboard di invoice, kuitansi, quotation (PDF & teks WA), pesan galeri, pengingat H-1.
