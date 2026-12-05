@@ -341,7 +341,7 @@ Booth landing / ?promo= ──────────────────�
 
 | Ide | Kenapa |
 |---|---|
-| **"Kirim rincian ke admin"** di akhir wizard (WA berisi ringkasan + kode draf, bot membaca kodenya) | Jembatan wizard ↔ WA. Klien yang belum siap DP tidak hilang; wizard jadi "kalkulator harga" yang menyuplai bot. |
+| ✅ **"Kirim rincian ke admin"** (5 Des) — kartu "Belum siap isi data?" di langkah Data kamu → WA admin berisi nama, acara, tanggal & jam, lokasi, paket, backdrop, tambahan, nama cetakan, perkiraan total. Tanpa kode draf: draf baru ada setelah verifikasi WA, dan pesannya datang dari nomor klien sendiri. Klik dicatat di corong (`website_events` label `rincian`). Tombol "Tanya admin" melayang disembunyikan di langkah ini (satu ajakan WA). Format dikabarkan ke sesi Hermes. | Jembatan wizard ↔ WA. Klien yang belum siap DP tidak hilang; wizard jadi "kalkulator harga" yang menyuplai bot. |
 | **Cek tanggal publik** (`/cek-tanggal` atau kotak di landing & website) | Menjawab pertanyaan nomor satu tanpa chat. |
 | **Kartu galeri + "Pesan lagi" setelah acara** | Klien lama & referensi teman; dashboard tetap berguna setelah hari H. |
 | **Minta ulasan setelah acara** → testimoni asli di landing | Website memakai testimoni placeholder; ini sumber yang jujur. |

@@ -261,13 +261,14 @@ export function useBooking(p: Props) {
 			}),
 		[p.addons, s.adds, s.pkg, frameDb, s.city],
 	);
-	// Corong booking (DR-091 P2 #15): tiap layar dilaporkan sekali per kunjungan halaman → Website › Pengunjung.
-	const dilapor = useRef(new Set<Screen>());
-	useEffect(() => {
-		if (dilapor.current.has(s.screen)) return;
-		dilapor.current.add(s.screen);
+	// Corong booking (DR-091 P2 #15): tiap layar (dan klik "Kirim rincian") dilaporkan sekali per kunjungan halaman
+	// → Website › Pengunjung.
+	const dilapor = useRef(new Set<string>());
+	const lapor = useCallback((langkah: Screen | "rincian") => {
+		if (dilapor.current.has(langkah)) return;
+		dilapor.current.add(langkah);
 		const body = JSON.stringify({
-			langkah: s.screen,
+			langkah,
 			ref: document.referrer || null,
 			utm: new URLSearchParams(location.search).get("utm_source"),
 		});
@@ -278,7 +279,8 @@ export function useBooking(p: Props) {
 				body,
 				keepalive: true,
 			}).catch(() => {});
-	}, [s.screen]);
+	}, []);
+	useEffect(() => lapor(s.screen), [s.screen, lapor]);
 	// Mingle Polaroid: Layout Polaroid (khusus Mingle) ikut otomatis — itulah
 	// selisih harganya (Rama 4 Des 2026); lepas lagi saat ukuran/paket berganti.
 	const layoutPol = p.addons.find((a) => a.name === LAYOUT_POLAROID_MINGLE);
@@ -808,6 +810,33 @@ export function useBooking(p: Props) {
 		go(screen, -1);
 	};
 
+	const pkgLine = pk
+		? `${pk.c.name} · ${s.dur} jam${s.units > 1 ? ` · ${s.units} booth` : ""}${hasFmt && fmtTxt ? ` · ${fmtTxt}` : ""}`
+		: "—";
+	const bdLine = s.backdrop
+		? s.backdrop === "tetra"
+			? `Kain Tetra · ${bdName ?? "warna belum dipilih"}`
+			: (BACKDROPS.find((x) => x.k === s.backdrop)?.label ?? "")
+		: "—";
+	const addLine = adds
+		.filter((a) => chosenIds.has(a.id))
+		.map((a) => a.c.name + ((s.adds[a.id] ?? 0) > 1 ? ` ×${s.adds[a.id]}` : ""))
+		.join(", ");
+
+	/** Link WA admin; tiap paragraf = baris-baris, yang kosong/false dibuang. */
+	const waAdmin = (paras: Array<Array<string | null | false | undefined>>) =>
+		p.adminWa
+			? `https://wa.me/${p.adminWa}?text=${encodeURIComponent(
+					paras
+						.map((ls) => ls.filter(Boolean).join("\n"))
+						.filter(Boolean)
+						.join("\n\n"),
+				)}`
+			: null;
+	const tglLine =
+		s.date &&
+		`Tanggal: ${dateLong} ${s.date.y}${s.time && s.time !== "unsure" ? `, mulai ${s.time}` : ""}`;
+
 	return {
 		s,
 		set,
@@ -886,20 +915,9 @@ export function useBooking(p: Props) {
 			s.date && !s.date.full
 				? `${Math.round((new Date(s.date.y, s.date.m, s.date.d).getTime() - new Date(p.today.y, p.today.m, p.today.d).getTime()) / 864e5)} hari lagi`
 				: "H-?",
-		pkgLine: pk
-			? `${pk.c.name} · ${s.dur} jam${s.units > 1 ? ` · ${s.units} booth` : ""}${hasFmt && fmtTxt ? ` · ${fmtTxt}` : ""}`
-			: "—",
-		bdLine: s.backdrop
-			? s.backdrop === "tetra"
-				? `Kain Tetra · ${bdName ?? "warna belum dipilih"}`
-				: (BACKDROPS.find((x) => x.k === s.backdrop)?.label ?? "")
-			: "—",
-		addLine: adds
-			.filter((a) => chosenIds.has(a.id))
-			.map(
-				(a) => a.c.name + ((s.adds[a.id] ?? 0) > 1 ? ` ×${s.adds[a.id]}` : ""),
-			)
-			.join(", "),
+		pkgLine,
+		bdLine,
+		addLine,
 		editTo,
 		total,
 		totalShown: rp(shown || total),
@@ -920,22 +938,38 @@ export function useBooking(p: Props) {
 		first,
 		go,
 		adminWa: p.adminWa,
-		askAdmin: p.adminWa
-			? `https://wa.me/${p.adminWa}?text=${encodeURIComponent(
-					[
-						"Halo Tetra, saya mau tanya soal booking photobooth.",
-						ev && `Acara: ${ev.label}`,
-						s.date &&
-							`Tanggal: ${dateLong} ${s.date.y}${s.time && s.time !== "unsure" ? `, mulai ${s.time}` : ""}`,
-						s.city.trim() ? `Kota: ${s.city.trim()}` : null,
-						pk && `Paket: ${pk.c.name}${s.dur ? ` ${s.dur} jam` : ""}`,
-						"",
-						"Pertanyaan saya: ",
-					]
-						.filter((l) => typeof l === "string")
-						.join("\n"),
-				)}`
-			: null,
+		askAdmin: waAdmin([
+			[
+				"Halo Tetra, saya mau tanya soal booking photobooth.",
+				ev && `Acara: ${ev.label}`,
+				tglLine,
+				s.city.trim() && `Kota: ${s.city.trim()}`,
+				pk && `Paket: ${pk.c.name}${s.dur ? ` ${s.dur} jam` : ""}`,
+			],
+			["Pertanyaan saya: "],
+		]),
+		/** Klien belum siap isi data/verifikasi: semua pilihannya dikirim ke WA admin (DR-091 §6 "Kirim rincian"). */
+		kirimRincian: waAdmin([
+			[
+				"Halo Tetra, saya mau kirim rincian booking dari web booking.tetraphoto.com:",
+			],
+			[
+				s.name.trim() && `Nama: ${s.name.trim()}`,
+				ev && `Acara: ${ev.label}`,
+				tglLine,
+				(s.venue.trim() || s.city.trim()) &&
+					`Lokasi: ${[s.venue.trim(), s.city.trim()].filter(Boolean).join(", ")}`,
+				s.mapsUrl && `Maps: ${s.mapsUrl}`,
+				pk && `Paket: ${pkgLine}`,
+				s.backdrop && `Backdrop: ${bdLine}`,
+				pk && `Tambahan: ${addLine || "tidak ada"}`,
+				s.title.trim() && `Nama di cetakan: ${s.title.trim()}`,
+				pk &&
+					`Perkiraan total: ${rp(total)}${promoOff > 0 ? ` (sudah termasuk promo ${s.promo})` : ""}`,
+			],
+			["Mohon dibantu cek jadwal dan lanjutkan bookingnya, ya."],
+		]),
+		lapor,
 		templates: p.templates ?? [],
 		router,
 		flash,

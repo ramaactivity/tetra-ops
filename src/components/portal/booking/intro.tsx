@@ -9,6 +9,7 @@ import type { Draft } from "./logic";
 import { MonthCal } from "./steps";
 import { B, Cta, Notice, PrintPreview, SOFT } from "./ui";
 import { type Ctx, LS } from "./use-booking";
+
 // ── Pembuka ─────────────────────────────────────────────────────────────────
 
 function Circle({ style }: { style: CSSProperties }) {
@@ -529,7 +530,9 @@ export function Intro({ x }: { x: Ctx }) {
 
 /** Tombol "Tanya admin" mengambang di layar langkah (HP); pesan WA membawa ringkasan pilihan. */
 export function AskAdminFab({ x }: { x: Ctx }) {
-	if (!x.askAdmin || x.s.screen === "otp") return null;
+	// Kontak punya kartu "Kirim rincian"; OTP sudah mengarah ke WA.
+	if (!x.askAdmin || x.s.screen === "otp" || x.s.screen === "contact")
+		return null;
 	return (
 		<div className="only-m">
 			<a

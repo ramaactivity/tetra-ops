@@ -19,7 +19,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const SKEMA = z.object({
-	langkah: z.enum(["intro", ...SEQ, "done"]),
+	// "rincian" = klik "Kirim rincian ke admin" (bukan layar).
+	langkah: z.enum(["intro", ...SEQ, "done", "rincian"]),
 	ref: z.string().max(500).nullish(),
 	utm: z.string().max(100).nullish(),
 });

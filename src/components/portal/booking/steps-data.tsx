@@ -978,6 +978,63 @@ export function ContactStep({ x }: { x: Ctx }) {
 						</div>
 					</div>
 				)}
+				{x.kirimRincian && (
+					<div
+						style={{
+							display: "flex",
+							gap: 12,
+							alignItems: "flex-start",
+							marginTop: 18,
+							padding: "14px 16px",
+							border: B,
+							borderRadius: 20,
+							background: "#fcfcfa",
+						}}
+					>
+						<IconChip
+							icon={MessageCircle}
+							tint="#D9E8DF"
+							size={40}
+							radius={999}
+							iconSize={18}
+						/>
+						<div style={col(8, { flex: 1, minWidth: 0 })}>
+							<div style={col(2)}>
+								<span style={{ fontSize: 15, fontWeight: 600 }}>
+									Belum siap isi data?
+								</span>
+								<span style={sub13}>
+									Kirim rincian pilihanmu ke admin lewat WhatsApp. Admin bantu
+									cek jadwal dan lanjutkan bookingnya.
+								</span>
+							</div>
+							<a
+								href={x.kirimRincian}
+								target="_blank"
+								rel="noopener noreferrer"
+								onClick={() => x.lapor("rincian")}
+								className="press"
+								style={{
+									alignSelf: "flex-start",
+									display: "inline-flex",
+									alignItems: "center",
+									gap: 8,
+									height: 44,
+									padding: "0 18px",
+									borderRadius: 999,
+									boxShadow: "inset 0 0 0 1.5px #E1E4DE",
+									background: "#fcfcfa",
+									color: INK,
+									fontSize: 14,
+									fontWeight: 600,
+									textDecoration: "none",
+								}}
+							>
+								Kirim rincian ke admin
+							</a>
+						</div>
+					</div>
+				)}
 			</div>
 		</>
 	);
