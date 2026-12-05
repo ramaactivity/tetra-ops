@@ -4,6 +4,7 @@
  * Murni (tanpa I/O) supaya bisa dipakai route unduh DAN preview draft.
  */
 
+import { portalBase } from "@/lib/app-url";
 import type { EventForPdf } from "@/lib/pdf/event-data";
 import { buildDeliverables } from "@/lib/pdf/event-data";
 import {
@@ -87,6 +88,8 @@ export type PdfDocData = {
 	notes: string | null;
 	terms: string | null;
 	signer: { name: string; position: string; signatureData: string | null };
+	/** Dashboard klien (DR-091 P2 #12) — hanya dokumen tertaut event, selain quotation. */
+	portalUrl: string | null;
 };
 
 export type PdfBuildContext = {
@@ -249,5 +252,7 @@ export function buildPdfData(
 			position: doc.signer_position ?? ctx.signer?.position ?? "Owner",
 			signatureData: ctx.signer?.signature_data ?? null,
 		},
+		portalUrl:
+			ev && doc.doc_type !== "quotation" ? `${portalBase()}/akun` : null,
 	};
 }

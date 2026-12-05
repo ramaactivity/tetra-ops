@@ -473,7 +473,7 @@ function Shell({
 				{children}
 			</View>
 			{bottom}
-			<PdfFooter thanks={THANKS[d.docType]} />
+			<PdfFooter thanks={THANKS[d.docType]} portalUrl={d.portalUrl} />
 			<PdfPageNumber docNumber={d.docNumber} />
 			<PdfContinuation
 				label={`${DOC_TITLE[d.docType]} ${d.docNumber} · ${d.client.name}`}

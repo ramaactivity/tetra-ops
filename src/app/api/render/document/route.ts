@@ -50,6 +50,8 @@ export async function POST(req: NextRequest) {
 			...buildPdfData(doc, ctx),
 			brand: parsed.data.brand,
 			terms: doc.terms,
+			// Merek lain tidak punya dashboard klien Tetra.
+			portalUrl: null,
 		};
 		const pdf = await renderTetraPdf(data);
 		const name = docFilename(data.docType, {

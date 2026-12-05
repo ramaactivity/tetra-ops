@@ -12,7 +12,7 @@
  * identik dengan preview Claude Design (30 Sep 2026).
  */
 
-import { Font, Image, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Font, Image, Link, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ComponentProps, ReactNode } from "react";
 import { BRANDS, type PdfBrand } from "@/lib/documents/brand";
 
@@ -620,7 +620,13 @@ export function PdfContinuation({ label }: { label: string }) {
 }
 
 /** Footer tetap di dasar tiap halaman: garis + ucapan terima kasih. */
-export function PdfFooter({ thanks }: { thanks: string }) {
+export function PdfFooter({
+	thanks,
+	portalUrl,
+}: {
+	thanks: string;
+	portalUrl?: string | null;
+}) {
 	return (
 		<View
 			fixed
@@ -638,6 +644,15 @@ export function PdfFooter({ thanks }: { thanks: string }) {
 			]}
 		>
 			<Text style={S.bold}>{thanks}</Text>
+			{portalUrl ? (
+				<Text style={S.muted}>
+					Pantau acara, desain frame & dokumen:{" "}
+					<Link src={portalUrl} style={{ color: C.ink }}>
+						{portalUrl.replace(/^https?:\/\//, "")}
+					</Link>{" "}
+					(masuk pakai nomor WA yang terdaftar di acara)
+				</Text>
+			) : null}
 		</View>
 	);
 }

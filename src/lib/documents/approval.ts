@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { portalBase } from "@/lib/app-url";
 import { formatDateID, formatRupiah } from "@/lib/format";
 import {
 	isTelegramConfigured,
@@ -17,6 +18,7 @@ import {
 } from "./pending-approval";
 import { infoPenerima, teksPenerima } from "./penerima";
 import {
+	barisPortal,
 	sapaKlien,
 	teksDokumen,
 	teksInvoice,
@@ -165,21 +167,27 @@ export async function defaultClientMessage(
 	if (index > 0)
 		return `Terlampir juga ${jenis.toLowerCase()}-nya. Terima kasih 🙏`;
 
+	// Dokumen tertaut acara → klien bisa memantau di dashboard (DR-091 P2 #12).
+	const portal = doc.event_id ? `\n${barisPortal(`${portalBase()}/akun`)}` : "";
 	if (doc.doc_type === "receipt") {
 		// Kalimat owner 19 Nov 2026 (kuitansi DP Yessi).
-		return `Halo ${nama}, terima kasih 🙏 Pembayaran sudah kami terima. Untuk kuitansinya terlampir ya kak.`;
+		return `Halo ${nama}, terima kasih 🙏 Pembayaran sudah kami terima. Untuk kuitansinya terlampir ya kak.${portal}`;
 	}
 	if (doc.doc_type === "nota_lunas")
 		// Kalimat owner 19 Nov 2026 (Hilmi & Syifa): klien perlu tahu uangnya
 		// sudah masuk, bukan cuma statusnya lunas.
-		return `Halo ${nama}, pembayaran${acara} sudah masuk dan lunas ya 🙏 Terlampir nota lunasnya. Terima kasih banyak atas kepercayaannya!`;
+		return `Halo ${nama}, pembayaran${acara} sudah masuk dan lunas ya 🙏 Terlampir nota lunasnya. Terima kasih banyak atas kepercayaannya!${portal}`;
 	if (doc.doc_type === "invoice")
-		return teksInvoice({
-			client: doc.client,
-			tanggalAcara: doc.event_info?.date ? tglKlien(doc.event_info.date) : null,
-			dp: !doc.event_id,
-			revisi,
-		});
+		return (
+			teksInvoice({
+				client: doc.client,
+				tanggalAcara: doc.event_info?.date
+					? tglKlien(doc.event_info.date)
+					: null,
+				dp: !doc.event_id,
+				revisi,
+			}) + portal
+		);
 	if (doc.doc_type === "bast")
 		return `Halo ${nama}, terlampir Berita Acara Serah Terima (BAST)${acara}. Terima kasih sudah memakai Tetra Photobooth 🙏`;
 	return teksDokumen({

@@ -76,3 +76,11 @@ export function teksInvoice(input: {
 		"Mohon dicek terlebih dahulu, ya. Terima kasih 🙏"
 	);
 }
+
+/**
+ * Baris tambahan untuk dokumen yang tertaut acara (DR-091 P2 #12): klien diajak ke dashboard — portal = pendamping WA.
+ * Nomor yang dipakai login harus nomor yang tercatat di acara (DR-087 menautkan otomatis).
+ */
+export function barisPortal(url: string): string {
+	return `Jadwal, desain frame, dan dokumen acara juga bisa Kakak pantau di ${url} (masuk pakai nomor WA yang terdaftar di acara).`;
+}
