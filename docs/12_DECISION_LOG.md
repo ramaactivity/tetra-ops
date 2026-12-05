@@ -1946,4 +1946,15 @@ Audit kontak: nomor di events tersimpan campur aduk ("+62 896-…", "8313…", "
 1. Satu fungsi `src/lib/format.ts rapikanNomor`: isian murni nomor (digit/spasi/+/-/titik/kurung, ≥ 8 digit) → "08…" via `formatPhoneLocal`; selain itu ("-", teks) disimpan apa adanya supaya tidak ada isian owner yang hilang.
 2. Dipasang saat simpan di semua jalur tulis events: form booking (`client_wa`, `klien_wa`, `pic_wa`, `vendor_contact`, `extra_pics[].wa` lewat `parseExtraPics`) dan sinkron portal klien (`pic_wa`). Jalur bot (`parsePic`, inbox defaults) sudah merapikan sebelumnya.
 3. 12 salinan "9 digit terakhir" di modul berbeda **tidak** disatukan: tiap salinan dijaga konteksnya, risiko regresi lebih besar dari manfaatnya.
-4. Nomor lama: `scripts/rapikan-nomor-event.ts` (DRY-RUN default; `--apply` = satu blok atomik dengan guard nilai lama). Dry-run 5 Des: 88 event (86 aktif) — client_wa 84, pic_wa 83, vendor_contact 19, extra_pics 2. Apply menunggu persetujuan Rama.
+4. Nomor lama: `scripts/rapikan-nomor-event.ts` (DRY-RUN default; `--apply` = satu blok atomik dengan guard nilai lama). Dry-run 5 Des: 88 event (86 aktif) — client_wa 84, pic_wa 83, vendor_contact 19, extra_pics 2. Rama "jalankan" → `--apply` 5 Des: 88 event dalam satu transaksi; dry-run ulang = 0.
+
+## DR-086: Alur Kontak belum terdaftar dirapikan (Rama 5 Des 2026, audit kontak #4)
+
+### Context
+Audit kontak: (a) pencocokan nomor bot hanya melihat acara mendatang + 3 hari terakhir, padahal klien masih chat soal galeri/pelunasan berminggu-minggu setelah acara → nomor terdaftar dilaporkan "belum terdaftar"; (b) "Ganti nomor klien" membuang nomor lama; (c) "Bukan klien" tidak bisa dibatalkan, padahal nomornya tidak pernah diusulkan lagi.
+
+### Decision
+1. `eventsTerbuka` (kontak-usulan/server.ts): acara mendatang, selesai ≤ 30 hari, **atau** lebih lama tapi `remaining_balance > 0` (status ≠ cancelled). 30 hari = perkiraan umur galeri; masa aktif persis hanya ada di Booth dan tidak dipanggil per chat. Uji: nomor Arif & Anne (acara 28 Nov) → `sudah_terdaftar`.
+2. Ganti WA klien: nomor lama otomatis masuk PIC cadangan "WA klien lama" (kalau belum ada); PIC cadangan penuh (5) → ditolak dengan pesan, tidak ada yang hilang diam-diam. Nomor disimpan lewat `rapikanNomor` (DR-085).
+3. "Bukan klien" bisa dibatalkan: daftar "Ditandai bukan klien" (20 terakhir) di panel Booking Masuk, tombol Batalkan → usulan terbuka lagi (`batalkanBukanKlien`).
+4. Tidak ada pesan WA dari alur ini; data event tetap hanya berubah lewat tombol owner.

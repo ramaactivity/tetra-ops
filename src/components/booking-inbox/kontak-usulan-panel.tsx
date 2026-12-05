@@ -9,6 +9,7 @@ import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
 import {
+	batalkanBukanKlien,
 	jadikanVendor,
 	pilihanVendor,
 	tambahkanKontak,
@@ -32,13 +33,26 @@ export type KontakUsulanView = {
 	}>;
 };
 
+export type KontakDitolakView = {
+	id: string;
+	judul: string;
+	nomor: string | null;
+	tanggal: string;
+};
+
 /**
  * "Kontak belum terdaftar" (DR-064): orang yang chat bot dari nomor yang tidak
  * ada di event mana pun. Owner memutuskan — nomor klien, PIC cadangan, nomor
  * WO/EO (master vendor, DR-082), atau bukan klien. Tidak ada pesan WA yang terkirim dari sini.
  */
-export function KontakUsulanPanel({ rows }: { rows: KontakUsulanView[] }) {
-	if (rows.length === 0) return null;
+export function KontakUsulanPanel({
+	rows,
+	ditolak,
+}: {
+	rows: KontakUsulanView[];
+	ditolak: KontakDitolakView[];
+}) {
+	if (rows.length === 0 && ditolak.length === 0) return null;
 	return (
 		<section className="space-y-2 rounded-[16px] border border-sky-200 bg-card p-4 shadow-[var(--shadow-level-1)]">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -53,12 +67,66 @@ export function KontakUsulanPanel({ rows }: { rows: KontakUsulanView[] }) {
 					Chat bot dari nomor yang tidak ada di event mana pun.
 				</p>
 			</div>
-			<ul className="divide-y divide-border-subtle">
+			{rows.length ? (
+				<ul className="divide-y divide-border-subtle">
+					{rows.map((r) => (
+						<Baris key={r.id} r={r} />
+					))}
+				</ul>
+			) : (
+				<p className="text-[13px] text-muted-foreground">
+					Tidak ada kontak baru yang perlu dicek.
+				</p>
+			)}
+			{ditolak.length ? <Ditolak rows={ditolak} /> : null}
+		</section>
+	);
+}
+
+/** Ditandai bukan klien — bisa dibatalkan kalau salah pencet. */
+function Ditolak({ rows }: { rows: KontakDitolakView[] }) {
+	const router = useRouter();
+	const [pending, start] = useTransition();
+	function batal(id: string) {
+		start(async () => {
+			const res = await batalkanBukanKlien(id);
+			if (!res.ok) return void toast.error(res.error);
+			toast.success("Dikembalikan ke daftar kontak belum terdaftar");
+			router.refresh();
+		});
+	}
+	return (
+		<details className="group border-t border-border-subtle pt-2">
+			<summary className="cursor-pointer text-[13px] font-medium text-muted-foreground">
+				Ditandai bukan klien <span className="tabular">{rows.length}</span>
+			</summary>
+			<ul className="mt-1 divide-y divide-border-subtle">
 				{rows.map((r) => (
-					<Baris key={r.id} r={r} />
+					<li key={r.id} className="flex items-center gap-3 py-2">
+						<p className="min-w-0 flex-1 truncate text-[13px]">
+							<span className="font-medium">{r.judul}</span>
+							<span className="text-muted-foreground">
+								{" "}
+								·{" "}
+								{r.nomor
+									? r.nomor.replace(/^62/, "0")
+									: "nomor tidak diketahui"}
+								{r.tanggal ? ` · ${r.tanggal}` : ""}
+							</span>
+						</p>
+						<Button
+							size="sm"
+							variant="outline"
+							className="rounded-full"
+							disabled={pending}
+							onClick={() => batal(r.id)}
+						>
+							Batalkan
+						</Button>
+					</li>
 				))}
 			</ul>
-		</section>
+		</details>
 	);
 }
 
@@ -93,7 +161,7 @@ function Baris({ r }: { r: KontakUsulanView }) {
 			if (!res.ok && res.gantiDari) {
 				const ok = await confirm({
 					title: "Ganti nomor klien?",
-					description: `${res.error} Ganti dengan ${r.nomor ? r.nomor.replace(/^62/, "0") : "nomor ini"}? Nomor lama bisa dijadikan PIC cadangan dari halaman event.`,
+					description: `${res.error} Ganti dengan ${r.nomor ? r.nomor.replace(/^62/, "0") : "nomor ini"}? Nomor lama dipindah ke PIC cadangan, tidak hilang.`,
 					confirmLabel: "Ganti nomor klien",
 				});
 				if (ok) tambah(evId, peran, true);
@@ -113,7 +181,7 @@ function Baris({ r }: { r: KontakUsulanView }) {
 		const ok = await confirm({
 			title: "Bukan klien?",
 			description:
-				"Usulan ditutup dan nomor ini tidak diusulkan lagi. Tidak ada data event yang berubah.",
+				"Usulan ditutup dan nomor ini tidak diusulkan lagi. Tidak ada data event yang berubah. Kalau salah, bisa dibatalkan dari daftar Ditandai bukan klien.",
 			confirmLabel: "Bukan klien",
 		});
 		if (!ok) return;

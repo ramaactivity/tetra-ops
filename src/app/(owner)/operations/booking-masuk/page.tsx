@@ -95,13 +95,33 @@ export default async function BookingMasukPage({
 	const eventLain = (it: InboxRow) =>
 		terbuka.includes(it) ? (eventOf.get(phoneTail(it.client_wa)) ?? []) : [];
 
-	// Kontak belum terdaftar (DR-064): usulan bot yang masih terbuka.
-	const { data: usulanRows, error: usulanErr } = await supabase
-		.from("kontak_usulan")
-		.select("*")
-		.eq("status", "terbuka")
-		.order("updated_at", { ascending: false })
-		.limit(30);
+	// Kontak belum terdaftar (DR-064): usulan bot yang masih terbuka, plus
+	// yang ditandai bukan klien (bisa dibatalkan).
+	const [
+		{ data: usulanRows, error: usulanErr },
+		{ data: ditolakRows, error: ditolakErr },
+	] = await Promise.all([
+		supabase
+			.from("kontak_usulan")
+			.select("*")
+			.eq("status", "terbuka")
+			.order("updated_at", { ascending: false })
+			.limit(30),
+		supabase
+			.from("kontak_usulan")
+			.select("id, nomor, nama_kontak, nama_wa, ditutup_at")
+			.eq("status", "bukan_klien")
+			.order("ditutup_at", { ascending: false })
+			.limit(20),
+	]);
+	if (ditolakErr)
+		console.error("[booking-masuk] kontak bukan klien:", ditolakErr.message);
+	const ditolak = (ditolakRows ?? []).map((u) => ({
+		id: u.id as string,
+		judul: (u.nama_kontak ?? u.nama_wa ?? "Kontak WA") as string,
+		nomor: u.nomor as string | null,
+		tanggal: u.ditutup_at ? formatDateID(u.ditutup_at as string) : "",
+	}));
 	if (usulanErr)
 		console.error("[booking-masuk] kontak usulan:", usulanErr.message);
 	const usulan: KontakUsulanView[] = (
@@ -139,7 +159,7 @@ export default async function BookingMasukPage({
 					Kontak belum terdaftar gagal dimuat: {usulanErr.message}
 				</p>
 			) : (
-				<KontakUsulanPanel rows={usulan} />
+				<KontakUsulanPanel rows={usulan} ditolak={ditolak} />
 			)}
 
 			<form method="get" className="max-w-md">

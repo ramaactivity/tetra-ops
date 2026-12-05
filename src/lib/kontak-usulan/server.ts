@@ -33,10 +33,15 @@ export type KontakUsulanRow = {
 const EVENT_SELECT =
 	"id, project_id, client_name, event_title, event_date, client_wa, klien_wa, pic_name, pic_wa, channel, vendor_name, vendor_pic_name, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(name, phone), pic_contact:contacts!events_pic_contact_id_fkey(phone)";
 
-/** Acara mendatang + yang baru selesai ≤3 hari (pelunasan sering menyusul). */
+/**
+ * Acara yang kliennya masih mungkin chat: mendatang, selesai ≤30 hari (urusan
+ * galeri & pelunasan), atau lebih lama tapi tagihannya belum lunas.
+ * ponytail: 30 hari = perkiraan umur galeri; masa aktif persisnya hanya ada
+ * di Booth (tidak dipanggil per chat).
+ */
 async function eventsTerbuka(admin: SupabaseClient) {
 	const sejak = new Date(
-		new Date(`${todayWIB()}T00:00:00Z`).getTime() - 3 * 86_400_000,
+		new Date(`${todayWIB()}T00:00:00Z`).getTime() - 30 * 86_400_000,
 	)
 		.toISOString()
 		.slice(0, 10);
@@ -46,7 +51,7 @@ async function eventsTerbuka(admin: SupabaseClient) {
 		.is("deleted_at", null)
 		.eq("is_demo", false)
 		.neq("status", "cancelled")
-		.gte("event_date", sejak)
+		.or(`event_date.gte.${sejak},remaining_balance.gt.0`)
 		.order("event_date");
 	if (error) throw new Error(`events: ${error.message}`);
 	return data ?? [];

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ensureVendorContact } from "@/lib/actions/vendors";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { parseExtraPics } from "@/lib/events/extra-pics";
+import { rapikanNomor } from "@/lib/format";
 import { selesaikanNotif } from "@/lib/kontak-usulan/server";
 import { phoneTail } from "@/lib/portal/vendor-signup-core";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,9 +24,6 @@ async function requireOwnerLevel() {
 		throw new Error("Forbidden — owner-level only");
 	return me;
 }
-
-/** 628xxx → 08xxx (format events.client_wa). */
-const lokal = (n: string) => (n.startsWith("62") ? `0${n.slice(2)}` : n);
 
 async function loadTerbuka(id: string) {
 	const { data } = await createAdminClient()
@@ -47,7 +45,8 @@ async function loadTerbuka(id: string) {
 
 /**
  * Jadikan WA klien (events.klien_wa) atau PIC cadangan (extra_pics).
- * WA klien yang sudah terisi nomor lain hanya diganti dengan `ganti`;
+ * WA klien yang sudah terisi nomor lain hanya diganti dengan `ganti`, dan
+ * nomor lamanya pindah ke PIC cadangan (tidak hilang);
  * WA Pembooking (client_wa) tidak pernah diubah dari sini.
  */
 export async function tambahkanKontak(
@@ -69,7 +68,10 @@ export async function tambahkanKontak(
 		.maybeSingle();
 	if (!ev || ev.deleted_at || ev.status === "cancelled")
 		return { ok: false, error: "Event tidak ditemukan atau sudah dibatalkan." };
-	const nomor = lokal(u.nomor);
+	const nomor = rapikanNomor(u.nomor);
+	const pics = parseExtraPics(ev.extra_pics);
+	const adaDiPic = (n: string) =>
+		pics.some((p) => phoneTail(p.wa) === phoneTail(n));
 
 	if (peran === "klien") {
 		// Nomor ini masuk WA klien (pemilik acara). WA Pembooking (client_wa:
@@ -84,15 +86,24 @@ export async function tambahkanKontak(
 					error: `Event ini sudah punya WA klien ${lama}.`,
 					gantiDari: lama,
 				};
+			const simpanLama = lama && !adaDiPic(lama);
+			if (simpanLama && pics.length >= 5)
+				return {
+					ok: false,
+					error: `PIC cadangan sudah 5, nomor klien lama ${lama} tidak bisa dipindah ke sana — hapus salah satu PIC dulu.`,
+				};
+			if (simpanLama) pics.push({ name: "WA klien lama", wa: lama });
 			const { error } = await admin
 				.from("events")
-				.update({ klien_wa: nomor })
+				.update({
+					klien_wa: nomor,
+					...(simpanLama ? { extra_pics: pics } : {}),
+				})
 				.eq("id", eventId);
 			if (error) return { ok: false, error: error.message };
 		}
 	} else {
-		const pics = parseExtraPics(ev.extra_pics);
-		if (!pics.some((p) => phoneTail(p.wa) === phoneTail(nomor))) {
+		if (!adaDiPic(nomor)) {
 			if (pics.length >= 5)
 				return {
 					ok: false,
@@ -155,7 +166,7 @@ export async function jadikanVendor(
 	const u = await loadTerbuka(id);
 	if (typeof u === "string") return { ok: false, error: u };
 	const admin = createAdminClient();
-	const nomor = lokal(u.nomor);
+	const nomor = rapikanNomor(u.nomor);
 	const vendorId = await ensureVendorContact(
 		{
 			name: nama,
@@ -204,6 +215,30 @@ export async function tandaiBukanKlien(id: string): Promise<Hasil> {
 		.eq("status", "terbuka");
 	if (error) return { ok: false, error: error.message };
 	await selesaikanNotif(admin, id);
+	revalidatePath("/operations/booking-masuk");
+	return { ok: true };
+}
+
+/** Batalkan "Bukan klien" → usulan terbuka lagi dan nomornya diusulkan lagi. */
+export async function batalkanBukanKlien(id: string): Promise<Hasil> {
+	await requireOwnerLevel();
+	const { data, error } = await createAdminClient()
+		.from("kontak_usulan")
+		.update({
+			status: "terbuka",
+			ditutup_oleh: null,
+			ditutup_at: null,
+			updated_at: new Date().toISOString(),
+		})
+		.eq("id", id)
+		.eq("status", "bukan_klien")
+		.select("id");
+	if (error) return { ok: false, error: error.message };
+	if (!data?.length)
+		return {
+			ok: false,
+			error: "Usulan ini sudah tidak berstatus bukan klien.",
+		};
 	revalidatePath("/operations/booking-masuk");
 	return { ok: true };
 }
