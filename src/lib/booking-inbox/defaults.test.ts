@@ -312,7 +312,7 @@ test("backdrop yang masih dibahas tidak ditebak", async () => {
 	assert.equal(matchBackdrop("cetak banner desain klien", bds), "banner");
 });
 
-test("backdrop: nama master persis menang; vendor ≠ dekor klien; rental luxury", async () => {
+test("backdrop: nama master persis menang; dekor WO = Dari Klien; rental luxury", async () => {
 	const { matchBackdrop } = await import("./defaults");
 	const bds = [
 		...backdrops,
@@ -323,7 +323,9 @@ test("backdrop: nama master persis menang; vendor ≠ dekor klien; rental luxury
 	assert.equal(matchBackdrop("Vendor Decor", bds), "vd");
 	assert.equal(matchBackdrop("Backdrop Rental Luxury #02", bds), "l2");
 	assert.equal(matchBackdrop("luxury 1", bds), "l1");
-	assert.equal(matchBackdrop("dekor dari WO", bds), "vd");
+	// Dekor dari WO/vendor acara = Dari Klien; Vendor Decor hanya nama persis.
+	assert.equal(matchBackdrop("dekor dari WO", bds), "client");
+	assert.equal(matchBackdrop("vendor dekor yang urus", bds), "client");
 	assert.equal(matchBackdrop("Dari Klien", bds), "client");
 });
 

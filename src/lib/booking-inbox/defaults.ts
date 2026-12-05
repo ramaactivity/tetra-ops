@@ -58,9 +58,12 @@ const BACKDROP_WORDS: Array<[RegExp, string]> = [
 	[/cetak|banner|print/, "BG-CETAK-BANNER"],
 	[/luxury\s*#?0?1\b/, "BG-RENTAL-LUX-01"],
 	[/luxury\s*#?0?2\b/, "BG-RENTAL-LUX-02"],
-	// Dekor dari WO/EO/vendor ≠ dekor klien sendiri (Hermes 5 Des).
-	[/vendor|dari (wo|eo)\b/, "BG-VENDOR-DECOR"],
-	[/dekor|dari klien|\bklien\b|sendiri/, "CLIENT-PROVIDED"],
+	// Dekor disiapkan klien/WO/venue = Dari Klien (skill bot tugas-sistem-cs).
+	// "Vendor Decor" (rekanan Tetra, isian admin) hanya lewat nama persis.
+	[
+		/dekor|dari klien|\bklien\b|vendor|dari (wo|eo)\b|sendiri/,
+		"CLIENT-PROVIDED",
+	],
 	[/putih|white/, "BG-BASIC-WHITE"],
 	[/merah|red/, "BG-BASIC-RED"],
 	[/gold|emas/, "BG-BASIC-GOLD"],
