@@ -35,7 +35,7 @@ function Opt({
 			onClick={onClick}
 			style={disabled && !on ? { opacity: 0.5 } : undefined}
 		>
-			<span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>
+			<span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>
 				{title}
 			</span>
 			<span className="cap" style={{ display: "block", marginTop: 2 }}>
@@ -95,9 +95,9 @@ export function ArrangementCard({
 	const sees = (ok: boolean, text: string) => (
 		<li key={text} style={{ display: "flex", gap: 8, alignItems: "center" }}>
 			{ok ? (
-				<Check aria-hidden size={16} strokeWidth={3} color="#2F8F55" />
+				<Check aria-hidden size={16} strokeWidth={3} color="#3C705B" />
 			) : (
-				<X aria-hidden size={16} strokeWidth={3} color="#B4442F" />
+				<X aria-hidden size={16} strokeWidth={3} color="#9A5536" />
 			)}
 			<span>{text}</span>
 		</li>
@@ -109,7 +109,7 @@ export function ArrangementCard({
 		<div className="tp" style={{ minHeight: 0, background: "transparent" }}>
 			<div className="card" style={{ display: "grid", gap: 14 }}>
 				<div>
-					<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+					<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 						{setup ? "Atur dulu booking ini" : "Pengaturan klien"}
 					</h2>
 					{setup && (
@@ -185,7 +185,7 @@ export function ArrangementCard({
 				{payer && (
 					<div
 						className="note"
-						style={{ background: "#F8F7F4", display: "grid", gap: 6 }}
+						style={{ background: "#F2F3EF", display: "grid", gap: 6 }}
 					>
 						<b>Yang dilihat klien kamu:</b>
 						<ul
@@ -207,7 +207,7 @@ export function ArrangementCard({
 				)}
 
 				{error && (
-					<p role="alert" style={{ margin: 0, fontSize: 13, color: "#B4442F" }}>
+					<p role="alert" style={{ margin: 0, fontSize: 13, color: "#9A5536" }}>
 						{error}
 					</p>
 				)}

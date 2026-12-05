@@ -1,10 +1,10 @@
-/* Booking v4 (docs/design/booking-v4). Nilai ukuran/warna mengikuti prototipe;
+/* Booking (docs/design/booking-v4), gaya Tetra Booth v4 "Lembut" (DR-091).
    inline style di komponen untuk nilai statis, di sini hanya yang butuh
    pseudo-class, animasi, atau media query. Semua di bawah .bk. */
 
 .bk {
-	--ink: #1d1d1b;
-	--paper: #f8f7f4;
+	--ink: #23272b;
+	--paper: #f2f3ef;
 	font-family: var(--font-jakarta), system-ui, sans-serif;
 	color: var(--ink);
 	background: var(--paper);
@@ -24,20 +24,21 @@
 }
 .bk input::placeholder,
 .bk textarea::placeholder {
-	color: #9a9892;
+	color: #8a9095;
 	font-weight: 500;
 }
 .bk a {
 	color: var(--ink);
 	text-decoration: underline;
 	text-underline-offset: 3px;
-	font-weight: 700;
+	font-weight: 600;
 }
 .bk a:hover {
-	color: #3a3936;
+	color: #3d4347;
 }
 .bk .mono {
-	font-family: var(--font-geist-mono), ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
 }
 .bk .noscroll {
 	scrollbar-width: none;
@@ -50,11 +51,11 @@
 }
 .bk button:focus-visible,
 .bk a:focus-visible {
-	outline: 2px solid var(--ink);
+	outline: 2px solid #3c705b;
 	outline-offset: 2px;
 }
 .bk .in:focus {
-	box-shadow: 0 0 0 3px #8edccb;
+	border-color: #3c705b !important;
 }
 .bk .ico {
 	display: flex;
@@ -67,32 +68,24 @@
 	outline: none;
 }
 
-/* Tekan: tombol berlapis turun sejauh offset shadow-nya. */
+/* Tekan = scale .97 (160 ms ease-soft), sama dengan Booth v4. */
 .bk .press {
-	transition:
-		transform 100ms,
-		box-shadow 100ms;
+	transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .bk .press:active:not(:disabled) {
-	transform: translate(var(--o, 4px), var(--o, 4px));
-	box-shadow: 0 0 0 0 var(--ink) !important;
-}
-.bk .press-hover:hover {
-	box-shadow:
-		8px 8px 0 -1.5px #f8f7f4,
-		8px 8px 0 0 var(--ink) !important;
+	transform: scale(0.97);
 }
 .bk .shrink {
 	transition:
-		background 150ms,
-		box-shadow 150ms,
-		transform 120ms;
+		background 160ms cubic-bezier(0.23, 1, 0.32, 1),
+		box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1),
+		transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .bk .shrink:active {
 	transform: scale(var(--s, 0.98));
 }
 .bk .rowbtn:hover {
-	background: #f8f7f4 !important;
+	background: #f2f3ef !important;
 }
 
 /* ── Animasi (README §Motion) ─────────────────────────────────────────── */
@@ -109,10 +102,10 @@
 	}
 }
 .bk .step-f {
-	animation: bk-step-f 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	animation: bk-step-f 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .bk .step-b {
-	animation: bk-step-b 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	animation: bk-step-b 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @keyframes bk-pop {
 	0% {
@@ -149,7 +142,7 @@
 	}
 }
 .bk .rise {
-	animation: bk-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	animation: bk-rise 560ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 	animation-delay: calc(var(--i, 0) * 90ms);
 }
 @keyframes bk-drop {
@@ -159,7 +152,7 @@
 	}
 }
 .bk .drop {
-	animation: bk-drop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	animation: bk-drop 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 	animation-delay: calc(var(--i, 0) * 120ms);
 }
 @keyframes bk-emerge {
@@ -227,7 +220,7 @@
 .bk-right-inner {
 	position: absolute;
 	inset: 0;
-	background: #f8f7f4;
+	background: #f2f3ef;
 }
 .bk-scroll {
 	position: absolute;
@@ -240,8 +233,8 @@
 	right: 0;
 	bottom: 0;
 	padding: 12px 16px max(28px, calc(12px + env(safe-area-inset-bottom)));
-	background: #f8f7f4;
-	border-top: 1.5px solid var(--ink);
+	background: #f2f3ef;
+	box-shadow: 0 -1px 0 #e1e4de;
 	z-index: 3;
 	display: flex;
 	gap: 10px;
@@ -268,11 +261,12 @@
 		display: flex;
 		flex-direction: column;
 		position: sticky;
-		top: 0;
-		height: 100dvh;
-		padding: 28px 56px 36px;
-		background: #fce3c6;
-		border-right: 1.5px solid var(--ink);
+		padding: 28px 48px 36px;
+		top: 16px;
+		height: calc(100dvh - 32px);
+		margin: 16px;
+		border-radius: 32px;
+		background: #d9e8df;
 		overflow-y: auto;
 	}
 	.bk-pcontent {
@@ -287,7 +281,7 @@
 		display: contents !important;
 	}
 	.bk-app {
-		background: #f8f7f4 !important;
+		background: #f2f3ef !important;
 	}
 	.bk-grid {
 		flex: 1;
@@ -298,8 +292,9 @@
 	.bk-left {
 		display: flex !important;
 		flex-direction: column;
-		padding: 28px 56px 36px;
-		border-right: 1.5px solid var(--ink);
+		padding: 28px 48px 36px;
+		margin: 16px;
+		border-radius: 32px;
 		min-height: 0;
 		overflow-y: auto;
 		transition: background 300ms;

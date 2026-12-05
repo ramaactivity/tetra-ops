@@ -22,17 +22,19 @@ import {
 } from "react";
 import type { Fmt } from "./content";
 
-export const INK = "#1D1D1B";
-export const SEL = "4px 4px 0 -1.5px #8EDCCB,4px 4px 0 0 #1D1D1B";
-export const B = `1.5px solid ${INK}`;
-export const layered = (o: number, bg = "#F8F7F4") =>
-	`${o}px ${o}px 0 -1.5px ${bg},${o}px ${o}px 0 0 ${INK}`;
+export const INK = "#23272B";
+/** Booth v4 "Lembut": terpilih = isian sage + cincin dalam sage-deep; garis hairline; bayangan lembut. */
+export const SEL = "inset 0 0 0 2px #3C705B";
+export const B = "1.5px solid #E1E4DE";
+export const SOFT =
+	"0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14)";
 export const opt = (sel: boolean) => ({
-	background: sel ? "#D6F1EA" : "#FFFFFF",
+	background: sel ? "#D9E8DF" : "#FCFCFA",
 	boxShadow: sel ? SEL : "none",
 });
 export const mono: CSSProperties = {
-	fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+	fontVariantNumeric: "tabular-nums",
+	letterSpacing: "0.02em",
 };
 
 // ── Print Preview ───────────────────────────────────────────────────────────
@@ -41,12 +43,12 @@ const THEME: Record<
 	string,
 	{ bg: string; s1: string; s2: string; s3: string }
 > = {
-	klasik: { bg: "#FFFFFF", s1: "#CEC8F6", s2: "#FCE3C6", s3: "#D6EEF8" },
-	garden: { bg: "#D6F1EA", s1: "#FFFFFF", s2: "#8EDCCB", s3: "#FFFFFF" },
-	butter: { bg: "#F8D98B", s1: "#FFFFFF", s2: "#FCE3C6", s3: "#FFFFFF" },
-	lavender: { bg: "#CEC8F6", s1: "#FFFFFF", s2: "#D6EEF8", s3: "#FFFFFF" },
-	sky: { bg: "#D6EEF8", s1: "#FFFFFF", s2: "#CEC8F6", s3: "#FFFFFF" },
-	peach: { bg: "#FCE3C6", s1: "#FFFFFF", s2: "#F7D5CC", s3: "#FFFFFF" },
+	klasik: { bg: "#FCFCFA", s1: "#F7E7DD", s2: "#F7E7DD", s3: "#EEF0EB" },
+	garden: { bg: "#D9E8DF", s1: "#FCFCFA", s2: "#C3DACB", s3: "#FCFCFA" },
+	butter: { bg: "#EFE3BF", s1: "#FCFCFA", s2: "#F7E7DD", s3: "#FCFCFA" },
+	lavender: { bg: "#F7E7DD", s1: "#FCFCFA", s2: "#EEF0EB", s3: "#FCFCFA" },
+	sky: { bg: "#EEF0EB", s1: "#FCFCFA", s2: "#F7E7DD", s3: "#FCFCFA" },
+	peach: { bg: "#F7E7DD", s1: "#FCFCFA", s2: "#F1D6C6", s3: "#FCFCFA" },
 };
 
 export type PvProps = {
@@ -76,7 +78,7 @@ export function PrintPreview({
 		height: 330,
 		background: t.bg,
 		border: B,
-		boxShadow: layered(5, "#FFFFFF"),
+		boxShadow: SOFT,
 		transform: `rotate(${rot})`,
 		display: "flex",
 		flexDirection: "column",
@@ -115,14 +117,14 @@ export function PrintPreview({
 			}}
 		>
 			{kicker && (
-				<span style={{ fontSize: k, letterSpacing: ".2em", fontWeight: 700 }}>
+				<span style={{ fontSize: k, letterSpacing: ".2em", fontWeight: 600 }}>
 					{kicker}
 				</span>
 			)}
 			<span
 				style={{
 					fontSize: tz,
-					fontWeight: 800,
+					fontWeight: 600,
 					lineHeight: fmt === "strip" ? 1.15 : 1.1,
 					letterSpacing: "-.01em",
 					overflowWrap: "anywhere",
@@ -199,7 +201,7 @@ export function IconChip({
 				width: size,
 				height: size,
 				borderRadius: radius,
-				border: `1.5px dashed ${INK}`,
+				border: "1.5px solid #E1E4DE",
 				background: tint,
 				display: "flex",
 				alignItems: "center",
@@ -218,7 +220,7 @@ export function Dot({
 	children,
 	bg,
 	fg,
-	ring = INK,
+	ring,
 	font = 12,
 	mono: isMono,
 }: {
@@ -238,9 +240,9 @@ export function Dot({
 				width: size,
 				height: size,
 				borderRadius: size / 2,
-				border: `1.5px solid ${ring}`,
-				background: bg ?? (ok ? "#5DB978" : "#FFFFFF"),
-				color: fg ?? (ok ? "#fff" : INK),
+				border: `1.5px solid ${ring ?? bg ?? (ok ? "#3C705B" : "#E1E4DE")}`,
+				background: bg ?? (ok ? "#3C705B" : "#FCFCFA"),
+				color: fg ?? (ok ? "#fcfcfa" : INK),
 				fontSize: font,
 				fontWeight: isMono ? 600 : 800,
 				...(isMono ? mono : {}),
@@ -293,7 +295,7 @@ export function TextArea({
 						textAlign: "right",
 						fontSize: 12,
 						marginTop: 4,
-						color: "#5F5E5A",
+						color: "#5A6166",
 						fontVariantNumeric: "tabular-nums",
 					}}
 				>
@@ -322,7 +324,7 @@ export function ErrLine({ text, size = 13 }: { text: string; size?: number }) {
 					width: 8,
 					height: 8,
 					borderRadius: 4,
-					background: "#E8836F",
+					background: "#9A5536",
 				}}
 			/>
 			{text}
@@ -359,7 +361,7 @@ export function Stepper({
 				border: B,
 				borderRadius: 12,
 				overflow: "hidden",
-				background: "#fff",
+				background: "#fcfcfa",
 				height: 44,
 			}}
 		>
@@ -372,9 +374,9 @@ export function Stepper({
 					width: w,
 					height: "100%",
 					border: 0,
-					background: "#fff",
+					background: "#fcfcfa",
 					fontSize: 18,
-					fontWeight: 700,
+					fontWeight: 600,
 					opacity: decOff ? 0.3 : 1,
 				}}
 			>
@@ -401,9 +403,9 @@ export function Stepper({
 					height: "100%",
 					border: 0,
 					borderLeft: B,
-					background: "#8EDCCB",
+					background: "#C3DACB",
 					fontSize: 18,
-					fontWeight: 700,
+					fontWeight: 600,
 					opacity: incOff ? 0.3 : 1,
 				}}
 			>
@@ -435,7 +437,7 @@ export function Notice({
 				padding: "12px 14px",
 				border: B,
 				borderRadius: 16,
-				background: ok ? "#D6F1EA" : "#F7D5CC",
+				background: ok ? "#D9E8DF" : "#F1D6C6",
 				boxShadow: shadow ? SEL : undefined,
 			}}
 		>
@@ -447,20 +449,16 @@ export function Notice({
 	);
 }
 
-/** Tombol butter berlapis (CTA). */
+/** Tombol utama v4: pill graphite, teks #F6F7F3, tekan = scale .97. */
 export function Cta({
 	children,
 	onClick,
-	o = 4,
-	bg = "#F8F7F4",
 	style,
 	disabled,
 	type = "button",
 }: {
 	children: ReactNode;
 	onClick?: () => void;
-	o?: number;
-	bg?: string;
 	style?: CSSProperties;
 	disabled?: boolean;
 	type?: "button" | "submit";
@@ -471,19 +469,16 @@ export function Cta({
 			className="press"
 			disabled={disabled}
 			onClick={onClick}
-			style={
-				{
-					"--o": `${o}px`,
-					height: 56,
-					border: B,
-					borderRadius: 14,
-					background: "#F8D98B",
-					boxShadow: layered(o, bg),
-					fontSize: 17,
-					fontWeight: 800,
-					...style,
-				} as CSSProperties
-			}
+			style={{
+				height: 56,
+				border: 0,
+				background: disabled ? "#EEF0EB" : "#23272B",
+				color: disabled ? "#8A9095" : "#F6F7F3",
+				fontSize: 17,
+				fontWeight: 600,
+				...style,
+				borderRadius: 999,
+			}}
 		>
 			{children}
 		</button>

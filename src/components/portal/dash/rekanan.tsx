@@ -23,8 +23,8 @@ const MON = [
 	"Des",
 ];
 const rp = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
-const INK = "#1D1D1B";
-const B = `1.5px solid ${INK}`;
+const INK = "#23272B";
+const B = "1.5px solid #E1E4DE";
 
 type Filter = "mendatang" | "tindakan" | "selesai" | "semua";
 
@@ -47,25 +47,23 @@ export function todo(r: RekananRow, today: string): string[] {
 }
 
 const STATUS: Record<RekananRow["status"], { label: string; bg: string }> = {
-	draf: { label: "Draf", bg: "#FCE3C6" },
-	dp_dicek: { label: "DP dicek", bg: "#D6EEF8" },
-	resmi: { label: "Resmi", bg: "#D6F1EA" },
-	selesai: { label: "Selesai", bg: "#EFEDE8" },
-	batal: { label: "Batal", bg: "#F7D5CC" },
+	draf: { label: "Draf", bg: "#F7E7DD" },
+	dp_dicek: { label: "DP dicek", bg: "#EEF0EB" },
+	resmi: { label: "Resmi", bg: "#D9E8DF" },
+	selesai: { label: "Selesai", bg: "#EEF0EB" },
+	batal: { label: "Batal", bg: "#F1D6C6" },
 };
 
 function Stat({
 	label,
 	value,
 	sub,
-	under,
 	onClick,
 	on,
 }: {
 	label: string;
 	value: string;
 	sub?: string;
-	under: string;
 	onClick?: () => void;
 	on?: boolean;
 }) {
@@ -81,20 +79,21 @@ function Stat({
 				padding: "14px 16px",
 				borderRadius: 16,
 				border: B,
-				background: on ? "#FFF6DD" : "#fff",
-				boxShadow: `5px 5px 0 -1.5px ${under},5px 5px 0 0 ${INK}`,
+				background: on ? "#D9E8DF" : "#fcfcfa",
+				boxShadow:
+					"0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14)",
 				font: "inherit",
 				color: INK,
 				cursor: onClick ? "pointer" : "default",
 			}}
 		>
-			<span style={{ fontSize: 12, fontWeight: 600, color: "#5F5E5A" }}>
+			<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 				{label}
 			</span>
-			<span className="dash-stat-v" style={{ fontWeight: 800 }}>
+			<span className="dash-stat-v" style={{ fontWeight: 600 }}>
 				{value}
 			</span>
-			{sub && <span style={{ fontSize: 12, color: "#5F5E5A" }}>{sub}</span>}
+			{sub && <span style={{ fontSize: 12, color: "#5A6166" }}>{sub}</span>}
 		</button>
 	);
 }
@@ -163,8 +162,8 @@ export function RekananDashboard({
 				height: 36,
 				padding: "0 14px",
 				borderRadius: 999,
-				border: filter === f ? B : "1.5px solid #D6D3CC",
-				background: filter === f ? "#F8D98B" : "#fff",
+				border: filter === f ? B : "1.5px solid #E1E4DE",
+				background: filter === f ? "#EFE3BF" : "#fcfcfa",
 				fontSize: 13,
 				fontWeight: filter === f ? 800 : 600,
 				color: INK,
@@ -185,7 +184,6 @@ export function RekananDashboard({
 					label="Acara mendatang"
 					value={String(upcoming.length)}
 					sub={`${upcoming.filter((r) => r.date.startsWith(month)).length} di bulan ini`}
-					under="#CEC8F6"
 					onClick={() => setFilter("mendatang")}
 					on={filter === "mendatang"}
 				/>
@@ -193,7 +191,6 @@ export function RekananDashboard({
 					label="Perlu tindakan"
 					value={String(needs.length)}
 					sub={needs.length ? "Lihat daftarnya" : "Semua aman"}
-					under="#F8D98B"
 					onClick={() => setFilter("tindakan")}
 					on={filter === "tindakan"}
 				/>
@@ -202,7 +199,6 @@ export function RekananDashboard({
 						label="Tagihan ke Tetra"
 						value={rp(owe)}
 						sub="Sisa acara mendatang"
-						under="#FCE3C6"
 					/>
 				)}
 				{comm.length > 0 && (
@@ -210,7 +206,6 @@ export function RekananDashboard({
 						label="Komisi kamu"
 						value={rp(commOpen)}
 						sub={`belum dibayar · ${rp(commPaid)} sudah dibayar`}
-						under="#D6F1EA"
 					/>
 				)}
 			</div>
@@ -265,14 +260,14 @@ export function RekananDashboard({
 							height: 40,
 							padding: "0 12px",
 							borderRadius: 12,
-							border: "1.5px solid #D6D3CC",
-							background: "#fff",
+							border: "1.5px solid #E1E4DE",
+							background: "#fcfcfa",
 							minWidth: 0,
 							flex: "1 1 220px",
 							maxWidth: 360,
 						}}
 					>
-						<Search aria-hidden size={16} strokeWidth={2} color="#5F5E5A" />
+						<Search aria-hidden size={16} strokeWidth={2} color="#5A6166" />
 						<input
 							value={q}
 							onChange={(e) => setQ(e.target.value)}
@@ -297,10 +292,10 @@ export function RekananDashboard({
 							margin: 0,
 							padding: "16px 20px",
 							borderRadius: 16,
-							border: "1.5px dashed #D6D3CC",
-							background: "#fff",
+							border: "1.5px solid #E1E4DE",
+							background: "#fcfcfa",
 							fontSize: 14,
-							color: "#5F5E5A",
+							color: "#5A6166",
 						}}
 					>
 						{q ? "Tidak ada acara yang cocok." : "Belum ada acara di sini."}
@@ -328,7 +323,7 @@ export function RekananDashboard({
 										padding: "12px 14px",
 										borderRadius: 16,
 										border: B,
-										background: "#fff",
+										background: "#fcfcfa",
 										textDecoration: "none",
 										color: INK,
 									}}
@@ -346,8 +341,8 @@ export function RekananDashboard({
 											lineHeight: 1.05,
 										}}
 									>
-										<span style={{ fontSize: 20, fontWeight: 800 }}>{d}</span>
-										<span style={{ fontSize: 11, fontWeight: 700 }}>
+										<span style={{ fontSize: 20, fontWeight: 600 }}>{d}</span>
+										<span style={{ fontSize: 11, fontWeight: 600 }}>
 											{MON[m - 1]} {r.date.slice(2, 4)}
 										</span>
 									</span>
@@ -376,10 +371,10 @@ export function RekananDashboard({
 												style={{
 													flex: "none",
 													fontSize: 11,
-													fontWeight: 700,
+													fontWeight: 600,
 													padding: "2px 8px",
 													borderRadius: 999,
-													border: "1px solid #1D1D1B",
+													border: 0,
 													background: st.bg,
 												}}
 											>
@@ -389,7 +384,7 @@ export function RekananDashboard({
 										<span
 											style={{
 												fontSize: 12,
-												color: "#5F5E5A",
+												color: "#5A6166",
 												overflow: "hidden",
 												textOverflow: "ellipsis",
 												whiteSpace: "nowrap",
@@ -411,11 +406,11 @@ export function RekananDashboard({
 														key={x}
 														style={{
 															fontSize: 11,
-															fontWeight: 700,
+															fontWeight: 600,
 															padding: "2px 8px",
 															borderRadius: 999,
-															background: "#FDE8C4",
-															color: "#7A4A00",
+															background: "#F7E7DD",
+															color: "#9A5536",
 														}}
 													>
 														{x}
@@ -426,12 +421,12 @@ export function RekananDashboard({
 														className="mono"
 														style={{
 															fontSize: 11,
-															fontWeight: 700,
+															fontWeight: 600,
 															padding: "2px 8px",
 															borderRadius: 999,
 															background: r.commission.paidAt
-																? "#D6F1EA"
-																: "#EFEDE8",
+																? "#D9E8DF"
+																: "#EEF0EB",
 														}}
 													>
 														Komisi {rp(r.commission.amount)}
@@ -463,7 +458,7 @@ export function RekananDashboard({
 						minWidth: 0,
 						borderRadius: 16,
 						border: B,
-						background: "#fff",
+						background: "#fcfcfa",
 						padding: "16px 20px",
 					}}
 				>
@@ -476,10 +471,10 @@ export function RekananDashboard({
 							alignItems: "baseline",
 						}}
 					>
-						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 							Rekap komisi
 						</h2>
-						<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+						<span style={{ fontSize: 12, color: "#5A6166" }}>
 							Acara dengan klien bayar langsung ke Tetra · dibayar setelah acara
 							selesai
 						</span>
@@ -501,7 +496,7 @@ export function RekananDashboard({
 											columnGap: 12,
 											rowGap: 2,
 											padding: "10px 0",
-											borderTop: i ? "1px dashed #D6D3CC" : undefined,
+											borderTop: i ? "1px solid #E1E4DE" : undefined,
 											fontSize: 14,
 										}}
 									>
@@ -511,7 +506,7 @@ export function RekananDashboard({
 												width: 64,
 												flex: "none",
 												fontSize: 12,
-												color: "#5F5E5A",
+												color: "#5A6166",
 											}}
 										>
 											{d} {MON[m - 1]} {r.date.slice(2, 4)}
@@ -528,7 +523,7 @@ export function RekananDashboard({
 										>
 											{r.title}
 										</span>
-										<span className="mono" style={{ fontWeight: 700 }}>
+										<span className="mono" style={{ fontWeight: 600 }}>
 											{rp(r.commission?.amount ?? 0)}
 										</span>
 										<span
@@ -537,8 +532,8 @@ export function RekananDashboard({
 												flex: "none",
 												textAlign: "right",
 												fontSize: 12,
-												fontWeight: 700,
-												color: r.commission?.paidAt ? "#2F8F55" : "#7A4A00",
+												fontWeight: 600,
+												color: r.commission?.paidAt ? "#3C705B" : "#9A5536",
 											}}
 										>
 											{r.commission?.paidAt
@@ -560,7 +555,7 @@ export function RekananDashboard({
 							borderTop: B,
 							paddingTop: 10,
 							fontSize: 14,
-							fontWeight: 800,
+							fontWeight: 600,
 						}}
 					>
 						<span>Belum dibayar · Sudah dibayar</span>

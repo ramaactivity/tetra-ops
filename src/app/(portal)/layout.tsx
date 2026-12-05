@@ -1,16 +1,10 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { portalBase } from "@/lib/app-url";
 import "./portal.css";
 
 const jakarta = Plus_Jakarta_Sans({
 	variable: "--font-jakarta",
-	subsets: ["latin"],
-	display: "swap",
-});
-
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
 	subsets: ["latin"],
 	display: "swap",
 });
@@ -38,15 +32,11 @@ export const metadata: Metadata = {
 	appleWebApp: { title: "Tetra Photobooth" },
 };
 
-/** Halaman klien (booking + portal). Gaya Tetra Booth v2, bukan dashboard admin. */
+/** Halaman klien (booking + portal). Gaya Tetra Booth v4 "Lembut" (DR-091), bukan dashboard admin. */
 export default function PortalLayout({
 	children,
 }: {
 	children: React.ReactNode;
 }) {
-	return (
-		<div className={`tp ${jakarta.variable} ${geistMono.variable}`}>
-			{children}
-		</div>
-	);
+	return <div className={`tp ${jakarta.variable}`}>{children}</div>;
 }

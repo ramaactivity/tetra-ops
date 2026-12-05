@@ -1,35 +1,63 @@
-/* Portal klien — gaya Tetra Booth v2 (tetra-booth/docs/08-DESIGN.md, docs/design/v2).
+/* Portal klien — gaya Tetra Booth v4 "Lembut" (tetra-booth/docs/design/v4/DESIGN.md, DR-091).
    Terpisah dari design system admin Tetra Ops: halaman klien tidak memakai
    token dashboard. Semua di bawah .tp supaya tidak bocor ke admin. */
 
 .tp {
-	--ink: #1d1d1b;
-	--paper: #f8f7f4;
-	--butter: #f8d98b;
-	--mint: #8edccb;
-	--mint-soft: #d6f1ea;
-	--lavender: #cec8f6;
-	--peach: #fce3c6;
-	--sky: #d6eef8;
-	--coral: #f7d5cc;
-	--green: #5db978;
-	--neutral: #efede8;
-	--text-2: #5f5e5a;
-	--text-3: #3a3936;
-	--muted: #8a8883;
-	--line-soft: #d6d3cc;
+	/* Nama token v4 (tetra-booth packages/ui/src/tokens.css). */
+	--canvas: #f2f3ef;
+	--surface: #fcfcfa;
+	--graphite: #23272b;
+	--graphite-2: #5a6166;
+	--hairline: #e1e4de;
+	--press: #eef0eb;
+	--sage: #d9e8df;
+	--sage-2: #c3dacb;
+	--sage-deep: #3c705b;
+	--cream: #efe3bf;
+	--blush: #f1d6c6;
+	--blush-soft: #f7e7dd;
+	--blush-deep: #9a5536;
+	--print: #fafaf7;
+	--shadow-soft:
+		0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14);
+	--shadow-float:
+		0 2px 6px rgb(35 45 40 / 0.05), 0 40px 80px -28px rgb(35 55 45 / 0.3);
+	--ease-soft: cubic-bezier(0.23, 1, 0.32, 1);
+	/* Jembatan nama v2 → nilai v4 (pola tetra-booth #349); kode baru pakai nama v4. */
+	--ink: var(--graphite);
+	--paper: var(--canvas);
+	--butter: var(--cream);
+	--mint: var(--sage-2);
+	--mint-soft: var(--sage);
+	--lavender: var(--blush-soft);
+	--peach: var(--blush-soft);
+	--sky: var(--press);
+	--coral: var(--blush);
+	--green: var(--sage-deep);
+	--neutral: var(--press);
+	--text-2: var(--graphite-2);
+	--text-3: #3d4347;
+	--muted: #8a9095;
+	--line-soft: var(--hairline);
 
 	min-height: 100dvh;
-	background: var(--paper);
-	color: var(--ink);
+	background: var(--canvas);
+	color: var(--graphite);
 	font-family: var(--font-jakarta), system-ui, sans-serif;
+	font-variant-numeric: tabular-nums;
 	line-height: normal;
 	-webkit-font-smoothing: antialiased;
 	color-scheme: light;
 }
+.tp ::selection {
+	background: var(--sage-2);
+	color: var(--graphite);
+}
 
+/* Angka & kode: sans tabular (v4 tanpa monospace). */
 .tp .mono {
-	font-family: var(--font-geist-mono), ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
 }
 .tp .wrap {
 	max-width: 560px;
@@ -37,99 +65,104 @@
 	padding: 20px 16px 140px;
 }
 
-/* Tipografi */
+/* Tipografi: display 600, isi 400, label 500. */
 .tp .h1 {
 	font-size: 28px;
-	font-weight: 800;
-	letter-spacing: -0.035em;
-	line-height: 1.05;
+	font-weight: 600;
+	letter-spacing: -0.025em;
+	line-height: 1.12;
 }
 .tp .h2 {
 	font-size: 18px;
-	font-weight: 800;
-	letter-spacing: -0.02em;
+	font-weight: 600;
+	letter-spacing: -0.015em;
 }
 .tp .body {
 	font-size: 14px;
-	font-weight: 500;
+	font-weight: 400;
 	color: var(--text-3);
-	line-height: 1.45;
+	line-height: 1.5;
 }
 .tp .cap {
 	font-size: 12px;
-	font-weight: 600;
-	color: var(--text-2);
+	font-weight: 500;
+	color: var(--graphite-2);
 }
 .tp .label {
 	display: block;
 	font-size: 13px;
-	font-weight: 700;
+	font-weight: 500;
 	margin-bottom: 6px;
 }
 
-/* Kartu */
+/* Permukaan: surface + bayangan lembut, tanpa garis tinta. */
 .tp .card {
-	background: #fff;
-	border: 1.5px solid var(--ink);
-	border-radius: 18px;
+	background: var(--surface);
+	border-radius: 24px;
 	padding: 16px;
+	box-shadow: var(--shadow-soft);
 }
 .tp .layered {
-	box-shadow:
-		4px 4px 0 -1.5px var(--under, var(--paper)),
-		4px 4px 0 0 var(--ink);
+	box-shadow: var(--shadow-soft);
 }
 .tp .note {
-	border: 1.5px dashed var(--ink);
-	border-radius: 14px;
+	background: var(--press);
+	border-radius: 16px;
 	padding: 12px 14px;
 	font-size: 13px;
-	font-weight: 600;
-	line-height: 1.45;
+	font-weight: 400;
+	line-height: 1.5;
+	color: var(--text-3);
 }
 .tp .divider {
 	border: 0;
-	border-top: 1.5px dashed var(--ink);
+	border-top: 1px solid var(--hairline);
 	margin: 12px 0;
 }
 
-/* Tombol */
+/* Tombol: pill. Utama graphite, kedua surface + garis dalam hairline. Tekan = scale .97. */
 .tp .btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
 	min-height: 48px;
-	padding: 0 20px;
-	border: 1.5px solid var(--ink);
-	border-radius: 14px;
-	background: #fff;
-	color: var(--ink);
+	padding: 0 22px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--graphite);
 	font-size: 15px;
-	font-weight: 800;
+	font-weight: 600;
 	letter-spacing: -0.01em;
 	cursor: pointer;
 	text-decoration: none;
-	box-shadow:
-		4px 4px 0 -1.5px var(--under, var(--paper)),
-		4px 4px 0 0 var(--ink);
+	box-shadow: inset 0 0 0 1.5px var(--hairline);
 	transition:
-		transform 0.1s ease-out,
-		box-shadow 0.1s ease-out;
+		transform 160ms var(--ease-soft),
+		background-color 160ms var(--ease-soft);
 }
 .tp .btn:active:not(:disabled) {
-	transform: translate(4px, 4px);
-	box-shadow: 0 0 0 0 var(--ink);
+	transform: scale(0.97);
 }
 .tp .btn:disabled {
+	background: var(--press);
 	box-shadow: none;
-	border-style: dashed;
 	color: var(--muted);
 	cursor: not-allowed;
-	background: var(--neutral);
 }
 .tp .btn-primary {
-	background: var(--butter);
+	background: var(--graphite);
+	color: #f6f7f3;
+	box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+	.tp .btn:hover:not(:disabled) {
+		background: var(--press);
+	}
+	.tp .btn-primary:hover:not(:disabled) {
+		background: #33383d;
+	}
 }
 .tp .btn-block {
 	width: 100%;
@@ -139,48 +172,62 @@
 	border: 0;
 	padding: 0;
 	font: inherit;
-	font-weight: 700;
+	font-weight: 600;
 	text-decoration: underline;
+	text-decoration-color: var(--sage-2);
+	text-decoration-thickness: 2px;
 	text-underline-offset: 3px;
-	color: var(--ink);
+	color: var(--graphite);
 	cursor: pointer;
 }
 
-/* Pilihan (pengganti select/radio bawaan) */
+/* Pilihan (pengganti select/radio bawaan): terpilih = isian sage + cincin dalam sage-deep. */
 .tp .opt {
 	width: 100%;
 	text-align: left;
-	border: 1.5px solid var(--ink);
-	border-radius: 14px;
-	background: #fff;
+	border: 0;
+	border-radius: 20px;
+	background: var(--surface);
+	box-shadow: inset 0 0 0 1.5px var(--hairline);
 	padding: 12px 14px;
-	color: var(--ink);
+	color: var(--graphite);
 	cursor: pointer;
 	font: inherit;
+	transition:
+		background-color 160ms var(--ease-soft),
+		box-shadow 160ms var(--ease-soft);
 }
 .tp .opt[aria-pressed="true"],
 .tp .chip[aria-pressed="true"] {
-	background: var(--mint-soft);
-	outline: 3px solid var(--mint);
-	outline-offset: -1px;
+	background: var(--sage);
+	box-shadow: inset 0 0 0 2px var(--sage-deep);
 }
 .tp .chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	min-height: 40px;
-	padding: 0 14px;
-	border: 1.5px solid var(--ink);
+	padding: 0 16px;
+	border: 0;
 	border-radius: 999px;
-	background: #fff;
-	color: var(--ink);
+	background: var(--surface);
+	box-shadow: inset 0 0 0 1.5px var(--hairline);
+	color: var(--graphite);
 	font: inherit;
 	font-size: 14px;
-	font-weight: 700;
+	font-weight: 500;
 	cursor: pointer;
+	transition:
+		transform 160ms var(--ease-soft),
+		background-color 160ms var(--ease-soft);
+}
+.tp .chip:active:not(:disabled),
+.tp .opt:active:not(:disabled) {
+	transform: scale(0.98);
 }
 .tp .chip:disabled {
-	border-style: dashed;
+	background: var(--press);
+	box-shadow: none;
 	color: var(--muted);
 	cursor: not-allowed;
 }
@@ -189,42 +236,47 @@
 .tp .input {
 	width: 100%;
 	min-height: 48px;
-	border: 1.5px solid var(--ink);
-	border-radius: 12px;
-	background: #fff;
-	padding: 0 14px;
+	border: 1.5px solid var(--hairline);
+	border-radius: 999px;
+	background: var(--surface);
+	padding: 0 18px;
 	font: inherit;
 	font-size: 16px; /* ≥16px supaya iOS tidak zoom */
-	font-weight: 500;
-	color: var(--ink);
+	font-weight: 400;
+	color: var(--graphite);
+	transition: border-color 160ms var(--ease-soft);
 }
 .tp textarea.input {
-	padding: 12px 14px;
+	padding: 12px 16px;
 	min-height: 96px;
+	border-radius: 20px;
 	resize: vertical;
 }
 .tp .input::placeholder {
 	color: var(--muted);
 }
-.tp .input:focus,
+.tp .input:focus {
+	outline: none;
+	border-color: var(--sage-deep);
+}
 .tp .btn:focus-visible,
 .tp .opt:focus-visible,
 .tp .chip:focus-visible,
 .tp .link:focus-visible {
-	outline: 3px solid var(--mint);
-	outline-offset: 1px;
+	outline: 2px solid var(--sage-deep);
+	outline-offset: 2px;
 }
 
-/* Pill status: border ink + isian pastel */
+/* Pill status: isian lembut tanpa garis */
 .tp .pill {
 	display: inline-flex;
 	align-items: center;
 	height: 26px;
-	padding: 0 10px;
-	border: 1.5px solid var(--ink);
+	padding: 0 11px;
 	border-radius: 999px;
+	background: var(--press);
 	font-size: 12px;
-	font-weight: 700;
+	font-weight: 500;
 	white-space: nowrap;
 }
 
@@ -232,8 +284,10 @@
 .tp .dock {
 	position: fixed;
 	inset: auto 0 0 0;
-	background: #fff;
-	border-top: 1.5px solid var(--ink);
+	background: var(--surface);
+	box-shadow:
+		0 -1px 0 var(--hairline),
+		0 -12px 32px -16px rgb(35 45 40 / 0.14);
 	padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 	z-index: 20;
 }
@@ -250,19 +304,23 @@
 	flex: none;
 	width: 26px;
 	height: 26px;
-	border: 1.5px solid var(--ink);
+	border: 1.5px solid var(--hairline);
 	border-radius: 999px;
-	background: #fff;
+	background: var(--surface);
 	display: grid;
 	place-items: center;
-	color: #fff;
+	color: #fcfcfa;
+	transition:
+		background-color 160ms var(--ease-soft),
+		border-color 160ms var(--ease-soft);
 }
 .tp .tick[data-on="true"] {
-	background: var(--green);
+	background: var(--sage-deep);
+	border-color: var(--sage-deep);
 }
 
 .tp .enter {
-	animation: tp-enter 250ms ease-out both;
+	animation: tp-enter 240ms var(--ease-soft) both;
 }
 @keyframes tp-enter {
 	from {
@@ -292,7 +350,9 @@
 	.tp .enter {
 		animation: none;
 	}
-	.tp .btn {
+	.tp .btn,
+	.tp .chip,
+	.tp .opt {
 		transition: none;
 	}
 }

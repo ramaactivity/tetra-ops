@@ -109,15 +109,15 @@ export function DashShell({
 					alignItems: "center",
 					justifyContent: "center",
 					borderRadius: 9,
-					border: "1.5px solid #1D1D1B",
-					background: "#8EDCCB",
+					border: "1.5px solid #E1E4DE",
+					background: "#C3DACB",
 					fontSize: 15,
-					fontWeight: 800,
+					fontWeight: 600,
 				}}
 			>
 				T
 			</span>
-			<span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
+			<span style={{ fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em" }}>
 				tetra
 			</span>
 		</a>
@@ -144,7 +144,7 @@ export function DashShell({
 				{n.badge && (
 					<span
 						className="mono"
-						style={{ fontSize: 11, fontWeight: 600, color: "#5F5E5A" }}
+						style={{ fontSize: 11, fontWeight: 600, color: "#5A6166" }}
 					>
 						{n.badge}
 					</span>
@@ -155,7 +155,7 @@ export function DashShell({
 							width: 8,
 							height: 8,
 							borderRadius: 4,
-							background: "#E8836F",
+							background: "#9A5536",
 							flex: "none",
 						}}
 					>
@@ -194,7 +194,7 @@ export function DashShell({
 								padding: "0 12px",
 								margin: 0,
 								fontSize: 14,
-								fontWeight: 700,
+								fontWeight: 600,
 								overflow: "hidden",
 								textOverflow: "ellipsis",
 								whiteSpace: "nowrap",
@@ -234,7 +234,7 @@ export function DashShell({
 							justifyContent: "center",
 							gap: 8,
 							fontSize: 13,
-							fontWeight: 700,
+							fontWeight: 600,
 							textDecoration: "underline",
 							textUnderlineOffset: 3,
 						}}
@@ -254,11 +254,11 @@ export function DashShell({
 							alignItems: "center",
 							justifyContent: "center",
 							gap: 8,
-							borderRadius: 11,
-							border: "1.5px solid #1D1D1B",
-							background: "#fff",
+							borderRadius: 999,
+							border: "1.5px solid #E1E4DE",
+							background: "#fcfcfa",
 							fontSize: 14,
-							fontWeight: 700,
+							fontWeight: 600,
 							textDecoration: "none",
 						}}
 					>
@@ -272,7 +272,7 @@ export function DashShell({
 						alignItems: "center",
 						gap: 10,
 						borderRadius: 14,
-						border: "1.5px dashed #1D1D1B",
+						border: "1.5px solid #E1E4DE",
 						padding: 10,
 					}}
 				>
@@ -285,10 +285,10 @@ export function DashShell({
 							alignItems: "center",
 							justifyContent: "center",
 							borderRadius: 16,
-							border: "1.5px solid #1D1D1B",
-							background: "#FCE3C6",
+							border: "1.5px solid #E1E4DE",
+							background: "#F7E7DD",
 							fontSize: 12,
-							fontWeight: 800,
+							fontWeight: 600,
 							textTransform: "uppercase",
 						}}
 					>
@@ -301,12 +301,12 @@ export function DashShell({
 								textOverflow: "ellipsis",
 								whiteSpace: "nowrap",
 								fontSize: 13,
-								fontWeight: 700,
+								fontWeight: 600,
 							}}
 						>
 							{person.name ?? "Klien"}
 						</div>
-						<div className="mono" style={{ fontSize: 11, color: "#5F5E5A" }}>
+						<div className="mono" style={{ fontSize: 11, color: "#5A6166" }}>
 							+{person.phone}
 						</div>
 					</div>
@@ -323,7 +323,7 @@ export function DashShell({
 							background: "transparent",
 							padding: "0 4px",
 							fontSize: 11,
-							fontWeight: 700,
+							fontWeight: 600,
 							textDecoration: "underline",
 						}}
 					>
@@ -348,7 +348,7 @@ export function DashShell({
 						height: 44,
 						alignItems: "center",
 						justifyContent: "center",
-						borderRadius: 11,
+						borderRadius: 999,
 						border: 0,
 						background: "transparent",
 					}}
@@ -400,7 +400,7 @@ export function DashShell({
 									height: 44,
 									alignItems: "center",
 									justifyContent: "center",
-									borderRadius: 11,
+									borderRadius: 999,
 									border: 0,
 									background: "transparent",
 								}}
@@ -428,7 +428,7 @@ export function DashShell({
 										width: 7,
 										height: 7,
 										borderRadius: 4,
-										background: "#E8836F",
+										background: "#9A5536",
 									}}
 								/>
 							)}
@@ -462,12 +462,12 @@ export function LogoutAndLogin() {
 				alignSelf: "flex-start",
 				height: 44,
 				padding: "0 18px",
-				borderRadius: 12,
-				border: "1.5px solid #1D1D1B",
-				background: "#1D1D1B",
-				color: "#fff",
+				borderRadius: 999,
+				border: "1.5px solid #E1E4DE",
+				background: "#23272B",
+				color: "#fcfcfa",
 				fontSize: 14,
-				fontWeight: 700,
+				fontWeight: 600,
 			}}
 		>
 			Keluar &amp; masuk dengan nomor lain

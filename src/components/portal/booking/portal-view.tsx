@@ -38,8 +38,8 @@ import {
 	ErrLine,
 	IconChip,
 	INK,
-	layered,
 	mono,
+	SOFT,
 	TextArea,
 } from "./ui";
 
@@ -113,7 +113,7 @@ export function DataAcara(p: {
 						alignItems: "center",
 					}}
 				>
-					<span style={{ fontSize: 15, fontWeight: 800 }}>
+					<span style={{ fontSize: 15, fontWeight: 600 }}>
 						{p.beforeDp ? "Sebelum bayar DP" : "Data utama"}
 					</span>
 					{p.beforeDp && (
@@ -123,7 +123,7 @@ export function DataAcara(p: {
 								padding: "0 10px",
 								border: B,
 								borderRadius: 999,
-								background: gateCount === 3 ? "#D6F1EA" : "#FFFFFF",
+								background: gateCount === 3 ? "#D9E8DF" : "#FCFCFA",
 								...mono,
 								fontSize: 13,
 								fontWeight: 600,
@@ -139,7 +139,7 @@ export function DataAcara(p: {
 					style={{
 						border: B,
 						borderRadius: 18,
-						background: "#fff",
+						background: "#fcfcfa",
 						padding: "4px 14px",
 					}}
 				>
@@ -151,7 +151,7 @@ export function DataAcara(p: {
 								flexDirection: "column",
 								gap: 6,
 								padding: "12px 0",
-								borderBottom: i < 2 ? "1.5px dashed #D6D3CC" : "0",
+								borderBottom: i < 2 ? "1px solid #E1E4DE" : "0",
 							}}
 						>
 							<span
@@ -164,7 +164,7 @@ export function DataAcara(p: {
 							>
 								<label
 									htmlFor={`g-${k}`}
-									style={{ fontSize: 13, fontWeight: 700 }}
+									style={{ fontSize: 13, fontWeight: 600 }}
 								>
 									{label}
 								</label>
@@ -172,7 +172,7 @@ export function DataAcara(p: {
 									size={22}
 									font={11}
 									ok={okGate(k)}
-									ring={okGate(k) ? INK : "#D6D3CC"}
+									ring={okGate(k) ? "#3C705B" : "#E1E4DE"}
 								/>
 							</span>
 							<input
@@ -188,7 +188,7 @@ export function DataAcara(p: {
 									height: 48,
 									border: B,
 									borderRadius: 12,
-									background: "#fff",
+									background: "#fcfcfa",
 									padding: "0 12px",
 									fontSize: 16,
 									fontWeight: 600,
@@ -289,8 +289,8 @@ export function DpCard({
 				padding: 16,
 				border: B,
 				borderRadius: 18,
-				background: gateOpen ? "#FFFFFF" : "#F8F7F4",
-				boxShadow: gateOpen ? layered(4) : "none",
+				background: gateOpen ? "#FCFCFA" : "#F2F3EF",
+				boxShadow: gateOpen ? SOFT : "none",
 			}}
 		>
 			<div
@@ -300,7 +300,7 @@ export function DpCard({
 					alignItems: "baseline",
 				}}
 			>
-				<span style={{ fontSize: 17, fontWeight: 800 }}>Bayar DP</span>
+				<span style={{ fontSize: 17, fontWeight: 600 }}>Bayar DP</span>
 				<span style={{ ...mono, fontSize: 22, fontWeight: 600 }}>{rp(dp)}</span>
 			</div>
 			{rejectReason && !done && (
@@ -309,7 +309,7 @@ export function DpCard({
 						padding: "10px 12px",
 						border: B,
 						borderRadius: 12,
-						background: "#F7D5CC",
+						background: "#F1D6C6",
 						fontSize: 14,
 						lineHeight: 1.4,
 					}}
@@ -319,7 +319,7 @@ export function DpCard({
 			)}
 			{!gateOpen && !done && (
 				<>
-					<span style={{ fontSize: 14, lineHeight: 1.45, color: "#3A3936" }}>
+					<span style={{ fontSize: 14, lineHeight: 1.45, color: "#3D4347" }}>
 						Lengkapi {gateLeft} data acara wajib dulu, lalu tombol bayar aktif.
 					</span>
 					<button
@@ -327,12 +327,12 @@ export function DpCard({
 						disabled
 						style={{
 							height: 52,
-							border: "1.5px solid #D6D3CC",
-							borderRadius: 14,
-							background: "#EFEDE8",
-							color: "#8A8883",
+							border: "1.5px solid #E1E4DE",
+							borderRadius: 999,
+							background: "#EEF0EB",
+							color: "#8A9095",
 							fontSize: 15,
-							fontWeight: 700,
+							fontWeight: 600,
 						}}
 					>
 						Bayar DP
@@ -346,7 +346,7 @@ export function DpCard({
 							style={{
 								border: B,
 								borderRadius: 14,
-								background: "#fff",
+								background: "#fcfcfa",
 								overflow: "hidden",
 								fontSize: 14,
 							}}
@@ -356,7 +356,7 @@ export function DpCard({
 							<BankRow k="Atas nama" v={bank.account_holder} last />
 						</div>
 					) : (
-						<span style={{ fontSize: 14, color: "#3A3936" }}>
+						<span style={{ fontSize: 14, color: "#3D4347" }}>
 							Rekening tujuan belum diatur. Chat admin, ya.
 						</span>
 					)}
@@ -368,9 +368,9 @@ export function DpCard({
 								alignItems: "center",
 								gap: 6,
 								padding: "18px 12px",
-								border: `1.5px dashed ${INK}`,
+								border: "1.5px solid #E1E4DE",
 								borderRadius: 14,
-								background: "#fff",
+								background: "#fcfcfa",
 								textAlign: "center",
 								cursor: "pointer",
 							}}
@@ -382,10 +382,10 @@ export function DpCard({
 								style={{ display: "none" }}
 							/>
 							<Upload size={22} strokeWidth={2} />
-							<span style={{ fontSize: 15, fontWeight: 800 }}>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>
 								Unggah bukti transfer
 							</span>
-							<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+							<span style={{ fontSize: 12, color: "#5A6166" }}>
 								JPG, PNG, HEIC, atau PDF · maks 10 MB
 							</span>
 						</label>
@@ -400,7 +400,7 @@ export function DpCard({
 								padding: 12,
 								border: B,
 								borderRadius: 14,
-								background: "#fff",
+								background: "#fcfcfa",
 							}}
 						>
 							<FileCheck size={20} strokeWidth={2} />
@@ -415,7 +415,7 @@ export function DpCard({
 								<span
 									style={{
 										fontSize: 14,
-										fontWeight: 700,
+										fontWeight: 600,
 										overflow: "hidden",
 										textOverflow: "ellipsis",
 										whiteSpace: "nowrap",
@@ -423,7 +423,7 @@ export function DpCard({
 								>
 									{file.name}
 								</span>
-								<span style={{ ...mono, fontSize: 12, color: "#5F5E5A" }}>
+								<span style={{ ...mono, fontSize: 12, color: "#5A6166" }}>
 									{(file.size / 1048576).toFixed(1)} MB
 								</span>
 							</span>
@@ -434,7 +434,7 @@ export function DpCard({
 									border: 0,
 									background: "transparent",
 									fontSize: 13,
-									fontWeight: 700,
+									fontWeight: 600,
 									textDecoration: "underline",
 								}}
 							>
@@ -446,7 +446,6 @@ export function DpCard({
 						<Cta
 							onClick={send}
 							disabled={busy}
-							bg="#FFFFFF"
 							style={{ height: 52, fontSize: 16 }}
 						>
 							{busy ? "Mengirim…" : "Kirim bukti DP"}
@@ -464,7 +463,7 @@ export function DpCard({
 						padding: 12,
 						border: B,
 						borderRadius: 14,
-						background: "#D6F1EA",
+						background: "#D9E8DF",
 						fontSize: 14,
 						lineHeight: 1.4,
 					}}
@@ -498,10 +497,10 @@ function BankRow({
 				justifyContent: "space-between",
 				gap: 10,
 				padding: "10px 12px",
-				borderBottom: last ? "0" : "1.5px dashed #D6D3CC",
+				borderBottom: last ? "0" : "1px solid #E1E4DE",
 			}}
 		>
-			<span style={{ color: "#5F5E5A" }}>{k}</span>
+			<span style={{ color: "#5A6166" }}>{k}</span>
 			<span style={{ display: "flex", gap: 8, alignItems: "center" }}>
 				<span
 					style={{ fontWeight: isMono ? 600 : 700, ...(isMono ? mono : {}) }}
@@ -521,7 +520,7 @@ function BankRow({
 							border: 0,
 							background: "transparent",
 							fontSize: 12,
-							fontWeight: 700,
+							fontWeight: 600,
 							textDecoration: "underline",
 						}}
 					>
@@ -578,7 +577,7 @@ function Later({
 		fontSize: 16,
 		fontWeight: 600,
 		width: "100%",
-		background: "#fff",
+		background: "#fcfcfa",
 	} as const;
 	const ta = {
 		border: B,
@@ -588,7 +587,7 @@ function Later({
 		fontWeight: 500,
 		width: "100%",
 		resize: "none",
-		background: "#fff",
+		background: "#fcfcfa",
 	} as const;
 	const ownerWa = d.pemilik_wa ? waFmt(dig(d.pemilik_wa)) : "";
 	const items: Array<{
@@ -603,7 +602,7 @@ function Later({
 			k: "ownerWa",
 			label: "WA pemilik acara",
 			icon: Phone,
-			tint: "#D6EEF8",
+			tint: "#EEF0EB",
 			sub: ownerWa ? `+62 ${ownerWa}` : "Kalau beda dari pemesan",
 			body: (
 				<div style={{ position: "relative" }}>
@@ -620,7 +619,7 @@ function Later({
 							...mono,
 							fontSize: 15,
 							fontWeight: 600,
-							borderRight: "1.5px solid #D6D3CC",
+							borderRight: "1.5px solid #E1E4DE",
 						}}
 					>
 						+62
@@ -648,7 +647,7 @@ function Later({
 			k: "addr",
 			label: "Alamat venue & Google Maps",
 			icon: MapIcon,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			sub: d.venue_alamat || (d.maps_url ? "Link Maps tersimpan" : "Opsional"),
 			body: (
 				<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -682,7 +681,7 @@ function Later({
 			k: "pic",
 			label: "PIC di hari H",
 			icon: UserCheck,
-			tint: "#D6F1EA",
+			tint: "#D9E8DF",
 			sub: d.pic_nama
 				? [d.pic_nama, d.pic_wa].filter(Boolean).join(" · ")
 				: "Opsional",
@@ -717,7 +716,7 @@ function Later({
 			k: "guests",
 			label: "Perkiraan jumlah tamu",
 			icon: Users,
-			tint: "#CEC8F6",
+			tint: "#F7E7DD",
 			sub: d.jumlah_tamu ? `${d.jumlah_tamu} tamu` : "Opsional",
 			body: (
 				<div
@@ -741,8 +740,8 @@ function Later({
 							style={{
 								height: 44,
 								border: B,
-								borderRadius: 12,
-								background: d.jumlah_tamu === g ? "#8EDCCB" : "#FFFFFF",
+								borderRadius: 999,
+								background: d.jumlah_tamu === g ? "#C3DACB" : "#FCFCFA",
 								...mono,
 								fontSize: 13,
 								fontWeight: 600,
@@ -758,7 +757,7 @@ function Later({
 			k: "rundown",
 			label: "Rundown acara",
 			icon: ListOrdered,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			sub: rows.filter((r) => r.jam || r.acara).length
 				? `${rows.filter((r) => r.jam || r.acara).length} baris`
 				: "Opsional",
@@ -791,7 +790,7 @@ function Later({
 									padding: "0 8px",
 									...mono,
 									fontSize: 15,
-									background: "#fff",
+									background: "#fcfcfa",
 								}}
 							/>
 							<input
@@ -817,7 +816,7 @@ function Later({
 									padding: "0 10px",
 									fontSize: 16,
 									fontWeight: 500,
-									background: "#fff",
+									background: "#fcfcfa",
 								}}
 							/>
 							<button
@@ -847,15 +846,15 @@ function Later({
 							onClick={() => setRows([...rows, { jam: "", acara: "" }])}
 							style={{
 								height: 44,
-								border: `1.5px dashed ${INK}`,
-								borderRadius: 12,
+								border: "1.5px solid #E1E4DE",
+								borderRadius: 999,
 								background: "transparent",
 								fontSize: 14,
-								fontWeight: 700,
+								fontWeight: 600,
 							}}
 						>
 							+ Tambah baris{" "}
-							<span style={{ ...mono, fontWeight: 500, color: "#5F5E5A" }}>
+							<span style={{ ...mono, fontWeight: 500, color: "#5A6166" }}>
 								{rows.length}/30
 							</span>
 						</button>
@@ -869,7 +868,7 @@ function Later({
 						k: "groups",
 						label: "Grup foto pelaminan",
 						icon: Users,
-						tint: "#D6F1EA",
+						tint: "#D9E8DF",
 						sub: parseGroups(groups).length
 							? `${parseGroups(groups).length} grup`
 							: "Opsional",
@@ -887,7 +886,7 @@ function Later({
 									onBlur={() => save("stage_groups", parseGroups(groups))}
 									style={ta}
 								/>
-								<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+								<span style={{ fontSize: 12, color: "#5A6166" }}>
 									Satu grup per baris, sesuai urutan dipanggil fotografer.
 								</span>
 							</div>
@@ -899,13 +898,13 @@ function Later({
 			k: "instagram",
 			label: "Instagram kamu (boleh lebih dari satu)",
 			icon: AtSign,
-			tint: "#F7D5CC",
+			tint: "#F1D6C6",
 			sub: d.instagram?.length
 				? d.instagram.map((h) => `@${h}`).join(" · ")
 				: "Biar tamu bisa tag kamu",
 			body: (
 				<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-					<span style={{ fontSize: 13, lineHeight: 1.5, color: "#3A3936" }}>
+					<span style={{ fontSize: 13, lineHeight: 1.5, color: "#3D4347" }}>
 						Isi IG pengantin, perusahaan/acara, atau WO/EO. Di halaman foto,
 						tamu akan diarahkan untuk <b>follow dan tag akun ini</b> saat upload
 						foto ke story, jadi acaramu ikut ramai di Instagram.
@@ -932,7 +931,7 @@ function Later({
 										padding: "0 10px",
 										border: B,
 										borderRadius: 999,
-										background: "#fff",
+										background: "#fcfcfa",
 										display: "inline-flex",
 										alignItems: "center",
 										...mono,
@@ -945,7 +944,7 @@ function Later({
 							))}
 						</div>
 					)}
-					<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+					<span style={{ fontSize: 12, color: "#5A6166" }}>
 						Maks. 6 akun, pisahkan dengan spasi. Akun ini ditampilkan di halaman
 						foto tamu.
 					</span>
@@ -956,7 +955,7 @@ function Later({
 			k: "note",
 			label: "Catatan untuk tim",
 			icon: MessageSquare,
-			tint: "#D6EEF8",
+			tint: "#EEF0EB",
 			sub: d.catatan || "Opsional",
 			body: (
 				<TextArea
@@ -979,8 +978,8 @@ function Later({
 			style={{ display: "flex", flexDirection: "column", gap: 12 }}
 		>
 			<div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-				<span style={{ fontSize: 17, fontWeight: 800 }}>Boleh menyusul</span>
-				<span style={{ fontSize: 13, color: "#5F5E5A" }}>
+				<span style={{ fontSize: 17, fontWeight: 600 }}>Boleh menyusul</span>
+				<span style={{ fontSize: 13, color: "#5A6166" }}>
 					Tidak menghalangi apa pun. Isi kapan saja.
 				</span>
 			</div>
@@ -991,7 +990,7 @@ function Later({
 					padding: 0,
 					border: B,
 					borderRadius: 18,
-					background: "#fff",
+					background: "#fcfcfa",
 					overflow: "hidden",
 					// fieldset bawaan browser: min-width = isi terpanjang → kartu
 					// melebar 30px melewati layar HP (terpotong di kanan).
@@ -1006,8 +1005,7 @@ function Later({
 						<div
 							key={it.k}
 							style={{
-								borderBottom:
-									i < items.length - 1 ? "1.5px dashed #D6D3CC" : "0",
+								borderBottom: i < items.length - 1 ? "1px solid #E1E4DE" : "0",
 							}}
 						>
 							<button
@@ -1042,13 +1040,13 @@ function Later({
 										gap: 1,
 									}}
 								>
-									<span style={{ fontSize: 15, fontWeight: 700 }}>
+									<span style={{ fontSize: 15, fontWeight: 600 }}>
 										{it.label}
 									</span>
 									<span
 										style={{
 											fontSize: 12,
-											color: muted ? "#5F5E5A" : INK,
+											color: muted ? "#5A6166" : INK,
 											overflow: "hidden",
 											textOverflow: "ellipsis",
 											whiteSpace: "nowrap",
@@ -1081,7 +1079,7 @@ function Later({
 				<span
 					style={{
 						fontSize: 12,
-						color: "#5F5E5A",
+						color: "#5A6166",
 						display: "flex",
 						gap: 6,
 						alignItems: "center",

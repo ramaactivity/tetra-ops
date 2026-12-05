@@ -68,11 +68,11 @@ export function GuestCardPicker({
 								gap: 8,
 								padding: 8,
 								borderRadius: 12,
-								border: on ? "2px solid #1D1D1B" : "1.5px solid #D6D3CC",
-								background: on ? "#F8D98B" : "#fff",
+								border: on ? "2px solid #3C705B" : "1.5px solid #E1E4DE",
+								background: on ? "#EFE3BF" : "#fcfcfa",
 								textAlign: "left",
 								font: "inherit",
-								color: "#1D1D1B",
+								color: "#23272B",
 							}}
 						>
 							{/* biome-ignore lint/performance/noImgElement: SVG dari Booth, tanpa optimasi Next */}
@@ -86,15 +86,15 @@ export function GuestCardPicker({
 									width: "100%",
 									height: "auto",
 									borderRadius: 6,
-									border: "1px solid #D6D3CC",
-									background: "#fff",
+									border: "1px solid #E1E4DE",
+									background: "#fcfcfa",
 								}}
 							/>
 							<span style={{ display: "grid", gap: 2 }}>
-								<span style={{ fontSize: 13, fontWeight: 700 }}>{d.name}</span>
+								<span style={{ fontSize: 13, fontWeight: 600 }}>{d.name}</span>
 								{d.hint && (
 									<span
-										style={{ fontSize: 11, color: "#5F5E5A", lineHeight: 1.35 }}
+										style={{ fontSize: 11, color: "#5A6166", lineHeight: 1.35 }}
 									>
 										{d.hint}
 									</span>
@@ -113,7 +113,7 @@ export function GuestCardPicker({
 				})}
 			</div>
 			{error && (
-				<p role="alert" style={{ margin: 0, fontSize: 13, color: "#B4442F" }}>
+				<p role="alert" style={{ margin: 0, fontSize: 13, color: "#9A5536" }}>
 					{error}
 				</p>
 			)}

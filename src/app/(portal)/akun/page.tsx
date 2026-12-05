@@ -95,7 +95,7 @@ export default async function AkunPage({
 						: "Pilih booking untuk melihat dashboard-nya."
 				}
 				actions={
-					<a href="/booking" style={btn("#F8D98B")}>
+					<a href="/booking" style={btn("#23272B", "#F6F7F3")}>
 						+ Booking baru
 					</a>
 				}
@@ -116,23 +116,23 @@ export default async function AkunPage({
 							gap: 8,
 						}}
 					>
-						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 							Seperti ini dasbor kamu nanti
 						</h2>
 						<span
 							style={{
 								borderRadius: 8,
-								border: "1.5px solid #1D1D1B",
-								background: "#EFEDE8",
+								border: "1.5px solid #E1E4DE",
+								background: "#EEF0EB",
 								padding: "1px 8px",
 								fontSize: 11,
-								fontWeight: 800,
+								fontWeight: 600,
 								letterSpacing: "0.04em",
 							}}
 						>
 							CONTOH
 						</span>
-						<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+						<span style={{ fontSize: 12, color: "#5A6166" }}>
 							Data rekaan, bukan acara siapa pun.
 						</span>
 					</div>
@@ -151,8 +151,8 @@ export default async function AkunPage({
 						margin: 0,
 						padding: "16px 20px",
 						borderRadius: 16,
-						border: "1.5px solid #1D1D1B",
-						background: "#fff",
+						border: "1.5px solid #E1E4DE",
+						background: "#fcfcfa",
 						fontSize: 14,
 					}}
 				>
@@ -165,7 +165,7 @@ export default async function AkunPage({
 					style={{ display: "flex", flexDirection: "column", gap: 12 }}
 				>
 					{(groups.length > 1 || isWo) && (
-						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+						<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 							{g.title}
 						</h2>
 					)}
@@ -185,12 +185,12 @@ export default async function AkunPage({
 	);
 }
 
-const STATUS: Record<string, { label: string; bg: string; under: string }> = {
-	draft: { label: "Draf", bg: "#FCE3C6", under: "#FCE3C6" },
-	menunggu_konfirmasi: { label: "DP dicek", bg: "#D6EEF8", under: "#D6EEF8" },
-	resmi: { label: "Resmi", bg: "#D6F1EA", under: "#8EDCCB" },
-	kedaluwarsa: { label: "Kedaluwarsa", bg: "#F7D5CC", under: "#EFEDE8" },
-	batal: { label: "Dibatalkan", bg: "#F7D5CC", under: "#EFEDE8" },
+const STATUS: Record<string, { label: string; bg: string }> = {
+	draft: { label: "Draf", bg: "#F7E7DD" },
+	menunggu_konfirmasi: { label: "DP dicek", bg: "#EEF0EB" },
+	resmi: { label: "Resmi", bg: "#D9E8DF" },
+	kedaluwarsa: { label: "Kedaluwarsa", bg: "#F1D6C6" },
+	batal: { label: "Dibatalkan", bg: "#F1D6C6" },
 };
 
 function BookingCard({ b, today }: { b: PortalBooking; today: string }) {
@@ -205,10 +205,11 @@ function BookingCard({ b, today }: { b: PortalBooking; today: string }) {
 				flexDirection: "column",
 				gap: 8,
 				borderRadius: 16,
-				border: "1.5px solid #1D1D1B",
-				background: "#fff",
+				border: "1.5px solid #E1E4DE",
+				background: "#fcfcfa",
 				padding: "16px 18px",
-				boxShadow: `5px 5px 0 -1.5px ${st.under},5px 5px 0 0 #1D1D1B`,
+				boxShadow:
+					"0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14)",
 				textDecoration: "none",
 			}}
 		>
@@ -220,33 +221,33 @@ function BookingCard({ b, today }: { b: PortalBooking; today: string }) {
 					alignItems: "center",
 				}}
 			>
-				<span className="mono" style={{ fontSize: 12, color: "#5F5E5A" }}>
+				<span className="mono" style={{ fontSize: 12, color: "#5A6166" }}>
 					{b.public_code}
 				</span>
 				<span
 					style={{
 						borderRadius: 8,
-						border: "1.5px solid #1D1D1B",
+						border: "1.5px solid #E1E4DE",
 						background: st.bg,
 						padding: "2px 10px",
 						fontSize: 12,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					{st.label}
 				</span>
 			</div>
-			<span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
+			<span style={{ fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em" }}>
 				{b.detail.nama_acara || "Acara tanpa nama"}
 			</span>
-			<span style={{ fontSize: 13, color: "#3A3936" }}>
+			<span style={{ fontSize: 13, color: "#3D4347" }}>
 				{dateLong(b.event_date)} ·{" "}
 				{PKG[b.service_type]?.name ??
 					PRODUCT_LABELS[b.service_type] ??
 					b.service_type}{" "}
 				{b.package_hours} jam
 			</span>
-			<span style={{ fontSize: 13, fontWeight: 700 }}>
+			<span style={{ fontSize: 13, fontWeight: 600 }}>
 				{days > 0
 					? `${days} hari lagi`
 					: days === 0

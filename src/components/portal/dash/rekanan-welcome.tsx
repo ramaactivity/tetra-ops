@@ -4,8 +4,7 @@
  */
 import { btn } from "./ui";
 
-const INK = "#1D1D1B";
-const B = `1.5px solid ${INK}`;
+const B = "1.5px solid #E1E4DE";
 
 const STEPS = [
 	[
@@ -39,8 +38,9 @@ export function RekananWelcome({
 				padding: "20px 20px 22px",
 				borderRadius: 20,
 				border: B,
-				background: "#FFF6DD",
-				boxShadow: `5px 5px 0 -1.5px #F8D98B,5px 5px 0 0 ${INK}`,
+				background: "#D9E8DF",
+				boxShadow:
+					"0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14)",
 			}}
 		>
 			<div style={{ display: "grid", gap: 6 }}>
@@ -49,10 +49,10 @@ export function RekananWelcome({
 						justifySelf: "start",
 						borderRadius: 8,
 						border: B,
-						background: calon ? "#D6EEF8" : "#D6F1EA",
+						background: calon ? "#EEF0EB" : "#D9E8DF",
 						padding: "2px 10px",
 						fontSize: 12,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					{calon ? "Akun aktif · kerja sama sedang diatur" : "Rekanan Tetra"}
@@ -61,7 +61,7 @@ export function RekananWelcome({
 					style={{
 						margin: 0,
 						fontSize: 20,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: "-0.02em",
 					}}
 				>
@@ -72,7 +72,7 @@ export function RekananWelcome({
 						margin: 0,
 						fontSize: 14,
 						lineHeight: 1.55,
-						color: "#3A3936",
+						color: "#3D4347",
 					}}
 				>
 					Belum ada acara di sini. Begitu klien kamu booking Tetra, acaranya
@@ -101,7 +101,7 @@ export function RekananWelcome({
 							padding: "12px 14px",
 							borderRadius: 14,
 							border: B,
-							background: "#fff",
+							background: "#fcfcfa",
 						}}
 					>
 						<span
@@ -114,9 +114,9 @@ export function RekananWelcome({
 								flex: "none",
 								borderRadius: 999,
 								border: B,
-								background: "#F8D98B",
+								background: "#EFE3BF",
 								fontSize: 12,
-								fontWeight: 700,
+								fontWeight: 600,
 							}}
 						>
 							{i + 1}
@@ -124,7 +124,7 @@ export function RekananWelcome({
 						<span style={{ display: "grid", gap: 2, minWidth: 0 }}>
 							<b style={{ fontSize: 14 }}>{t}</b>
 							<span
-								style={{ fontSize: 13, color: "#5F5E5A", lineHeight: 1.45 }}
+								style={{ fontSize: 13, color: "#5A6166", lineHeight: 1.45 }}
 							>
 								{d}
 							</span>
@@ -138,8 +138,8 @@ export function RekananWelcome({
 					gap: 4,
 					padding: "12px 14px",
 					borderRadius: 14,
-					border: "1.5px dashed #1D1D1B",
-					background: "#fff",
+					border: "1.5px solid #E1E4DE",
+					background: "#fcfcfa",
 					fontSize: 13.5,
 					lineHeight: 1.5,
 				}}
@@ -152,7 +152,7 @@ export function RekananWelcome({
 				</span>
 			</div>
 			<div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-				<a href="/booking" style={btn("#F8D98B")}>
+				<a href="/booking" style={btn("#23272B", "#F6F7F3")}>
 					+ Booking untuk klien
 				</a>
 				{chatUrl && (
@@ -160,7 +160,7 @@ export function RekananWelcome({
 						href={`${chatUrl}?text=${encodeURIComponent(`Halo Tetra, saya dari ${vendorName}. Mau ngobrol soal kerja sama rekanan.`)}`}
 						target="_blank"
 						rel="noopener noreferrer"
-						style={btn("#fff")}
+						style={btn("#fcfcfa")}
 					>
 						Chat admin Tetra
 					</a>

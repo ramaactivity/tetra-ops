@@ -23,19 +23,19 @@ const mask = (p: string) =>
 const EVENT_FEATURES: AuthFeature[] = [
 	{
 		icon: CalendarCheck,
-		tint: "#D6F1EA",
+		tint: "#D9E8DF",
 		title: "Lengkapi data acara",
 		body: "Lokasi, PIC di lapangan, susunan acara, akun Instagram.",
 	},
 	{
 		icon: Palette,
-		tint: "#CEC8F6",
+		tint: "#F7E7DD",
 		title: "Pilih & setujui desain frame",
 		body: "Pilih template atau ceritakan desain yang kamu mau.",
 	},
 	{
 		icon: Images,
-		tint: "#FCE3C6",
+		tint: "#F7E7DD",
 		title: "Galeri foto",
 		body: "Lihat dan unduh foto booth setelah acara.",
 	},
@@ -45,26 +45,26 @@ function copy(v: InviteView) {
 	const c = v.context;
 	if (v.kind === "vendor")
 		return {
-			tone: "#FFF0C2",
+			tone: "#EFE3BF",
 			badge: `Dasbor rekanan${c.role_label ? ` · ${c.role_label}` : ""}`,
 			title: `Dasbor rekanan ${c.vendor_name ?? "kamu"}`,
 			lead: `${c.events ? `Semua ${c.events} acara` : "Semua acara"} klien ${c.vendor_name ?? "kamu"} yang memakai Tetra Photobooth, di satu tempat.`,
 			features: [
 				{
 					icon: Briefcase,
-					tint: "#F8D98B",
+					tint: "#EFE3BF",
 					title: "Status & yang perlu ditindaklanjuti",
 					body: "Jadwal tiap acara, data yang kurang, desain yang belum disetujui.",
 				},
 				{
 					icon: Receipt,
-					tint: "#FCE3C6",
+					tint: "#F7E7DD",
 					title: "Tagihan & komisi",
 					body: "Sisa tagihan ke Tetra dan rekap komisi per acara.",
 				},
 				{
 					icon: UserPlus,
-					tint: "#D6F1EA",
+					tint: "#D9E8DF",
 					title: "Undang klien kamu",
 					body: "Klien mengisi data & memilih desain sendiri — harga tetap urusanmu.",
 				},
@@ -72,7 +72,7 @@ function copy(v: InviteView) {
 			cta: "Buka dasbor rekanan",
 		};
 	return {
-		tone: "#D6EEF8",
+		tone: "#EEF0EB",
 		badge:
 			v.kind === "klien"
 				? "Dashboard acara"
@@ -99,7 +99,7 @@ export default async function InvitePage({
 	if (!v || v.expired)
 		return (
 			<AuthShell
-				tone="#F7D5CC"
+				tone="#F1D6C6"
 				eyebrow="Undangan dashboard Tetra"
 				title={
 					v?.expired
@@ -113,7 +113,7 @@ export default async function InvitePage({
 						<span className="auth-avatar">{(v.person.name ?? "?")[0]}</span>
 						<span style={{ display: "grid", gap: 2 }}>
 							<b style={{ fontSize: 15 }}>{v.person.name ?? "Kamu"}</b>
-							<span className="mono" style={{ fontSize: 12, color: "#5F5E5A" }}>
+							<span className="mono" style={{ fontSize: 12, color: "#5A6166" }}>
 								{mask(v.person.phone)}
 							</span>
 						</span>
@@ -131,11 +131,11 @@ export default async function InvitePage({
 		<AuthShell
 			tone={c.tone}
 			badge={
-				<span className="pill" style={{ background: "#fff" }}>
+				<span className="pill" style={{ background: "#fcfcfa" }}>
 					{c.badge}
 				</span>
 			}
-			eyebrow={`Halo${first ? `, ${first}` : ""}! 👋`}
+			eyebrow={`Halo${first ? `, ${first}` : ""}!`}
 			title={c.title}
 			lead={c.lead}
 			features={c.features}
@@ -145,14 +145,14 @@ export default async function InvitePage({
 					style={{
 						margin: 0,
 						fontSize: 22,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: "-0.02em",
 					}}
 				>
 					Undangan untukmu
 				</h2>
 				<p
-					style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3A3936" }}
+					style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3D4347" }}
 				>
 					Satu ketuk langsung masuk — tanpa password, tanpa kode.
 				</p>
@@ -161,10 +161,10 @@ export default async function InvitePage({
 				<span className="auth-avatar">{(v.person.name ?? "?")[0]}</span>
 				<span style={{ display: "grid", gap: 2, minWidth: 0 }}>
 					<b style={{ fontSize: 15 }}>{v.person.name ?? "Kamu"}</b>
-					<span className="mono" style={{ fontSize: 12, color: "#5F5E5A" }}>
+					<span className="mono" style={{ fontSize: 12, color: "#5A6166" }}>
 						{mask(v.person.phone)}
 					</span>
-					<span style={{ fontSize: 12, fontWeight: 600, color: "#5F5E5A" }}>
+					<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 						{c.badge}
 					</span>
 				</span>

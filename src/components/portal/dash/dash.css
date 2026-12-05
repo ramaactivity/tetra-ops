@@ -1,13 +1,12 @@
-/* Dashboard klien — kerangka sama dengan admin Tetra Booth (sidebar 236px
-   putih, item aktif butter, kartu ber-border tinta). Lihat tetra-booth
-   apps/web/app/admin/(app)/layout.tsx + Nav.tsx. */
+/* Dashboard klien — kerangka admin Tetra Booth (sidebar 236px), gaya v4
+   "Lembut": surface + hairline, item aktif sage, bayangan lembut (DR-091). */
 
 .dash {
-	--ink: #1d1d1b;
+	--ink: #23272b;
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
-	background: #f8f7f4;
+	background: #f2f3ef;
 	color: var(--ink);
 	font-family: var(--font-jakarta), system-ui, sans-serif;
 	-webkit-font-smoothing: antialiased;
@@ -24,10 +23,11 @@
 	cursor: pointer;
 }
 .dash .mono {
-	font-family: var(--font-geist-mono), ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
 }
 .dash :focus-visible {
-	outline: 2px solid var(--ink);
+	outline: 2px solid #3c705b;
 	outline-offset: 2px;
 }
 
@@ -43,8 +43,8 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 0 6px 0 16px;
-	border-bottom: 1.5px solid var(--ink);
-	background: #fff;
+	border-bottom: 1px solid #e1e4de;
+	background: #fcfcfa;
 }
 .dash-tabs {
 	position: sticky;
@@ -54,8 +54,8 @@
 	gap: 8px;
 	overflow-x: auto;
 	padding: 10px 16px;
-	border-bottom: 1.5px solid var(--ink);
-	background: #fff;
+	border-bottom: 1px solid #e1e4de;
+	background: #fcfcfa;
 	scrollbar-width: none;
 }
 .dash-tabs::-webkit-scrollbar {
@@ -69,18 +69,18 @@
 	height: 36px;
 	padding: 0 14px;
 	border-radius: 999px;
-	border: 1.5px solid #d6d3cc;
+	border: 1.5px solid #e1e4de;
 	font-size: 13px;
 	font-weight: 600;
-	color: #3a3936;
+	color: #3d4347;
 	text-decoration: none;
 	white-space: nowrap;
 }
 .dash-tabs a[aria-current="page"] {
-	border-color: var(--ink);
-	background: #f8d98b;
+	border-color: transparent;
+	background: #d9e8df;
 	color: var(--ink);
-	font-weight: 800;
+	font-weight: 600;
 }
 .dash-main {
 	display: flex;
@@ -104,26 +104,25 @@
 	height: 44px;
 	align-items: center;
 	gap: 12px;
-	border-radius: 11px;
+	border-radius: 999px;
 	border: 1.5px solid transparent;
 	padding: 0 12px;
 	font-size: 14px;
 	font-weight: 500;
-	color: #5f5e5a;
+	color: #5a6166;
 	text-decoration: none;
 	background: transparent;
 	width: 100%;
 	text-align: left;
 }
 .dash-nav a:hover {
-	background: #f8f7f4;
+	background: #f2f3ef;
 	color: var(--ink);
 }
 .dash-nav a[aria-current="page"],
 .dash-nav a[aria-current="true"] {
-	border-color: var(--ink);
-	background: #f8d98b;
-	font-weight: 700;
+	background: #d9e8df;
+	font-weight: 600;
 	color: var(--ink);
 }
 .dash-nav .sub {
@@ -139,32 +138,31 @@
 	width: 280px;
 	max-width: 85vw;
 	border: 0;
-	border-right: 1.5px solid var(--ink);
-	background: #fff;
+	background: #fcfcfa;
 	padding: 0;
 	color: var(--ink);
 }
 .dash-drawer::backdrop {
-	background: rgb(29 29 27 / 0.4);
+	background: rgb(35 39 43 / 0.4);
 }
 
 .dash-guide {
 	width: min(440px, calc(100vw - 24px));
 	margin: auto;
-	border: 1.5px solid var(--ink);
-	border-radius: 20px;
-	background: #fff;
+	border: 0;
+	border-radius: 24px;
+	background: #fcfcfa;
 	padding: 0;
 	color: var(--ink);
 	box-shadow:
-		6px 6px 0 -1.5px #f8d98b,
-		6px 6px 0 0 var(--ink);
+		0 2px 6px rgb(35 45 40 / 0.05),
+		0 40px 80px -28px rgb(35 55 45 / 0.3);
 }
 .dash-guide::backdrop {
-	background: rgb(29 29 27 / 0.45);
+	background: rgb(35 39 43 / 0.45);
 }
 .dash-guide[open] {
-	animation: dash-guide-in 220ms ease-out;
+	animation: dash-guide-in 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @keyframes dash-guide-in {
 	from {
@@ -180,8 +178,8 @@
 	display: flex;
 	align-items: flex-start;
 	gap: 12px;
-	border-radius: 14px;
-	border: 1.5px solid var(--ink);
+	border-radius: 16px;
+	background: #eef0eb;
 	padding: 12px 16px;
 	font-size: 14px;
 	line-height: 1.45;
@@ -193,13 +191,10 @@
 	gap: 16px;
 }
 .dash-stat {
-	transition:
-		transform 100ms,
-		box-shadow 100ms;
+	transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .dash-stat:active {
-	transform: translate(5px, 5px);
-	box-shadow: 0 0 0 0 var(--ink) !important;
+	transform: scale(0.98);
 }
 .dash-stat-v {
 	font-size: 19px;
@@ -217,36 +212,30 @@
 /* Komponen portal lama (.card/.btn/… dari portal.css) di dalam dashboard:
    ukurannya disamakan dengan kartu & tombol dash supaya satu bahasa. */
 .tp .dash .card {
-	border-radius: 16px;
+	border-radius: 20px;
 	padding: 16px 20px;
 }
 .tp .dash .btn {
 	min-height: 42px;
 	padding: 0 16px;
-	border-radius: 12px;
 	font-size: 14px;
-	font-weight: 700;
-	box-shadow: none;
-}
-.tp .dash .btn:active:not(:disabled) {
-	transform: translateY(1px);
+	font-weight: 600;
 }
 .tp .dash .chip {
 	min-height: 38px;
 	font-size: 13px;
 }
 .tp .dash .note {
-	border-radius: 12px;
+	border-radius: 14px;
 }
 .tp .dash .input {
 	min-height: 44px;
-	border-radius: 11px;
 }
 .tp .dash textarea.input {
 	min-height: 88px;
 }
 .tp .dash .opt {
-	border-radius: 12px;
+	border-radius: 16px;
 }
 .dash-row-btn {
 	display: inline-flex;
@@ -257,8 +246,8 @@
 	padding: 0 4px;
 	font: inherit;
 	font-size: 12px;
-	font-weight: 700;
-	color: #5f5e5a;
+	font-weight: 600;
+	color: #5a6166;
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
@@ -280,8 +269,8 @@
 		flex: none;
 		flex-direction: column;
 		gap: 6px;
-		border-right: 1.5px solid var(--ink);
-		background: #fff;
+		border-right: 1px solid #e1e4de;
+		background: #fcfcfa;
 		padding: 24px 14px;
 		overflow-y: auto;
 	}
@@ -319,11 +308,11 @@
 
 /* ── Halaman masuk & undangan (AuthShell) ─────────────────────────────────── */
 .auth {
-	--ink: #1d1d1b;
+	--ink: #23272b;
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
-	background: #f8f7f4;
+	background: #f2f3ef;
 	color: var(--ink);
 	font-family: var(--font-jakarta), system-ui, sans-serif;
 	-webkit-font-smoothing: antialiased;
@@ -336,14 +325,8 @@
 .auth-hero {
 	position: relative;
 	overflow: hidden;
-	background: var(--auth-tone, #d6eef8);
-	border-bottom: 1.5px solid var(--ink);
+	background: var(--auth-tone, #eef0eb);
 	padding: 20px 20px 28px;
-}
-.auth-circle {
-	position: absolute;
-	border-radius: 50%;
-	border: 1.5px solid var(--ink);
 }
 .auth-hero-in {
 	position: relative;
@@ -367,12 +350,12 @@
 .auth-eyebrow {
 	margin: 0;
 	font-size: 15px;
-	font-weight: 700;
+	font-weight: 600;
 }
 .auth-title {
 	margin: 0;
 	font-size: 30px;
-	font-weight: 800;
+	font-weight: 600;
 	letter-spacing: -0.035em;
 	line-height: 1.06;
 }
@@ -380,7 +363,7 @@
 	margin: 0;
 	font-size: 15px;
 	line-height: 1.5;
-	color: #3a3936;
+	color: #3d4347;
 	max-width: 440px;
 }
 .auth-features {
@@ -395,19 +378,18 @@
 	align-items: flex-start;
 	gap: 12px;
 	padding: 12px 14px;
-	border-radius: 14px;
-	border: 1.5px solid var(--ink);
-	background: #fff;
+	border-radius: 20px;
+	background: #fcfcfa;
 	box-shadow:
-		4px 4px 0 -1.5px #f8d98b,
-		4px 4px 0 0 var(--ink);
+		0 1px 2px rgb(35 45 40 / 0.05),
+		0 12px 32px -12px rgb(35 45 40 / 0.14);
 }
 .auth-feature > span:last-child {
 	display: grid;
 	gap: 2px;
 	font-size: 13px;
 	line-height: 1.4;
-	color: #5f5e5a;
+	color: #5a6166;
 }
 .auth-feature b {
 	font-size: 14px;
@@ -420,8 +402,7 @@
 	height: 38px;
 	align-items: center;
 	justify-content: center;
-	border-radius: 11px;
-	border: 1.5px solid var(--ink);
+	border-radius: 999px;
 }
 .auth-side {
 	display: flex;
@@ -444,37 +425,37 @@
 	display: grid;
 	gap: 16px;
 	padding: 22px 20px;
-	border-radius: 20px;
-	border: 1.5px solid var(--ink);
-	background: #fff;
+	border-radius: 24px;
+	background: #fcfcfa;
 	box-shadow:
-		6px 6px 0 -1.5px #cec8f6,
-		6px 6px 0 0 var(--ink);
+		0 1px 2px rgb(35 45 40 / 0.05),
+		0 12px 32px -12px rgb(35 45 40 / 0.14);
 }
 .auth-seg {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 6px;
 	padding: 4px;
-	border-radius: 14px;
-	border: 1.5px solid var(--ink);
-	background: #f8f7f4;
+	border-radius: 999px;
+	background: #eef0eb;
 }
 .auth-seg button {
 	min-height: 44px;
 	border: 0;
-	border-radius: 10px;
+	border-radius: 999px;
 	background: transparent;
 	font: inherit;
 	font-size: 14px;
-	font-weight: 700;
-	color: #5f5e5a;
+	font-weight: 600;
+	color: #5a6166;
 	cursor: pointer;
 }
 .auth-seg button[aria-pressed="true"] {
-	background: #f8d98b;
+	background: #efe3bf;
 	color: var(--ink);
-	box-shadow: inset 0 0 0 1.5px var(--ink);
+	box-shadow:
+		0 1px 2px rgb(35 45 40 / 0.05),
+		0 12px 32px -12px rgb(35 45 40 / 0.14);
 }
 .auth-steps {
 	list-style: none;
@@ -485,7 +466,7 @@
 	counter-reset: s;
 	font-size: 13px;
 	line-height: 1.45;
-	color: #3a3936;
+	color: #3d4347;
 }
 .auth-steps li {
 	display: flex;
@@ -501,10 +482,9 @@
 	width: 22px;
 	height: 22px;
 	border-radius: 50%;
-	border: 1.5px solid var(--ink);
-	background: #d6f1ea;
+	background: #d9e8df;
 	font-size: 11px;
-	font-weight: 800;
+	font-weight: 600;
 	color: var(--ink);
 }
 .auth-person {
@@ -512,8 +492,8 @@
 	align-items: center;
 	gap: 12px;
 	padding: 12px 14px;
-	border-radius: 14px;
-	border: 1.5px dashed var(--ink);
+	border-radius: 16px;
+	background: #eef0eb;
 }
 .auth-avatar {
 	display: grid;
@@ -522,22 +502,21 @@
 	width: 42px;
 	height: 42px;
 	border-radius: 50%;
-	border: 1.5px solid var(--ink);
-	background: #fce3c6;
+	background: #f7e7dd;
 	font-size: 16px;
-	font-weight: 800;
+	font-weight: 600;
 	text-transform: uppercase;
 }
 .auth-help {
 	margin: 0;
 	font-size: 13px;
 	line-height: 1.5;
-	color: #5f5e5a;
+	color: #5a6166;
 	text-align: center;
 }
 .auth-help a {
 	color: var(--ink);
-	font-weight: 700;
+	font-weight: 600;
 }
 @media (min-width: 960px) {
 	.auth {
@@ -545,8 +524,8 @@
 	}
 	.auth-hero {
 		flex: 1 1 52%;
-		border-bottom: 0;
-		border-right: 1.5px solid var(--ink);
+		margin: 16px;
+		border-radius: 32px;
 		padding: 40px 56px;
 		display: flex;
 		align-items: center;

@@ -17,7 +17,7 @@ import { Err } from "./verify-phone";
 const WARNA_UMUM = ["#00ff00", "#0000ff", "#ff00ff", "#ffffff", "#000000"];
 
 const checker =
-	"repeating-conic-gradient(#efede8 0% 25%, #fff 0% 50%) 50% / 16px 16px";
+	"repeating-conic-gradient(#eef0eb 0% 25%, #fcfcfa 0% 50%) 50% / 16px 16px";
 
 /**
  * Klien mengunggah desain buatannya sendiri (Canva/Photoshop, teks sudah di
@@ -90,14 +90,14 @@ export function OwnDesignUpload({
 						placeItems: "center",
 						gap: 8,
 						padding: "28px 16px",
-						borderStyle: "dashed",
+						boxShadow: "inset 0 0 0 1.5px #C3DACB",
 						cursor: "pointer",
 						textAlign: "center",
 						opacity: f.busy ? 0.6 : 1,
 					}}
 				>
 					<Upload size={22} />
-					<span style={{ fontWeight: 800 }}>
+					<span style={{ fontWeight: 600 }}>
 						{f.busy ? "Membaca desain…" : "Pilih file desain (PNG)"}
 					</span>
 					<span className="cap">Maksimal 25 MB</span>
@@ -124,7 +124,7 @@ export function OwnDesignUpload({
 					placeItems: "center",
 					padding: 10,
 					borderRadius: 14,
-					border: "1.5px solid var(--ink)",
+					border: "1.5px solid #E1E4DE",
 					background: checker,
 				}}
 			>
@@ -225,7 +225,7 @@ export function OwnDesignUpload({
 												height: 36,
 												borderRadius: 999,
 												background: c,
-												border: "1.5px solid var(--ink)",
+												border: "1.5px solid #E1E4DE",
 												outline: on ? "3px solid var(--mint)" : "none",
 												outlineOffset: 2,
 												cursor: "pointer",
@@ -290,8 +290,8 @@ export function OwnDesignUpload({
 										width: 24,
 										height: 24,
 										borderRadius: 999,
-										background: "#fff",
-										border: "1.5px solid var(--ink)",
+										background: "#fcfcfa",
+										border: "1.5px solid #E1E4DE",
 										boxShadow: "0 1px 4px rgba(0,0,0,.15)",
 									}}
 								/>

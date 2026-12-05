@@ -44,13 +44,13 @@ function slides(x: {
 		return [
 			{
 				icon: Sparkles,
-				tint: "#F8D98B",
+				tint: "#EFE3BF",
 				title: `${hi} Ini dasbor rekanan Tetra`,
 				body: "Semua booking photobooth klien kamu ada di sini: status, jadwal, desain, sampai galeri foto.",
 			},
 			{
 				icon: LayoutDashboard,
-				tint: "#CEC8F6",
+				tint: "#F7E7DD",
 				title: "Satu booking, satu dashboard",
 				body: "Buka booking dari menu Booking saya. Di tiap booking:",
 				points: [
@@ -61,7 +61,7 @@ function slides(x: {
 			},
 			{
 				icon: UserPlus,
-				tint: "#D6F1EA",
+				tint: "#D9E8DF",
 				title: "Undang klien kamu",
 				body: "Di menu Orang & akses, isi nama dan WhatsApp klien. Mereka dapat link lewat WhatsApp dan masuk tanpa password.",
 				points: [
@@ -71,7 +71,7 @@ function slides(x: {
 			},
 			{
 				icon: EyeOff,
-				tint: "#FCE3C6",
+				tint: "#F7E7DD",
 				title: "Harga tetap rahasia kamu",
 				body: "Bawaannya, klien yang kamu undang tidak melihat harga, tagihan, maupun invoice Tetra. Mau ditampilkan? Ubah kapan saja di Orang & akses → Yang dilihat klien.",
 			},
@@ -80,32 +80,32 @@ function slides(x: {
 		return [
 			{
 				icon: Sparkles,
-				tint: "#F8D98B",
+				tint: "#EFE3BF",
 				title: `${hi} Selamat datang`,
 				body: `${wo} mengundangmu ke dashboard ${x.eventName ?? "acaramu"} di Tetra Photobooth.`,
 			},
 			{
 				icon: CalendarCheck,
-				tint: "#D6F1EA",
+				tint: "#D9E8DF",
 				title: "Lengkapi data acara",
 				body: "Isi lokasi, PIC di lapangan, susunan acara, dan akun Instagram supaya tim Tetra siap di hari H.",
 			},
 			{
 				icon: Palette,
-				tint: "#CEC8F6",
+				tint: "#F7E7DD",
 				title: "Pilih desain frame",
 				body: "Pilih template atau ceritakan desain yang kamu mau, lalu setujui drafnya. Setelah acara, galeri foto muncul di sini.",
 			},
 			x.priceVisible
 				? {
 						icon: Wallet,
-						tint: "#FCE3C6",
+						tint: "#F7E7DD",
 						title: "Tagihan bisa kamu lihat",
 						body: `Rincian harga, riwayat bayar, dan dokumen ada di menu Pembayaran. Urusan pembayaran tetap lewat ${wo}.`,
 					}
 				: {
 						icon: MessageCircle,
-						tint: "#FCE3C6",
+						tint: "#F7E7DD",
 						title: `Pembayaran lewat ${wo}`,
 						body: `Urusan harga dan pembayaran diatur langsung oleh ${wo}. Masuk lagi kapan saja di booking.tetraphoto.com pakai nomor WhatsApp ini.`,
 					},
@@ -113,25 +113,25 @@ function slides(x: {
 	return [
 		{
 			icon: Sparkles,
-			tint: "#F8D98B",
+			tint: "#EFE3BF",
 			title: `${hi} Ini dashboard acaramu`,
 			body: "Semua tentang booking photobooth-mu ada di sini, dari pembayaran sampai galeri foto.",
 		},
 		{
 			icon: LayoutDashboard,
-			tint: "#CEC8F6",
+			tint: "#F7E7DD",
 			title: "Ikuti Langkah berikutnya",
 			body: "Di Ringkasan selalu ada satu langkah yang perlu kamu kerjakan sekarang: lengkapi data, bayar DP, pilih desain, lalu pelunasan.",
 		},
 		{
 			icon: Wallet,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			title: "Bayar & simpan dokumen",
 			body: "Transfer lalu unggah bukti di menu Pembayaran. Invoice dan kuitansi tersimpan di menu Dokumen.",
 		},
 		{
 			icon: Images,
-			tint: "#D6F1EA",
+			tint: "#D9E8DF",
 			title: "Ajak keluarga atau WO",
 			body: "Di Orang & akses kamu bisa mengundang pemilik acara atau WO untuk ikut mengisi data dan desain. Galeri foto muncul setelah acara.",
 		},
@@ -200,13 +200,13 @@ export function Onboarding({
 							alignItems: "center",
 							justifyContent: "center",
 							borderRadius: 14,
-							border: "1.5px solid #1D1D1B",
+							border: "1.5px solid #E1E4DE",
 							background: s.tint,
 						}}
 					>
 						<Icon aria-hidden size={26} strokeWidth={2} />
 					</span>
-					<span className="mono" style={{ fontSize: 12, color: "#5F5E5A" }}>
+					<span className="mono" style={{ fontSize: 12, color: "#5A6166" }}>
 						{i + 1}/{list.length}
 					</span>
 				</div>
@@ -216,7 +216,7 @@ export function Onboarding({
 						style={{
 							margin: 0,
 							fontSize: 22,
-							fontWeight: 800,
+							fontWeight: 600,
 							letterSpacing: "-0.02em",
 							lineHeight: 1.15,
 						}}
@@ -228,7 +228,7 @@ export function Onboarding({
 							margin: 0,
 							fontSize: 15,
 							lineHeight: 1.5,
-							color: "#3A3936",
+							color: "#3D4347",
 						}}
 					>
 						{s.body}
@@ -242,7 +242,7 @@ export function Onboarding({
 								gap: 6,
 								fontSize: 14,
 								lineHeight: 1.45,
-								color: "#3A3936",
+								color: "#3D4347",
 							}}
 						>
 							{s.points.map((p) => (
@@ -259,7 +259,7 @@ export function Onboarding({
 								height: 6,
 								width: n === i ? 22 : 6,
 								borderRadius: 3,
-								background: n === i ? "#1D1D1B" : "#D6D3CC",
+								background: n === i ? "#23272B" : "#E1E4DE",
 								transition: "width 200ms",
 							}}
 						/>
@@ -282,8 +282,8 @@ export function Onboarding({
 							background: "transparent",
 							padding: "0 4px",
 							fontSize: 14,
-							fontWeight: 700,
-							color: "#5F5E5A",
+							fontWeight: 600,
+							color: "#5A6166",
 						}}
 					>
 						{i === 0 ? "Lewati" : "Kembali"}
@@ -294,12 +294,12 @@ export function Onboarding({
 						style={{
 							height: 46,
 							padding: "0 22px",
-							borderRadius: 12,
-							border: "1.5px solid #1D1D1B",
-							background: last ? "#1D1D1B" : "#F8D98B",
-							color: last ? "#fff" : "#1D1D1B",
+							borderRadius: 999,
+							border: "1.5px solid #E1E4DE",
+							background: last ? "#23272B" : "#EFE3BF",
+							color: last ? "#fcfcfa" : "#23272B",
 							fontSize: 15,
-							fontWeight: 800,
+							fontWeight: 600,
 						}}
 					>
 						{last ? "Mulai pakai" : "Lanjut"}

@@ -80,7 +80,7 @@ export function MembersCard({
 				gap: 8,
 			}}
 		>
-			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 				Orang di booking ini
 			</h2>
 			{canManage && !open && (
@@ -104,7 +104,7 @@ export function MembersCard({
 							alignItems: "center",
 							gap: 12,
 							padding: "10px 0",
-							borderTop: i ? "1.5px dashed #D6D3CC" : undefined,
+							borderTop: i ? "1px solid #E1E4DE" : undefined,
 						}}
 					>
 						<span
@@ -117,10 +117,10 @@ export function MembersCard({
 								alignItems: "center",
 								justifyContent: "center",
 								borderRadius: 18,
-								border: "1.5px solid var(--ink)",
+								border: "1.5px solid #E1E4DE",
 								background: R(m.role).bg,
 								fontSize: 13,
-								fontWeight: 800,
+								fontWeight: 600,
 								textTransform: "uppercase",
 							}}
 						>
@@ -130,7 +130,7 @@ export function MembersCard({
 							<div
 								style={{
 									fontSize: 14,
-									fontWeight: 700,
+									fontWeight: 600,
 									overflow: "hidden",
 									textOverflow: "ellipsis",
 									whiteSpace: "nowrap",
@@ -168,7 +168,7 @@ export function MembersCard({
 					<div
 						className="note"
 						style={{
-							background: "#D6F1EA",
+							background: "#D9E8DF",
 							display: "grid",
 							gap: 10,
 							justifyItems: "start",
@@ -194,7 +194,7 @@ export function MembersCard({
 					style={{
 						display: "grid",
 						gap: 12,
-						borderTop: "1.5px dashed var(--ink)",
+						borderTop: "1px solid #E1E4DE",
 						paddingTop: 14,
 					}}
 				>
@@ -208,7 +208,7 @@ export function MembersCard({
 								gap: 4,
 								fontSize: 13,
 								lineHeight: 1.45,
-								color: "#3A3936",
+								color: "#3D4347",
 							}}
 						>
 							<li>Isi nama dan nomor WhatsApp klien.</li>
@@ -237,7 +237,7 @@ export function MembersCard({
 								aria-pressed={role === r}
 								onClick={() => setRole(r)}
 							>
-								<div style={{ fontSize: 14, fontWeight: 800 }}>
+								<div style={{ fontSize: 14, fontWeight: 600 }}>
 									{R(r).label}
 								</div>
 								<div className="cap">{R(r).hint}</div>

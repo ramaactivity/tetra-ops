@@ -15,25 +15,26 @@ import {
 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
-const INK = "#1D1D1B";
-const B = `1.5px solid ${INK}`;
+const INK = "#23272B";
+const B = "1.5px solid #E1E4DE";
 export const mono: CSSProperties = {
-	fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+	fontVariantNumeric: "tabular-nums",
+	letterSpacing: "0.02em",
 };
-const layered = (under: string, o = 5) =>
-	`${o}px ${o}px 0 -1.5px ${under},${o}px ${o}px 0 0 ${INK}`;
+const SOFT =
+	"0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14)";
 export const btn = (bg: string, fg = INK): CSSProperties => ({
 	display: "inline-flex",
 	alignItems: "center",
 	gap: 8,
 	height: 42,
 	padding: "0 16px",
-	borderRadius: 12,
-	border: B,
+	borderRadius: 999,
+	border: bg === INK ? 0 : B,
 	background: bg,
 	color: fg,
 	fontSize: 14,
-	fontWeight: 700,
+	fontWeight: 600,
 	textDecoration: "none",
 	whiteSpace: "nowrap",
 });
@@ -74,7 +75,7 @@ export function PageHead({
 							gap: 2,
 							fontSize: 13,
 							fontWeight: 600,
-							color: "#5F5E5A",
+							color: "#5A6166",
 							textDecoration: "none",
 						}}
 					>
@@ -86,7 +87,7 @@ export function PageHead({
 					style={{
 						margin: "4px 0 0",
 						fontSize: 28,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: "-0.03em",
 						lineHeight: 1.1,
 					}}
@@ -101,7 +102,7 @@ export function PageHead({
 						alignItems: "center",
 						gap: 8,
 						fontSize: 13,
-						color: "#3A3936",
+						color: "#3D4347",
 					}}
 				>
 					{meta}
@@ -113,7 +114,7 @@ export function PageHead({
 								background: chip.bg,
 								padding: "2px 10px",
 								fontSize: 12,
-								fontWeight: 700,
+								fontWeight: 600,
 								color: INK,
 							}}
 						>
@@ -121,7 +122,7 @@ export function PageHead({
 						</span>
 					)}
 					{code && (
-						<span style={{ ...mono, fontSize: 12, color: "#5F5E5A" }}>
+						<span style={{ ...mono, fontSize: 12, color: "#5A6166" }}>
 							{code}
 						</span>
 					)}
@@ -144,12 +145,6 @@ export type NextStep = {
 	/** Indeks tahap aktif di stepper 0..4. */
 	stage: number;
 };
-const TONE = {
-	butter: "#F8D98B",
-	mint: "#D6F1EA",
-	sky: "#D6EEF8",
-	coral: "#F7D5CC",
-};
 const STAGES = ["Booking", "DP", "Desain", "Pelunasan", "Hari H"];
 
 export function NextStepCard({ s }: { s: NextStep }) {
@@ -163,9 +158,9 @@ export function NextStepCard({ s }: { s: NextStep }) {
 				gap: 14,
 				borderRadius: 16,
 				border: B,
-				background: "#fff",
+				background: "#fcfcfa",
 				padding: "18px 20px",
-				boxShadow: layered(TONE[s.tone]),
+				boxShadow: SOFT,
 			}}
 		>
 			<div
@@ -181,9 +176,9 @@ export function NextStepCard({ s }: { s: NextStep }) {
 					<div
 						style={{
 							fontSize: 12,
-							fontWeight: 800,
+							fontWeight: 600,
 							letterSpacing: "0.04em",
-							color: "#5F5E5A",
+							color: "#5A6166",
 						}}
 					>
 						LANGKAH BERIKUTNYA
@@ -192,7 +187,7 @@ export function NextStepCard({ s }: { s: NextStep }) {
 						style={{
 							marginTop: 4,
 							fontSize: 20,
-							fontWeight: 800,
+							fontWeight: 600,
 							letterSpacing: "-0.02em",
 						}}
 					>
@@ -203,7 +198,7 @@ export function NextStepCard({ s }: { s: NextStep }) {
 							marginTop: 4,
 							fontSize: 14,
 							lineHeight: 1.45,
-							color: "#3A3936",
+							color: "#3D4347",
 						}}
 					>
 						{s.body}
@@ -215,7 +210,7 @@ export function NextStepCard({ s }: { s: NextStep }) {
 						{...(s.cta.external
 							? { target: "_blank", rel: "noopener noreferrer" }
 							: {})}
-						style={{ ...btn(INK, "#fff"), height: 46, padding: "0 18px" }}
+						style={{ ...btn(INK, "#fcfcfa"), height: 46, padding: "0 18px" }}
 					>
 						{s.cta.label}
 						{s.cta.external ? (
@@ -251,7 +246,7 @@ export function NextStepCard({ s }: { s: NextStep }) {
 									aria-hidden
 									style={{
 										width: 18,
-										borderTop: `1.5px ${i <= s.stage ? "solid" : "dashed"} ${INK}`,
+										borderTop: `2px solid ${i <= s.stage ? "#3C705B" : "#E1E4DE"}`,
 									}}
 								/>
 							)}
@@ -265,8 +260,8 @@ export function NextStepCard({ s }: { s: NextStep }) {
 									padding: "0 10px",
 									borderRadius: 999,
 									border: B,
-									background: done ? "#5DB978" : now ? "#F8D98B" : "#fff",
-									color: done ? "#fff" : INK,
+									background: done ? "#3C705B" : now ? "#EFE3BF" : "#fcfcfa",
+									color: done ? "#fcfcfa" : INK,
 									fontSize: 12,
 									fontWeight: now ? 800 : 700,
 								}}
@@ -297,7 +292,6 @@ export function StatGrid({
 		label: string;
 		value: string;
 		sub?: string;
-		under: string;
 		href: string;
 	}>;
 }) {
@@ -314,9 +308,9 @@ export function StatGrid({
 							display: "block",
 							borderRadius: 16,
 							border: B,
-							background: "#fff",
+							background: "#fcfcfa",
 							padding: "16px 18px",
-							boxShadow: layered(s.under),
+							boxShadow: SOFT,
 							textDecoration: "none",
 						}}
 					>
@@ -327,7 +321,7 @@ export function StatGrid({
 								gap: 6,
 								fontSize: 12,
 								fontWeight: 600,
-								color: "#5F5E5A",
+								color: "#5A6166",
 							}}
 						>
 							<I
@@ -342,7 +336,7 @@ export function StatGrid({
 							className="dash-stat-v"
 							style={{
 								marginTop: 2,
-								fontWeight: 800,
+								fontWeight: 600,
 								letterSpacing: "-0.03em",
 								lineHeight: 1.2,
 							}}
@@ -355,7 +349,7 @@ export function StatGrid({
 									marginTop: 2,
 									fontSize: 12,
 									fontWeight: 600,
-									color: "#3A3936",
+									color: "#3D4347",
 								}}
 							>
 								{s.sub}
@@ -392,7 +386,7 @@ export function Section({
 				gap: 8,
 			}}
 		>
-			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>{title}</h2>
+			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{title}</h2>
 			{right}
 		</div>
 	);
@@ -415,7 +409,7 @@ export function Section({
 				gap: 14,
 				borderRadius: 16,
 				border: B,
-				background: "#fff",
+				background: "#fcfcfa",
 				padding: "16px 20px",
 			}}
 		>
@@ -471,7 +465,7 @@ export function GalleryCard({
 						border: B,
 						overflow: "hidden",
 						background:
-							"repeating-linear-gradient(45deg,#D6EEF8 0 8px,#fff 8px 16px)",
+							"repeating-linear-gradient(45deg,#EEF0EB 0 8px,#fcfcfa 8px 16px)",
 					}}
 				>
 					{ev.cover_url && (
@@ -484,8 +478,8 @@ export function GalleryCard({
 					)}
 				</div>
 				<div style={{ minWidth: 0, flex: 1 }}>
-					<div style={{ fontSize: 15, fontWeight: 800 }}>{ev.name}</div>
-					<div style={{ marginTop: 2, fontSize: 13, color: "#3A3936" }}>
+					<div style={{ fontSize: 15, fontWeight: 600 }}>{ev.name}</div>
+					<div style={{ marginTop: 2, fontSize: 13, color: "#3D4347" }}>
 						{typeof ev.photo_count === "number"
 							? `${ev.photo_count} foto`
 							: "Foto acara"}
@@ -501,9 +495,9 @@ export function GalleryCard({
 								padding: "0 10px",
 								borderRadius: 999,
 								border: B,
-								background: "#FCE3C6",
+								background: "#F7E7DD",
 								fontSize: 12,
-								fontWeight: 700,
+								fontWeight: 600,
 							}}
 						>
 							Tersedia {left} hari lagi
@@ -542,10 +536,10 @@ export function GalleryCard({
 					target="_blank"
 					rel="noopener noreferrer"
 					style={{
-						...btn("#F8D98B"),
+						...btn("#23272B", "#F6F7F3"),
 						alignSelf: "flex-start",
 						height: 46,
-						boxShadow: layered("#fff", 4),
+						boxShadow: SOFT,
 					}}
 				>
 					<Images aria-hidden size={18} strokeWidth={2} />
@@ -563,7 +557,7 @@ export function ChatButton({ href }: { href: string }) {
 			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
-			style={btn("#fff")}
+			style={btn("#fcfcfa")}
 		>
 			<MessageCircle aria-hidden size={16} strokeWidth={2} />
 			Chat admin

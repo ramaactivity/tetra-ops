@@ -63,12 +63,12 @@ import {
 	ErrLine,
 	IconChip,
 	INK,
-	layered,
 	mono,
 	Notice,
 	opt,
 	PrintPreview,
 	SEL,
+	SOFT,
 	Stepper,
 } from "./ui";
 import type { Ctx } from "./wizard";
@@ -79,27 +79,27 @@ const col = (gap: number, extra?: CSSProperties): CSSProperties => ({
 	gap,
 	...extra,
 });
-const inputStyle = (bc = INK, extra?: CSSProperties): CSSProperties => ({
+const inputStyle = (bc = "#E1E4DE", extra?: CSSProperties): CSSProperties => ({
 	height: 54,
 	border: `1.5px solid ${bc}`,
-	borderRadius: 14,
-	background: "#fff",
-	padding: "0 14px",
+	borderRadius: 999,
+	background: "#fcfcfa",
+	padding: "0 18px",
 	fontSize: 17,
-	fontWeight: 700,
+	fontWeight: 500,
 	width: "100%",
 	...extra,
 });
 const sub13: CSSProperties = {
 	fontSize: 13,
 	lineHeight: 1.4,
-	color: "#3A3936",
+	color: "#3D4347",
 };
 const link: CSSProperties = {
 	border: 0,
 	background: "transparent",
 	fontSize: 13,
-	fontWeight: 700,
+	fontWeight: 600,
 	textDecoration: "underline",
 };
 
@@ -187,7 +187,7 @@ function TypeStep({ x }: { x: Ctx }) {
 						}
 					>
 						<IconChip icon={e.icon} tint={e.tint} />
-						<span style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25 }}>
+						<span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25 }}>
 							{e.label}
 						</span>
 						{sel && (
@@ -229,13 +229,13 @@ function DateStep({ x }: { x: Ctx }) {
 							padding: "12px 14px",
 							border: B,
 							borderRadius: 16,
-							background: "#D6F1EA",
+							background: "#D9E8DF",
 							boxShadow: SEL,
 						}}
 					>
 						<Dot size={30} font={14} ok />
 						<span style={col(1, { flex: 1 })}>
-							<span style={{ fontSize: 15, fontWeight: 800 }}>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>
 								{x.dateLong}
 							</span>
 							<span style={{ fontSize: 13 }}>Tanggal masih tersedia</span>
@@ -248,10 +248,10 @@ function DateStep({ x }: { x: Ctx }) {
 								height: 40,
 								padding: "0 12px",
 								border: B,
-								borderRadius: 12,
-								background: "#fff",
+								borderRadius: 999,
+								background: "#fcfcfa",
 								fontSize: 13,
-								fontWeight: 800,
+								fontWeight: 600,
 							}}
 						>
 							Ubah
@@ -262,7 +262,7 @@ function DateStep({ x }: { x: Ctx }) {
 					<>
 						<div
 							style={col(4, {
-								background: "#fff",
+								background: "#fcfcfa",
 								border: B,
 								borderRadius: 20,
 								padding: "8px 10px 12px",
@@ -286,7 +286,7 @@ function DateStep({ x }: { x: Ctx }) {
 								>
 									‹
 								</button>
-								<span style={{ fontSize: 16, fontWeight: 800 }}>
+								<span style={{ fontSize: 16, fontWeight: 600 }}>
 									{x.monthName(m)} {y}
 								</span>
 								<button
@@ -309,8 +309,8 @@ function DateStep({ x }: { x: Ctx }) {
 									gridTemplateColumns: "repeat(7,minmax(0,1fr))",
 									textAlign: "center",
 									fontSize: 12,
-									fontWeight: 700,
-									color: "#5F5E5A",
+									fontWeight: 600,
+									color: "#5A6166",
 									height: 24,
 									alignItems: "center",
 								}}
@@ -348,13 +348,13 @@ function DateStep({ x }: { x: Ctx }) {
 												height: 44,
 												padding: 0,
 												border: sel ? B : "1.5px solid transparent",
-												borderRadius: 12,
+												borderRadius: 999,
 												background: sel
 													? full
-														? "#F7D5CC"
-														: "#8EDCCB"
+														? "#F1D6C6"
+														: "#C3DACB"
 													: "transparent",
-												color: past ? "#C9C6BF" : full ? "#9A9892" : INK,
+												color: past ? "#C5CAC3" : full ? "#8A9095" : INK,
 												textDecoration: full ? "line-through" : "none",
 												...mono,
 												fontSize: 15,
@@ -374,7 +374,7 @@ function DateStep({ x }: { x: Ctx }) {
 								gap: 14,
 								fontSize: 12,
 								fontWeight: 600,
-								color: "#5F5E5A",
+								color: "#5A6166",
 								padding: "0 4px",
 							}}
 						>
@@ -384,7 +384,7 @@ function DateStep({ x }: { x: Ctx }) {
 										width: 12,
 										height: 12,
 										borderRadius: 4,
-										background: "#8EDCCB",
+										background: "#C3DACB",
 										border: B,
 									}}
 								/>
@@ -432,7 +432,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 	const manualVal = `${pad(x.mH)}:${pad(x.mM)}`;
 	const spin = (label: string, v: number, dec: () => void, inc: () => void) => (
 		<span style={col(4, { alignItems: "center" })}>
-			<span style={{ fontSize: 11, fontWeight: 700, color: "#5F5E5A" }}>
+			<span style={{ fontSize: 11, fontWeight: 600, color: "#5A6166" }}>
 				{label}
 			</span>
 			<span
@@ -442,7 +442,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 					border: B,
 					borderRadius: 12,
 					overflow: "hidden",
-					background: "#fff",
+					background: "#fcfcfa",
 					height: 52,
 				}}
 			>
@@ -455,9 +455,9 @@ function TimeBlock({ x }: { x: Ctx }) {
 						width: 42,
 						height: "100%",
 						border: 0,
-						background: "#fff",
+						background: "#fcfcfa",
 						fontSize: 18,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					<Minus size={18} strokeWidth={2.5} aria-hidden />
@@ -483,9 +483,9 @@ function TimeBlock({ x }: { x: Ctx }) {
 						height: "100%",
 						border: 0,
 						borderLeft: B,
-						background: "#8EDCCB",
+						background: "#C3DACB",
 						fontSize: 18,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					<Plus size={18} strokeWidth={2.5} aria-hidden />
@@ -503,8 +503,8 @@ function TimeBlock({ x }: { x: Ctx }) {
 					padding: "0 4px",
 				}}
 			>
-				<span style={{ fontSize: 17, fontWeight: 800 }}>Jam mulai</span>
-				<span style={{ fontSize: 12, color: "#3A3936" }}>
+				<span style={{ fontSize: 17, fontWeight: 600 }}>Jam mulai</span>
+				<span style={{ fontSize: 12, color: "#3D4347" }}>
 					Kami cek slot booth-nya
 				</span>
 			</div>
@@ -543,11 +543,11 @@ function TimeBlock({ x }: { x: Ctx }) {
 					onClick={() => x.setManual(true)}
 					style={{
 						height: 48,
-						border: `1.5px dashed ${INK}`,
-						borderRadius: 14,
-						background: manualUsed ? "#D6F1EA" : "transparent",
+						border: "1.5px solid #E1E4DE",
+						borderRadius: 999,
+						background: manualUsed ? "#D9E8DF" : "transparent",
 						fontSize: 13,
-						fontWeight: 800,
+						fontWeight: 600,
 						whiteSpace: "nowrap",
 					}}
 				>
@@ -561,7 +561,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 						padding: 14,
 						border: B,
 						borderRadius: 16,
-						background: "#fff",
+						background: "#fcfcfa",
 					})}
 				>
 					<div
@@ -571,7 +571,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 							alignItems: "center",
 						}}
 					>
-						<span style={{ fontSize: 15, fontWeight: 800 }}>
+						<span style={{ fontSize: 15, fontWeight: 600 }}>
 							Atur jam sendiri
 						</span>
 						<button
@@ -622,10 +622,10 @@ function TimeBlock({ x }: { x: Ctx }) {
 						style={{
 							height: 48,
 							border: B,
-							borderRadius: 12,
-							background: "#D6F1EA",
+							borderRadius: 999,
+							background: "#D9E8DF",
 							fontSize: 15,
-							fontWeight: 800,
+							fontWeight: 600,
 						}}
 					>
 						Pakai jam {manualVal}
@@ -643,10 +643,10 @@ function TimeBlock({ x }: { x: Ctx }) {
 					height: 48,
 					padding: "0 14px",
 					border: B,
-					borderRadius: 16,
+					borderRadius: 999,
 					...opt(s.time === "unsure"),
 					fontSize: 15,
-					fontWeight: 700,
+					fontWeight: 600,
 					textAlign: "left",
 				}}
 			>
@@ -697,8 +697,8 @@ function Numbered({
 					size={30}
 					mono
 					ok={ok}
-					bg={ok ? "#5DB978" : lock ? "#FFFFFF" : INK}
-					fg={ok || !lock ? "#FFFFFF" : INK}
+					bg={ok ? "#3C705B" : lock ? "#FCFCFA" : INK}
+					fg={ok || !lock ? "#FCFCFA" : INK}
 				>
 					{n}
 				</Dot>
@@ -706,7 +706,7 @@ function Numbered({
 					<span
 						style={{
 							flex: 1,
-							borderLeft: `1.5px dashed ${INK}`,
+							borderLeft: "1px solid #E1E4DE",
 							minHeight: 20,
 						}}
 					/>
@@ -737,13 +737,13 @@ function Label({
 				gap: 8,
 			}}
 		>
-			<span style={{ fontSize: 15, fontWeight: 800 }}>{text}</span>
+			<span style={{ fontSize: 15, fontWeight: 600 }}>{text}</span>
 			{right && (
 				<span
 					style={{
 						fontSize: 12,
-						fontWeight: 700,
-						color: rightMuted ? "#5F5E5A" : INK,
+						fontWeight: 600,
+						color: rightMuted ? "#5A6166" : INK,
 						whiteSpace: "nowrap",
 					}}
 				>
@@ -784,9 +784,9 @@ function CityStep({ x }: { x: Ctx }) {
 								padding: "0 12px",
 								border: B,
 								borderRadius: 999,
-								background: s.city === c ? "#8EDCCB" : "#FFFFFF",
+								background: s.city === c ? "#C3DACB" : "#FCFCFA",
 								fontSize: 13,
-								fontWeight: 700,
+								fontWeight: 600,
 								transition: "background 120ms",
 							}}
 						>
@@ -831,12 +831,12 @@ function CityStep({ x }: { x: Ctx }) {
 								height: 50,
 								padding: "0 14px",
 								border: B,
-								borderRadius: 14,
-								background: "#D6F1EA",
+								borderRadius: 999,
+								background: "#D9E8DF",
 								fontSize: 15,
 								fontWeight: 400,
 								textDecoration: "none",
-								boxShadow: layered(4),
+								boxShadow: SOFT,
 							}}
 						>
 							<MapIcon size={18} strokeWidth={2} />
@@ -863,9 +863,9 @@ function CityStep({ x }: { x: Ctx }) {
 								aria-label="Link Google Maps"
 								style={{
 									height: 52,
-									border: `1.5px dashed ${INK}`,
+									border: "1.5px solid #E1E4DE",
 									borderRadius: 14,
-									background: "#fff",
+									background: "#fcfcfa",
 									padding: "0 14px 0 42px",
 									fontSize: 16,
 									fontWeight: 600,
@@ -888,7 +888,7 @@ function CityStep({ x }: { x: Ctx }) {
 							padding: "10px 12px",
 							border: B,
 							borderRadius: 14,
-							background: "#fff",
+							background: "#fcfcfa",
 						}}
 					>
 						<span
@@ -899,7 +899,7 @@ function CityStep({ x }: { x: Ctx }) {
 								borderRadius: 10,
 								border: B,
 								background:
-									"repeating-linear-gradient(0deg,transparent 0 9px,#D6D3CC 9px 10px),repeating-linear-gradient(90deg,#D6F1EA 0 9px,#D6D3CC 9px 10px)",
+									"repeating-linear-gradient(0deg,transparent 0 9px,#E1E4DE 9px 10px),repeating-linear-gradient(90deg,#D9E8DF 0 9px,#E1E4DE 9px 10px)",
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "center",
@@ -908,14 +908,14 @@ function CityStep({ x }: { x: Ctx }) {
 							<MapPin size={18} strokeWidth={2} />
 						</span>
 						<span style={col(1, { flex: 1, minWidth: 0 })}>
-							<span style={{ fontSize: 14, fontWeight: 800 }}>
+							<span style={{ fontSize: 14, fontWeight: 600 }}>
 								✓ Link Maps tersimpan
 							</span>
 							<span
 								style={{
 									...mono,
 									fontSize: 11,
-									color: "#3A3936",
+									color: "#3D4347",
 									overflow: "hidden",
 									textOverflow: "ellipsis",
 									whiteSpace: "nowrap",
@@ -947,7 +947,7 @@ function PkgStep({ x }: { x: Ctx }) {
 				? [0, 1, 2, 3].map((i) => (
 						<div
 							key={i}
-							style={{ height: 84, borderRadius: 18, background: "#EFEDE8" }}
+							style={{ height: 84, borderRadius: 18, background: "#EEF0EB" }}
 						/>
 					))
 				: x.pkgs.map((p, i) => {
@@ -996,9 +996,9 @@ function PkgStep({ x }: { x: Ctx }) {
 													padding: "0 8px",
 													border: B,
 													borderRadius: 999,
-													background: "#F8D98B",
+													background: "#EFE3BF",
 													fontSize: 11,
-													fontWeight: 800,
+													fontWeight: 600,
 													display: "flex",
 													alignItems: "center",
 													whiteSpace: "nowrap",
@@ -1010,13 +1010,13 @@ function PkgStep({ x }: { x: Ctx }) {
 										<span
 											style={{
 												fontSize: 16,
-												fontWeight: 800,
+												fontWeight: 600,
 												lineHeight: 1.25,
 											}}
 										>
 											{p.c.name}
 										</span>
-										<span style={{ ...mono, fontSize: 13, color: "#3A3936" }}>
+										<span style={{ ...mono, fontSize: 13, color: "#3D4347" }}>
 											{p.from}
 										</span>
 									</span>
@@ -1024,7 +1024,7 @@ function PkgStep({ x }: { x: Ctx }) {
 										size={24}
 										font={12}
 										ok={sel}
-										ring={sel ? INK : "#D6D3CC"}
+										ring={sel ? "#3C705B" : "#E1E4DE"}
 									/>
 								</button>
 								{sel && (
@@ -1033,12 +1033,12 @@ function PkgStep({ x }: { x: Ctx }) {
 											className="pop"
 											style={col(10, { padding: "0 14px 16px" })}
 										>
-											<div style={{ borderTop: `1.5px dashed ${INK}` }} />
+											<div style={{ borderTop: "1px solid #E1E4DE" }} />
 											<span style={{ fontSize: 14, lineHeight: 1.5 }}>
 												{p.c.desc}
 											</span>
 											<Points points={p.c.points} />
-											<span style={{ fontSize: 13, color: "#3A3936" }}>
+											<span style={{ fontSize: 13, color: "#3D4347" }}>
 												<b>Cocok untuk:</b> {p.c.fit}
 											</span>
 										</div>
@@ -1070,10 +1070,10 @@ function Points({
 						gap: 8,
 						fontSize: size,
 						lineHeight: 1.4,
-						color: "#3A3936",
+						color: "#3D4347",
 					}}
 				>
-					<span style={{ flex: "none", color: INK, fontWeight: 800 }}>✓</span>
+					<span style={{ flex: "none", color: INK, fontWeight: 600 }}>✓</span>
 					{pt}
 				</span>
 			))}
@@ -1097,12 +1097,12 @@ function DurStep({ x }: { x: Ctx }) {
 					padding: 14,
 					border: B,
 					borderRadius: 18,
-					background: "#fff",
+					background: "#fcfcfa",
 				}}
 			>
 				<IconChip icon={p.c.icon} tint={p.c.tint} />
 				<div style={col(6, { minWidth: 0 })}>
-					<span style={{ fontSize: 16, fontWeight: 800 }}>{p.c.name}</span>
+					<span style={{ fontSize: 16, fontWeight: 600 }}>{p.c.name}</span>
 					<Points points={p.c.points} gap={6} />
 				</div>
 			</div>
@@ -1122,11 +1122,11 @@ function DurStep({ x }: { x: Ctx }) {
 							height: 58,
 							padding: "0 16px",
 							border: B,
-							borderRadius: 16,
+							borderRadius: 999,
 							...opt(s.dur === o.hours),
 						}}
 					>
-						<span style={{ fontSize: 16, fontWeight: 800 }}>{o.hours} jam</span>
+						<span style={{ fontSize: 16, fontWeight: 600 }}>{o.hours} jam</span>
 						<span style={{ ...mono, fontSize: 16, fontWeight: 600 }}>
 							{x.rp(o.price * s.units)}
 						</span>
@@ -1139,13 +1139,13 @@ function DurStep({ x }: { x: Ctx }) {
 					alignItems: "center",
 					gap: 12,
 					padding: "12px 14px",
-					border: `1.5px dashed ${INK}`,
+					border: "1.5px solid #E1E4DE",
 					borderRadius: 16,
 				}}
 			>
 				<span style={col(2, { flex: 1 })}>
-					<span style={{ fontSize: 15, fontWeight: 800 }}>Jumlah booth</span>
-					<span style={{ fontSize: 13, color: "#3A3936" }}>
+					<span style={{ fontSize: 15, fontWeight: 600 }}>Jumlah booth</span>
+					<span style={{ fontSize: 13, color: "#3D4347" }}>
 						Untuk acara besar, maks 3 spot.
 					</span>
 				</span>
@@ -1174,12 +1174,12 @@ function FmtStep({ x }: { x: Ctx }) {
 						style={col(10, {
 							border: B,
 							borderRadius: 18,
-							background: "#fff",
+							background: "#fcfcfa",
 							padding: "14px 14px 12px",
 							marginBottom: 4,
 						})}
 					>
-						<span style={{ fontSize: 13, fontWeight: 800 }}>
+						<span style={{ fontSize: 13, fontWeight: 600 }}>
 							Bandingkan ukuran asli
 						</span>
 						<div
@@ -1262,7 +1262,7 @@ function FmtStep({ x }: { x: Ctx }) {
 									alignItems: "center",
 									justifyContent: "center",
 									borderBottom: B,
-									background: "#FCE3C6",
+									background: "#F7E7DD",
 								}}
 							>
 								<PrintPreview {...x.pv} fmt={k} zoom={0.38} rot="0deg" />
@@ -1271,7 +1271,7 @@ function FmtStep({ x }: { x: Ctx }) {
 								style={{
 									padding: "12px 6px",
 									fontSize: 15,
-									fontWeight: 800,
+									fontWeight: 600,
 									textAlign: "center",
 									width: "100%",
 								}}
@@ -1288,7 +1288,7 @@ function FmtStep({ x }: { x: Ctx }) {
 							padding: "12px 14px",
 							border: B,
 							borderRadius: 16,
-							background: "#FFFFFF",
+							background: "#FCFCFA",
 							fontSize: 14,
 							lineHeight: 1.5,
 						}}
@@ -1309,15 +1309,15 @@ function FmtStep({ x }: { x: Ctx }) {
 						justifyContent: "center",
 						height: 56,
 						border: B,
-						borderRadius: 16,
+						borderRadius: 999,
 						...opt(s.fmt === "later"),
 						fontSize: 15,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					Belum tahu, nanti saja
 				</button>
-				<span style={{ fontSize: 13, color: "#5F5E5A", textAlign: "center" }}>
+				<span style={{ fontSize: 13, color: "#5A6166", textAlign: "center" }}>
 					{x.polaroidExtra
 						? `Strip 2R dan 4R harga sama. Polaroid tambah ${x.polaroidExtra} (Layout Polaroid).`
 						: "Harga tidak berubah. Harga mengikuti durasi."}
@@ -1341,7 +1341,7 @@ export function Ruler({ size, left }: { size: number; left: number }) {
 					left: 0,
 					top: 0,
 					bottom: size === 10 ? 8 : 12,
-					borderLeft: `1.5px dashed ${INK}`,
+					borderLeft: "1px solid #E1E4DE",
 				}}
 			/>
 			<span
@@ -1368,11 +1368,11 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 				<div
 					style={col(2, {
 						padding: "14px 4px 2px",
-						borderTop: `1.5px dashed ${INK}`,
+						borderTop: "1px solid #E1E4DE",
 					})}
 				>
-					<span style={{ fontSize: 17, fontWeight: 800 }}>Backdrop</span>
-					<span style={{ fontSize: 13, color: "#3A3936" }}>
+					<span style={{ fontSize: 17, fontWeight: 600 }}>Backdrop</span>
+					<span style={{ fontSize: 13, color: "#3D4347" }}>
 						Latar di belakang booth. Pakai punya siapa?
 					</span>
 				</div>
@@ -1400,7 +1400,7 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 					>
 						<IconChip icon={b.icon} tint={b.tint} />
 						<span style={col(2, { flex: 1 })}>
-							<span style={{ fontSize: 15, fontWeight: 800 }}>{b.label}</span>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>{b.label}</span>
 							<span style={sub13}>{b.sub}</span>
 						</span>
 					</button>
@@ -1411,7 +1411,7 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 								padding: 14,
 								border: B,
 								borderRadius: 18,
-								background: "#fff",
+								background: "#fcfcfa",
 							})}
 						>
 							<span
@@ -1422,10 +1422,10 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 									gap: 8,
 								}}
 							>
-								<span style={{ fontSize: 15, fontWeight: 800 }}>
+								<span style={{ fontSize: 15, fontWeight: 600 }}>
 									Warna kain
 								</span>
-								<span style={{ fontSize: 13, fontWeight: 700 }}>
+								<span style={{ fontSize: 13, fontWeight: 600 }}>
 									{bdName ?? "Belum dipilih"}
 								</span>
 							</span>
@@ -1464,7 +1464,7 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 													border: B,
 													background: `repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 9px,rgba(0,0,0,.10) 9px 13px,rgba(255,255,255,.14) 13px 16px),${hex}`,
 													boxShadow: sel
-														? "0 0 0 3px #F8F7F4,0 0 0 4.5px #1D1D1B"
+														? "0 0 0 3px #F2F3EF,0 0 0 4.5px #23272B"
 														: "none",
 													transition: "box-shadow 150ms",
 													display: "flex",
@@ -1472,9 +1472,9 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 													justifyContent: "center",
 													color: ["white", "silver", "gold"].includes(k)
 														? INK
-														: "#FFFFFF",
+														: "#FCFCFA",
 													fontSize: 18,
-													fontWeight: 800,
+													fontWeight: 600,
 												}}
 											>
 												{sel ? "✓" : ""}
@@ -1493,7 +1493,7 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 									);
 								})}
 							</div>
-							<span style={{ fontSize: 12, lineHeight: 1.4, color: "#3A3936" }}>
+							<span style={{ fontSize: 12, lineHeight: 1.4, color: "#3D4347" }}>
 								Warna di layar bisa sedikit berbeda dengan kain aslinya.
 							</span>
 						</div>
@@ -1524,7 +1524,7 @@ function AddStep({ x }: { x: Ctx }) {
 							padding: 12,
 							border: B,
 							borderRadius: 18,
-							background: n ? "#D6F1EA" : "#FFFFFF",
+							background: n ? "#D9E8DF" : "#FCFCFA",
 							boxShadow: n ? SEL : "none",
 							transition: "background 150ms,box-shadow 150ms",
 						}}
@@ -1537,9 +1537,9 @@ function AddStep({ x }: { x: Ctx }) {
 							iconSize={21}
 						/>
 						<span style={col(2, { flex: 1, minWidth: 0 })}>
-							<span style={{ fontSize: 15, fontWeight: 800 }}>{a.c.name}</span>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>{a.c.name}</span>
 							<span
-								style={{ fontSize: 13, lineHeight: 1.35, color: "#3A3936" }}
+								style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}
 							>
 								{a.c.benefit}
 							</span>
@@ -1577,9 +1577,9 @@ function AddStep({ x }: { x: Ctx }) {
 									style={{
 										marginTop: 6,
 										padding: "10px 12px",
-										border: `1.5px dashed ${INK}`,
+										border: "1.5px solid #E1E4DE",
 										borderRadius: 12,
-										background: "#fff",
+										background: "#fcfcfa",
 										fontSize: 13,
 										lineHeight: 1.5,
 									}}
@@ -1602,9 +1602,9 @@ function AddStep({ x }: { x: Ctx }) {
 										height: 44,
 										border: B,
 										borderRadius: 12,
-										background: "#fff",
+										background: "#fcfcfa",
 										fontSize: 20,
-										fontWeight: 700,
+										fontWeight: 600,
 									} as CSSProperties
 								}
 							>
@@ -1655,12 +1655,12 @@ function TitleStep({ x }: { x: Ctx }) {
 					aria-invalid={!!err}
 					style={{
 						height: 60,
-						border: `1.5px solid ${err ? "#E8836F" : INK}`,
+						border: `1.5px solid ${err ? "#9A5536" : "#E1E4DE"}`,
 						borderRadius: 16,
-						background: "#fff",
+						background: "#fcfcfa",
 						padding: "0 64px 0 16px",
 						fontSize: 19,
-						fontWeight: 700,
+						fontWeight: 600,
 						width: "100%",
 					}}
 				/>
@@ -1671,7 +1671,7 @@ function TitleStep({ x }: { x: Ctx }) {
 						top: 21,
 						...mono,
 						fontSize: 12,
-						color: "#5F5E5A",
+						color: "#5A6166",
 					}}
 				>
 					{s.title.length}/40
@@ -1686,7 +1686,7 @@ function TitleStep({ x }: { x: Ctx }) {
 					alignItems: "center",
 				}}
 			>
-				<span style={{ fontSize: 13, fontWeight: 700, color: "#5F5E5A" }}>
+				<span style={{ fontSize: 13, fontWeight: 600, color: "#5A6166" }}>
 					Contoh:
 				</span>
 				{(x.ev?.ideas ?? ["Rina & Dimas", "The Wedding of R & D"]).map((t) => (
@@ -1697,11 +1697,11 @@ function TitleStep({ x }: { x: Ctx }) {
 						style={{
 							height: 38,
 							padding: "0 14px",
-							border: `1.5px dashed ${INK}`,
+							border: "1.5px solid #E1E4DE",
 							borderRadius: 999,
-							background: "#fff",
+							background: "#fcfcfa",
 							fontSize: 13,
-							fontWeight: 700,
+							fontWeight: 600,
 							whiteSpace: "nowrap",
 						}}
 					>
@@ -1715,7 +1715,7 @@ function TitleStep({ x }: { x: Ctx }) {
 						marginTop: 4,
 						border: B,
 						borderRadius: 22,
-						background: "#FCE3C6",
+						background: "#F7E7DD",
 						overflow: "hidden",
 					}}
 				>
@@ -1740,7 +1740,7 @@ function TitleStep({ x }: { x: Ctx }) {
 						style={{
 							display: "flex",
 							borderTop: B,
-							background: "#fff",
+							background: "#fcfcfa",
 							height: 46,
 						}}
 					>
@@ -1754,9 +1754,9 @@ function TitleStep({ x }: { x: Ctx }) {
 									flex: 1,
 									border: 0,
 									borderLeft: j ? B : "0",
-									background: x.pvTitleFmt === k ? "#CEC8F6" : "#FFFFFF",
+									background: x.pvTitleFmt === k ? "#F7E7DD" : "#FCFCFA",
 									fontSize: 13,
-									fontWeight: 800,
+									fontWeight: 600,
 								}}
 							>
 								{l}
@@ -1769,17 +1769,17 @@ function TitleStep({ x }: { x: Ctx }) {
 				style={col(0, {
 					border: B,
 					borderRadius: 18,
-					background: "#fff",
+					background: "#fcfcfa",
 					padding: "6px 14px",
 				})}
 			>
-				<span style={{ fontSize: 13, fontWeight: 800, padding: "8px 0 4px" }}>
+				<span style={{ fontSize: 13, fontWeight: 600, padding: "8px 0 4px" }}>
 					Yang tercetak di frame
 				</span>
 				{[
 					{
 						n: "1",
-						bg: "#F8D98B",
+						bg: "#EFE3BF",
 						t: "Nama acara",
 						s: s.title
 							? `“${s.title}”, dari isian ini.`
@@ -1787,7 +1787,7 @@ function TitleStep({ x }: { x: Ctx }) {
 					},
 					{
 						n: "2",
-						bg: "#CEC8F6",
+						bg: "#F7E7DD",
 						t: "Tanggal",
 						s: x.dShort
 							? `Otomatis: ${x.dShort}.`
@@ -1795,7 +1795,7 @@ function TitleStep({ x }: { x: Ctx }) {
 					},
 					{
 						n: "3",
-						bg: "#D6EEF8",
+						bg: "#EEF0EB",
 						t: "Desain frame",
 						s: "Warna dan ornamen dibuat tim Tetra sesuai temamu.",
 					},
@@ -1807,14 +1807,14 @@ function TitleStep({ x }: { x: Ctx }) {
 							gap: 12,
 							alignItems: "flex-start",
 							padding: "10px 0",
-							borderTop: "1.5px dashed #D6D3CC",
+							borderTop: "1px solid #E1E4DE",
 						}}
 					>
 						<Dot size={24} font={11} mono bg={r.bg}>
 							{r.n}
 						</Dot>
 						<span style={col(2)}>
-							<span style={{ fontSize: 14, fontWeight: 800 }}>{r.t}</span>
+							<span style={{ fontSize: 14, fontWeight: 600 }}>{r.t}</span>
 							<span style={sub13}>{r.s}</span>
 						</span>
 					</div>
@@ -1846,7 +1846,7 @@ function DesignStep({ x }: { x: Ctx }) {
 		<div style={col(14, { padding: "20px 16px 140px" })}>
 			<div className="only-m">
 				<div style={col(8)}>
-					<span style={{ fontSize: 13, fontWeight: 800 }}>
+					<span style={{ fontSize: 13, fontWeight: 600 }}>
 						Intip katalog template
 					</span>
 					<div
@@ -1874,7 +1874,7 @@ function DesignStep({ x }: { x: Ctx }) {
 											border: B,
 											borderRadius: 16,
 											overflow: "hidden",
-											background: "#fff",
+											background: "#fcfcfa",
 											textDecoration: "none",
 										}}
 									>
@@ -1887,14 +1887,14 @@ function DesignStep({ x }: { x: Ctx }) {
 												width: "100%",
 												objectFit: "cover",
 												borderBottom: B,
-												background: "#F8F7F4",
+												background: "#F2F3EF",
 											}}
 										/>
 										<span
 											style={{
 												padding: "8px 6px",
 												fontSize: 12,
-												fontWeight: 800,
+												fontWeight: 600,
 												textAlign: "center",
 												lineHeight: 1.25,
 											}}
@@ -1906,7 +1906,7 @@ function DesignStep({ x }: { x: Ctx }) {
 													...mono,
 													fontSize: 10,
 													fontWeight: 600,
-													color: "#5F5E5A",
+													color: "#5A6166",
 												}}
 											>
 												{t.frame}
@@ -1939,7 +1939,7 @@ function DesignStep({ x }: { x: Ctx }) {
 												display: "flex",
 												alignItems: "center",
 												justifyContent: "center",
-												background: "#F8F7F4",
+												background: "#F2F3EF",
 												borderBottom: B,
 											}}
 										>
@@ -1955,7 +1955,7 @@ function DesignStep({ x }: { x: Ctx }) {
 											style={{
 												padding: "9px 6px",
 												fontSize: 13,
-												fontWeight: 800,
+												fontWeight: 600,
 												textAlign: "center",
 												width: "100%",
 											}}
@@ -1970,13 +1970,13 @@ function DesignStep({ x }: { x: Ctx }) {
 			<div style={col(10)}>
 				<InfoCard
 					icon={LayoutTemplate}
-					tint="#CEC8F6"
+					tint="#F7E7DD"
 					t="Pilih dari katalog"
 					s="Template siap pakai. Tinggal pilih, nama dan tanggalmu otomatis masuk."
 				/>
 				<InfoCard
 					icon={Palette}
-					tint="#FCE3C6"
+					tint="#F7E7DD"
 					t="Desain custom"
 					s="Ceritakan tema, warna, atau kirim referensi. Tim desain Tetra yang membuatkan."
 				/>
@@ -1989,7 +1989,7 @@ function DesignStep({ x }: { x: Ctx }) {
 					padding: "12px 14px",
 					border: B,
 					borderRadius: 16,
-					background: "#F8D98B",
+					background: "#EFE3BF",
 				}}
 			>
 				<LockKeyhole size={20} strokeWidth={2} style={{ flex: "none" }} />
@@ -2021,13 +2021,13 @@ function InfoCard({
 				padding: 14,
 				border: B,
 				borderRadius: 18,
-				background: "#fff",
+				background: "#fcfcfa",
 			}}
 		>
 			<IconChip icon={icon} tint={tint} />
 			<span style={col(3)}>
-				<span style={{ fontSize: 15, fontWeight: 800 }}>{t}</span>
-				<span style={{ fontSize: 13, lineHeight: 1.45, color: "#3A3936" }}>
+				<span style={{ fontSize: 15, fontWeight: 600 }}>{t}</span>
+				<span style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}>
 					{s}
 				</span>
 			</span>
@@ -2042,46 +2042,46 @@ export const DASH_TILES = [
 		icon: Palette,
 		badge: "Setelah DP",
 		t: "Pilih desain frame",
-		bg: "#CEC8F6",
+		bg: "#F7E7DD",
 	},
-	{ icon: ListChecks, badge: "0/3", t: "Lengkapi data", bg: "#FFFFFF" },
-	{ icon: Wallet, badge: "DP", t: "Pembayaran", bg: "#F8D98B" },
-	{ icon: Images, badge: "H+1", t: "Galeri foto acara", bg: "#D6EEF8" },
+	{ icon: ListChecks, badge: "0/3", t: "Lengkapi data", bg: "#FCFCFA" },
+	{ icon: Wallet, badge: "DP", t: "Pembayaran", bg: "#EFE3BF" },
+	{ icon: Images, badge: "H+1", t: "Galeri foto acara", bg: "#EEF0EB" },
 ];
 
 function DashStep({ x }: { x: Ctx }) {
 	const list = [
 		{
 			icon: Palette,
-			tint: "#CEC8F6",
+			tint: "#F7E7DD",
 			t: "Desain frame",
 			s: "Pilih template atau ajukan desain custom, lalu setujui hasilnya.",
 			badge: "Setelah DP",
-			badgeBg: "#F8D98B",
+			badgeBg: "#EFE3BF",
 		},
 		{
 			icon: ListChecks,
-			tint: "#D6F1EA",
+			tint: "#D9E8DF",
 			t: "Lengkapi data acara",
 			s: "Venue, PIC hari H, rundown. Isi bertahap, tersimpan otomatis.",
 			badge: "Langsung",
-			badgeBg: "#D6F1EA",
+			badgeBg: "#D9E8DF",
 		},
 		{
 			icon: Wallet,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			t: "DP & pelunasan",
 			s: "Lihat tagihan dan unggah bukti transfer.",
 			badge: "Langsung",
-			badgeBg: "#D6F1EA",
+			badgeBg: "#D9E8DF",
 		},
 		{
 			icon: Images,
-			tint: "#D6EEF8",
+			tint: "#EEF0EB",
 			t: "Galeri foto acara",
 			s: "Semua foto booth bisa dilihat dan diunduh setelah acara.",
 			badge: "Setelah acara",
-			badgeBg: "#FFFFFF",
+			badgeBg: "#FCFCFA",
 		},
 	];
 	return (
@@ -2091,9 +2091,9 @@ function DashStep({ x }: { x: Ctx }) {
 					style={{
 						border: B,
 						borderRadius: 20,
-						background: "#fff",
+						background: "#fcfcfa",
 						overflow: "hidden",
-						boxShadow: layered(4),
+						boxShadow: SOFT,
 					}}
 				>
 					<div
@@ -2102,15 +2102,15 @@ function DashStep({ x }: { x: Ctx }) {
 							justifyContent: "space-between",
 							alignItems: "center",
 							padding: "12px 14px",
-							background: "#FCE3C6",
+							background: "#F7E7DD",
 							borderBottom: B,
 						}}
 					>
 						<span style={col(1)}>
-							<span style={{ fontSize: 11, fontWeight: 700, color: "#3A3936" }}>
+							<span style={{ fontSize: 11, fontWeight: 600, color: "#3D4347" }}>
 								DASHBOARD BOOKING
 							</span>
-							<span style={{ fontSize: 15, fontWeight: 800 }}>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>
 								{x.dashTitle}
 							</span>
 						</span>
@@ -2122,7 +2122,7 @@ function DashStep({ x }: { x: Ctx }) {
 								padding: "3px 8px",
 								border: B,
 								borderRadius: 999,
-								background: "#fff",
+								background: "#fcfcfa",
 								whiteSpace: "nowrap",
 							}}
 						>
@@ -2155,12 +2155,12 @@ function DashStep({ x }: { x: Ctx }) {
 									}}
 								>
 									<t.icon size={18} strokeWidth={2} />
-									<span style={{ fontSize: 10, fontWeight: 800 }}>
+									<span style={{ fontSize: 10, fontWeight: 600 }}>
 										{t.badge}
 									</span>
 								</span>
 								<span
-									style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.25 }}
+									style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25 }}
 								>
 									{t.t}
 								</span>
@@ -2173,7 +2173,7 @@ function DashStep({ x }: { x: Ctx }) {
 				style={col(0, {
 					border: B,
 					borderRadius: 18,
-					background: "#fff",
+					background: "#fcfcfa",
 					padding: "4px 14px",
 				})}
 			>
@@ -2185,7 +2185,7 @@ function DashStep({ x }: { x: Ctx }) {
 							gap: 12,
 							alignItems: "flex-start",
 							padding: "12px 0",
-							borderBottom: i < list.length - 1 ? "1.5px dashed #D6D3CC" : "0",
+							borderBottom: i < list.length - 1 ? "1px solid #E1E4DE" : "0",
 						}}
 					>
 						<IconChip
@@ -2204,12 +2204,12 @@ function DashStep({ x }: { x: Ctx }) {
 									alignItems: "center",
 								}}
 							>
-								<span style={{ fontSize: 15, fontWeight: 800 }}>{r.t}</span>
+								<span style={{ fontSize: 15, fontWeight: 600 }}>{r.t}</span>
 								<span
 									style={{
 										flex: "none",
 										fontSize: 11,
-										fontWeight: 800,
+										fontWeight: 600,
 										padding: "2px 8px",
 										border: B,
 										borderRadius: 999,
@@ -2267,7 +2267,7 @@ function WaInput({
 					...mono,
 					fontSize: 16,
 					fontWeight: 600,
-					borderRight: "1.5px solid #D6D3CC",
+					borderRight: "1.5px solid #E1E4DE",
 					pointerEvents: "none",
 				}}
 			>
@@ -2286,7 +2286,7 @@ function WaInput({
 					height: h,
 					border: `1.5px solid ${bc}`,
 					borderRadius: r,
-					background: "#fff",
+					background: "#fcfcfa",
 					padding: "0 14px 0 76px",
 					...mono,
 					fontSize: fs,
@@ -2335,7 +2335,7 @@ function ContactStep({ x }: { x: Ctx }) {
 						onChange={(e) => x.set({ name: e.target.value })}
 						onBlur={() => x.touch("name")}
 						onKeyDown={x.onEnter}
-						style={inputStyle(nameErr ? "#E8836F" : INK)}
+						style={inputStyle(nameErr ? "#9A5536" : "#E1E4DE")}
 					/>
 					{nameErr && <ErrLine text={nameErr} />}
 				</Numbered>
@@ -2352,7 +2352,7 @@ function ContactStep({ x }: { x: Ctx }) {
 						value={s.wa}
 						onChange={(wa) => x.set({ wa })}
 						onBlur={() => x.touch("wa")}
-						bc={waErr ? "#E8836F" : INK}
+						bc={waErr ? "#9A5536" : "#E1E4DE"}
 						extra={{
 							"data-field": "wa",
 							autoComplete: "tel-national",
@@ -2386,7 +2386,7 @@ function ContactStep({ x }: { x: Ctx }) {
 						onChange={(e) => x.set({ email: e.target.value })}
 						onBlur={() => x.touch("email")}
 						onKeyDown={x.onEnter}
-						style={inputStyle(emailErr ? "#E8836F" : INK)}
+						style={inputStyle(emailErr ? "#9A5536" : "#E1E4DE")}
 					/>
 					{emailErr && <ErrLine text={emailErr} />}
 				</Numbered>
@@ -2413,7 +2413,7 @@ function ContactStep({ x }: { x: Ctx }) {
 						onKeyDown={x.onEnter}
 						style={{ ...inputStyle(), ...mono, fontSize: 16 }}
 					/>
-					<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+					<span style={{ fontSize: 12, color: "#5A6166" }}>
 						Boleh lebih dari satu (maks. 6). Akun ini ditampilkan di halaman
 						foto tamu.
 					</span>
@@ -2425,9 +2425,9 @@ function ContactStep({ x }: { x: Ctx }) {
 						alignItems: "flex-start",
 						marginTop: 10,
 						padding: "12px 14px",
-						border: `1.5px dashed ${INK}`,
+						border: "1.5px solid #E1E4DE",
 						borderRadius: 14,
-						background: "#D6EEF8",
+						background: "#EEF0EB",
 						fontSize: 13,
 						lineHeight: 1.45,
 					}}
@@ -2447,7 +2447,7 @@ function ContactStep({ x }: { x: Ctx }) {
 				<div
 					style={col(2, {
 						padding: "14px 4px 2px",
-						borderTop: `1.5px dashed ${INK}`,
+						borderTop: "1px solid #E1E4DE",
 					})}
 				>
 					<span
@@ -2457,10 +2457,10 @@ function ContactStep({ x }: { x: Ctx }) {
 							alignItems: "baseline",
 						}}
 					>
-						<span style={{ fontSize: 17, fontWeight: 800 }}>
+						<span style={{ fontSize: 17, fontWeight: 600 }}>
 							Kamu memesan sebagai…
 						</span>
-						<span style={{ fontSize: 12, fontWeight: 700, color: "#5F5E5A" }}>
+						<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 							Opsional
 						</span>
 					</span>
@@ -2472,14 +2472,14 @@ function ContactStep({ x }: { x: Ctx }) {
 							label: "Pemilik acara / keluarga",
 							sub: "Aku sendiri yang punya acara.",
 							icon: House,
-							tint: "#FCE3C6",
+							tint: "#F7E7DD",
 						},
 						{
 							k: "yes",
 							label: "WO / vendor",
 							sub: "Memesan untuk klien.",
 							icon: Store,
-							tint: "#CEC8F6",
+							tint: "#F7E7DD",
 						},
 					] as const
 				).map((o) => (
@@ -2503,8 +2503,8 @@ function ContactStep({ x }: { x: Ctx }) {
 					>
 						<IconChip icon={o.icon} tint={o.tint} />
 						<span style={col(2, { flex: 1 })}>
-							<span style={{ fontSize: 15, fontWeight: 800 }}>{o.label}</span>
-							<span style={{ fontSize: 13, color: "#3A3936" }}>{o.sub}</span>
+							<span style={{ fontSize: 15, fontWeight: 600 }}>{o.label}</span>
+							<span style={{ fontSize: 13, color: "#3D4347" }}>{o.sub}</span>
 						</span>
 					</button>
 				))}
@@ -2516,13 +2516,13 @@ function ContactStep({ x }: { x: Ctx }) {
 							padding: 16,
 							border: B,
 							borderRadius: 18,
-							background: "#fff",
+							background: "#fcfcfa",
 						})}
 					>
 						<div style={col(8)}>
 							<label
 								htmlFor="bk-wo-name"
-								style={{ fontSize: 14, fontWeight: 700 }}
+								style={{ fontSize: 14, fontWeight: 600 }}
 							>
 								Nama usaha WO / vendor
 							</label>
@@ -2537,7 +2537,7 @@ function ContactStep({ x }: { x: Ctx }) {
 									height: 52,
 									border: B,
 									borderRadius: 12,
-									background: "#fff",
+									background: "#fcfcfa",
 									padding: "0 14px",
 									fontSize: 16,
 									fontWeight: 600,
@@ -2546,7 +2546,7 @@ function ContactStep({ x }: { x: Ctx }) {
 							/>
 						</div>
 						<div style={col(8)}>
-							<span style={{ fontSize: 14, fontWeight: 700 }}>
+							<span style={{ fontSize: 14, fontWeight: 600 }}>
 								WhatsApp klien / pengantin
 							</span>
 							<WaInput
@@ -2558,7 +2558,7 @@ function ContactStep({ x }: { x: Ctx }) {
 								fw={600}
 								extra={{ "aria-label": "WhatsApp klien" }}
 							/>
-							<span style={{ fontSize: 13, color: "#5F5E5A" }}>
+							<span style={{ fontSize: 13, color: "#5A6166" }}>
 								Klien ikut dikabari soal booking ini.
 							</span>
 						</div>
@@ -2597,12 +2597,12 @@ function OtpStep({ x }: { x: Ctx }) {
 							key={i}
 							style={{
 								height: 60,
-								border: `1.5px solid ${o.state === "wrong" ? "#E8836F" : INK}`,
+								border: `1.5px solid ${o.state === "wrong" ? "#9A5536" : "#E1E4DE"}`,
 								borderRadius: 14,
-								background: "#fff",
+								background: "#fcfcfa",
 								boxShadow:
 									i === Math.min(o.typed.length, 5) && o.state !== "ok"
-										? "0 0 0 3px #8EDCCB"
+										? "0 0 0 3px #C3DACB"
 										: "none",
 								...mono,
 								fontSize: 24,
@@ -2650,7 +2650,7 @@ function OtpStep({ x }: { x: Ctx }) {
 								height: 60,
 								border: B,
 								borderRadius: 14,
-								background: "#fff",
+								background: "#fcfcfa",
 								...mono,
 								fontSize: 24,
 								fontWeight: 600,
@@ -2679,7 +2679,7 @@ function OtpStep({ x }: { x: Ctx }) {
 						padding: "12px 14px",
 						border: B,
 						borderRadius: 16,
-						background: "#F7D5CC",
+						background: "#F1D6C6",
 						fontSize: 14,
 						lineHeight: 1.4,
 					}}
@@ -2693,10 +2693,10 @@ function OtpStep({ x }: { x: Ctx }) {
 							height: 40,
 							padding: "0 14px",
 							border: B,
-							borderRadius: 12,
-							background: "#fff",
+							borderRadius: 999,
+							background: "#fcfcfa",
 							fontSize: 14,
-							fontWeight: 800,
+							fontWeight: 600,
 						}}
 					>
 						Kirim kode baru
@@ -2714,9 +2714,9 @@ function OtpStep({ x }: { x: Ctx }) {
 						padding: "12px 14px",
 						border: B,
 						borderRadius: 16,
-						background: "#D6F1EA",
+						background: "#D9E8DF",
 						fontSize: 15,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					<Dot size={28} font={13} ok />
@@ -2737,7 +2737,7 @@ function OtpStep({ x }: { x: Ctx }) {
 				{o.state !== "ok" &&
 					o.state !== "expired" &&
 					(o.wait > 0 ? (
-						<span style={{ color: "#5F5E5A" }}>
+						<span style={{ color: "#5A6166" }}>
 							Kirim ulang dalam{" "}
 							<span style={{ ...mono, color: INK }}>
 								00:{String(o.wait).padStart(2, "0")}
@@ -2778,12 +2778,12 @@ function OtpStep({ x }: { x: Ctx }) {
 					padding: 14,
 					border: B,
 					borderRadius: 16,
-					background: "#fff",
+					background: "#fcfcfa",
 				}}
 			>
 				<IconChip
 					icon={emailMode ? Mail : MessageCircle}
-					tint="#D6F1EA"
+					tint="#D9E8DF"
 					size={42}
 					radius={12}
 					iconSize={20}
@@ -2840,7 +2840,7 @@ function DesktopWa({ url }: { url: string }) {
 					padding: 14,
 					border: B,
 					borderRadius: 16,
-					background: "#fff",
+					background: "#fcfcfa",
 				}}
 			>
 				<span
@@ -2849,14 +2849,14 @@ function DesktopWa({ url }: { url: string }) {
 						padding: 6,
 						border: B,
 						borderRadius: 12,
-						background: "#fff",
+						background: "#fcfcfa",
 						display: "flex",
 					}}
 				>
 					<QRCodeSVG value={url} size={108} fgColor={INK} />
 				</span>
 				<span style={col(8, { minWidth: 0 })}>
-					<span style={{ fontSize: 14, fontWeight: 800 }}>
+					<span style={{ fontSize: 14, fontWeight: 600 }}>
 						WhatsApp-nya di HP?
 					</span>
 					<span style={sub13}>
@@ -2877,10 +2877,10 @@ function DesktopWa({ url }: { url: string }) {
 							height: 40,
 							padding: "0 14px",
 							border: B,
-							borderRadius: 12,
-							background: copied ? "#D6F1EA" : "#fff",
+							borderRadius: 999,
+							background: copied ? "#D9E8DF" : "#fcfcfa",
 							fontSize: 14,
-							fontWeight: 800,
+							fontWeight: 600,
 						}}
 					>
 						{copied ? "Pesan tersalin ✓" : "Salin pesan"}
@@ -2921,10 +2921,10 @@ function PromoBox({ x }: { x: Ctx }) {
 				padding: 14,
 				border: B,
 				borderRadius: 16,
-				background: "#fff",
+				background: "#fcfcfa",
 			})}
 		>
-			<span style={{ fontSize: 15, fontWeight: 800 }}>Kode promo</span>
+			<span style={{ fontSize: 15, fontWeight: 600 }}>Kode promo</span>
 			{r.status === "ok" ? (
 				<div
 					className="pop"
@@ -2932,8 +2932,8 @@ function PromoBox({ x }: { x: Ctx }) {
 				>
 					<Dot size={28} font={13} ok />
 					<span style={col(2, { flex: 1, minWidth: 0 })}>
-						<span style={{ fontSize: 15, fontWeight: 800 }}>{r.label}</span>
-						<span style={{ fontSize: 13, color: "#3A3936" }}>
+						<span style={{ fontSize: 15, fontWeight: 600 }}>{r.label}</span>
+						<span style={{ fontSize: 13, color: "#3D4347" }}>
 							<span style={mono}>{r.code}</span>
 							{r.discountIdr > 0
 								? ` · hemat ${x.rp(r.discountIdr)}`
@@ -2972,7 +2972,7 @@ function PromoBox({ x }: { x: Ctx }) {
 							}
 						}}
 						style={{
-							...inputStyle(r.status === "err" ? "#E8836F" : INK, {
+							...inputStyle(r.status === "err" ? "#9A5536" : "#E1E4DE", {
 								height: 50,
 							}),
 							...mono,
@@ -2990,10 +2990,10 @@ function PromoBox({ x }: { x: Ctx }) {
 							height: 50,
 							padding: "0 18px",
 							border: B,
-							borderRadius: 14,
-							background: "#F8D98B",
+							borderRadius: 999,
+							background: "#fcfcfa",
 							fontSize: 15,
-							fontWeight: 800,
+							fontWeight: 600,
 							opacity: !text.trim() ? 0.5 : 1,
 						}}
 					>
@@ -3079,10 +3079,10 @@ function ReviewStep({ x }: { x: Ctx }) {
 		height: 24,
 		borderRadius: 7,
 		border: B,
-		background: on ? "#5DB978" : "#FFFFFF",
-		color: "#fff",
+		background: on ? "#3C705B" : "#FCFCFA",
+		color: "#fcfcfa",
 		fontSize: 13,
-		fontWeight: 800,
+		fontWeight: 600,
 		display: "flex",
 		alignItems: "center",
 		justifyContent: "center",
@@ -3093,7 +3093,7 @@ function ReviewStep({ x }: { x: Ctx }) {
 				style={{
 					border: B,
 					borderRadius: 18,
-					background: "#fff",
+					background: "#fcfcfa",
 					overflow: "hidden",
 				}}
 			>
@@ -3110,8 +3110,8 @@ function ReviewStep({ x }: { x: Ctx }) {
 							width: "100%",
 							padding: "11px 14px",
 							border: 0,
-							borderBottom: "1.5px dashed #D6D3CC",
-							background: "#fff",
+							borderBottom: "1px solid #E1E4DE",
+							background: "#fcfcfa",
 							textAlign: "left",
 						}}
 					>
@@ -3121,10 +3121,10 @@ function ReviewStep({ x }: { x: Ctx }) {
 							style={{ flex: "none", opacity: 0.85 }}
 						/>
 						<span style={col(1, { flex: 1, minWidth: 0 })}>
-							<span style={{ fontSize: 12, fontWeight: 700, color: "#5F5E5A" }}>
+							<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 								{r.k}
 							</span>
-							<span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.35 }}>
+							<span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>
 								{r.v}
 							</span>
 						</span>
@@ -3132,7 +3132,7 @@ function ReviewStep({ x }: { x: Ctx }) {
 							style={{
 								flex: "none",
 								fontSize: 13,
-								fontWeight: 700,
+								fontWeight: 600,
 								textDecoration: "underline",
 								textUnderlineOffset: 3,
 							}}
@@ -3149,11 +3149,11 @@ function ReviewStep({ x }: { x: Ctx }) {
 							alignItems: "center",
 							gap: 12,
 							padding: "10px 14px",
-							borderTop: `1.5px dashed ${INK}`,
-							background: "#D6F1EA",
+							borderTop: "1px solid #E1E4DE",
+							background: "#D9E8DF",
 						}}
 					>
-						<span style={{ fontSize: 14, fontWeight: 700 }}>
+						<span style={{ fontSize: 14, fontWeight: 600 }}>
 							Promo · {x.promoRes.label}
 							{x.promoRes.item ? ` (bonus ${x.promoRes.item})` : ""}
 						</span>
@@ -3168,11 +3168,11 @@ function ReviewStep({ x }: { x: Ctx }) {
 						justifyContent: "space-between",
 						alignItems: "center",
 						padding: 14,
-						background: "#FCE3C6",
+						background: "#F7E7DD",
 						borderTop: B,
 					}}
 				>
-					<span style={{ fontSize: 16, fontWeight: 800 }}>Total</span>
+					<span style={{ fontSize: 16, fontWeight: 600 }}>Total</span>
 					<span
 						style={{
 							...mono,
@@ -3190,10 +3190,10 @@ function ReviewStep({ x }: { x: Ctx }) {
 						justifyContent: "space-between",
 						alignItems: "center",
 						padding: "12px 14px",
-						borderTop: `1.5px dashed ${INK}`,
+						borderTop: "1px solid #E1E4DE",
 					}}
 				>
-					<span style={{ fontSize: 14, fontWeight: 700 }}>DP minimal</span>
+					<span style={{ fontSize: 14, fontWeight: 600 }}>DP minimal</span>
 					<span style={{ ...mono, fontSize: 16, fontWeight: 600 }}>
 						{x.dpStr}
 					</span>
@@ -3216,10 +3216,10 @@ function ReviewStep({ x }: { x: Ctx }) {
 					padding: 14,
 					border:
 						x.flash && !s.consent
-							? "1.5px solid #E8836F"
-							: `1.5px dashed ${INK}`,
+							? "1.5px solid #9A5536"
+							: "1.5px solid #E1E4DE",
 					borderRadius: 16,
-					background: x.flash && !s.consent ? "#F7D5CC" : "transparent",
+					background: x.flash && !s.consent ? "#F1D6C6" : "transparent",
 					textAlign: "left",
 				}}
 			>
@@ -3243,7 +3243,7 @@ function ReviewStep({ x }: { x: Ctx }) {
 					>
 						syarat & ketentuan
 					</a>
-					. <span style={{ color: "#5F5E5A" }}>Wajib.</span>
+					. <span style={{ color: "#5A6166" }}>Wajib.</span>
 				</span>
 			</button>
 			{/* biome-ignore lint/a11y/useSemanticElements: centang kustom sesuai desain v4; role + aria-checked setara checkbox. */}
@@ -3257,7 +3257,7 @@ function ReviewStep({ x }: { x: Ctx }) {
 					gap: 12,
 					alignItems: "flex-start",
 					padding: 14,
-					border: `1.5px dashed ${INK}`,
+					border: "1.5px solid #E1E4DE",
 					borderRadius: 16,
 					background: "transparent",
 					textAlign: "left",
@@ -3266,7 +3266,7 @@ function ReviewStep({ x }: { x: Ctx }) {
 				<span style={box(s.portfolio)}>{s.portfolio ? "✓" : ""}</span>
 				<span style={{ fontSize: 14, lineHeight: 1.45 }}>
 					Boleh, Tetra memakai foto dari acaraku untuk portofolio.{" "}
-					<span style={{ color: "#5F5E5A" }}>Opsional.</span>
+					<span style={{ color: "#5A6166" }}>Opsional.</span>
 				</span>
 			</button>
 			<div
@@ -3275,9 +3275,9 @@ function ReviewStep({ x }: { x: Ctx }) {
 					gap: 10,
 					alignItems: "flex-start",
 					padding: "12px 14px",
-					border: `1.5px dashed ${INK}`,
+					border: "1.5px solid #E1E4DE",
 					borderRadius: 14,
-					background: "#D6EEF8",
+					background: "#EEF0EB",
 					fontSize: 13,
 					lineHeight: 1.45,
 				}}

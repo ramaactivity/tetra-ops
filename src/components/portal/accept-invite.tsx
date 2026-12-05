@@ -36,7 +36,7 @@ export function AcceptInviteButton({
 				{busy ? "Membuka…" : `${label} →`}
 			</button>
 			{error && (
-				<p role="alert" className="cap" style={{ margin: 0, color: "#B4442F" }}>
+				<p role="alert" className="cap" style={{ margin: 0, color: "#9A5536" }}>
 					{error}
 				</p>
 			)}

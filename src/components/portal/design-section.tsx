@@ -195,7 +195,7 @@ function DesignCard({
 									persist({ mode: m });
 								}}
 							>
-								<div style={{ fontWeight: 800, fontSize: 14 }}>{t}</div>
+								<div style={{ fontWeight: 600, fontSize: 14 }}>{t}</div>
 								<div className="cap">{d}</div>
 							</button>
 						))}
@@ -235,13 +235,13 @@ function DesignCard({
 												style={{
 													width: "100%",
 													borderRadius: 10,
-													border: "1.5px solid var(--ink)",
+													border: "1.5px solid #E1E4DE",
 													display: "block",
 												}}
 											/>
 										)}
 										<div
-											style={{ fontWeight: 700, fontSize: 13, marginTop: 6 }}
+											style={{ fontWeight: 600, fontSize: 13, marginTop: 6 }}
 										>
 											{t.name}
 										</div>
@@ -399,7 +399,7 @@ function DesignCard({
 			{r.stage === "acc" && !latest && chosen && (
 				<div style={{ display: "grid", gap: 10 }}>
 					<hr className="divider" style={{ margin: 0 }} />
-					<div style={{ fontWeight: 800 }}>Template: {chosen.name}</div>
+					<div style={{ fontWeight: 600 }}>Template: {chosen.name}</div>
 					{chosen.url && (
 						// biome-ignore lint/performance/noImgElement: pratinjau template (URL eksternal/privat).
 						<img
@@ -409,7 +409,7 @@ function DesignCard({
 								width: "100%",
 								maxWidth: 320,
 								borderRadius: 12,
-								border: "1.5px solid var(--ink)",
+								border: "1.5px solid #E1E4DE",
 							}}
 						/>
 					)}
@@ -425,7 +425,7 @@ function DesignCard({
 				<div style={{ display: "grid", gap: 10 }}>
 					<hr className="divider" style={{ margin: 0 }} />
 					<div style={{ display: "flex", justifyContent: "space-between" }}>
-						<span style={{ fontWeight: 800 }}>Draf v{latest.version_no}</span>
+						<span style={{ fontWeight: 600 }}>Draf v{latest.version_no}</span>
 						<span className="cap mono">
 							{latest.source === "klien" ? "Desainmu · " : ""}
 							{latest.frame_size} · {latest.width}×{latest.height}
@@ -440,11 +440,11 @@ function DesignCard({
 								style={{
 									width: "100%",
 									borderRadius: 12,
-									border: "1.5px solid var(--ink)",
+									border: "1.5px solid #E1E4DE",
 									display: "block",
 									// Kotak foto transparan → tampil sebagai pola kotak-kotak.
 									background:
-										"repeating-conic-gradient(#efede8 0% 25%, #fff 0% 50%) 50% / 16px 16px",
+										"repeating-conic-gradient(#eef0eb 0% 25%, #fcfcfa 0% 50%) 50% / 16px 16px",
 								}}
 							/>
 						</a>
@@ -474,8 +474,10 @@ function DesignCard({
 							key={c.id}
 							className="note"
 							style={{
-								background: c.fromClient ? "#fff" : "var(--lavender)",
-								borderStyle: c.is_revision_request ? "solid" : "dashed",
+								background: c.fromClient ? "#fcfcfa" : "var(--lavender)",
+								boxShadow: c.is_revision_request
+									? "inset 0 0 0 1.5px #9A5536"
+									: undefined,
 							}}
 						>
 							<div className="cap">

@@ -99,11 +99,11 @@ import {
 	Dot,
 	IconChip,
 	INK,
-	layered,
 	mono,
 	PrintPreview,
 	type PvProps,
 	SEL,
+	SOFT,
 } from "./ui";
 
 const LS = "tetra-booking-v4";
@@ -323,7 +323,7 @@ function useBooking(p: Props) {
 							name: a.name,
 							unit: a.unit ?? "unit",
 							icon: CirclePlus,
-							tint: "#FFFFFF",
+							tint: "#FCFCFA",
 							benefit: "",
 							desc: a.name,
 						};
@@ -961,9 +961,9 @@ export function BookingWizard(props: Props) {
 	const stageBg = PCOL[ph];
 	const bg =
 		s.screen === "intro"
-			? "#F8F7F4"
+			? "#F2F3EF"
 			: s.screen === "done"
-				? "#D6F1EA"
+				? "#D9E8DF"
 				: stageBg;
 	return (
 		<div className="bk bk-app" style={{ background: bg }}>
@@ -974,9 +974,9 @@ export function BookingWizard(props: Props) {
 						flex: "none",
 						margin: "6px 12px",
 						padding: "10px 14px",
-						border: `1.5px dashed ${INK}`,
+						border: "1.5px solid #E1E4DE",
 						borderRadius: 12,
-						background: "#D6EEF8",
+						background: "#EEF0EB",
 						fontSize: 13,
 						lineHeight: 1.4,
 						fontWeight: 600,
@@ -1102,7 +1102,7 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 						width: 44,
 						height: 44,
 						border: 0,
-						borderRadius: 12,
+						borderRadius: 999,
 						background: "transparent",
 						fontSize: 22,
 					}}
@@ -1121,7 +1121,7 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 								width: i === ph ? 34 : 8,
 								borderRadius: 4,
 								border: B,
-								background: i <= ph ? INK : "#FFFFFF",
+								background: i <= ph ? INK : "#FCFCFA",
 								transition: "width 250ms,background 250ms",
 							}}
 						/>
@@ -1152,7 +1152,7 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 					}}
 				>
 					<span
-						style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".04em" }}
+						style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em" }}
 					>
 						{PHASES[ph].toUpperCase()}
 					</span>
@@ -1161,7 +1161,7 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 							margin: 0,
 							fontSize: 25,
 							lineHeight: 1.12,
-							fontWeight: 800,
+							fontWeight: 600,
 							letterSpacing: "-.035em",
 							textWrap: "balance",
 						}}
@@ -1174,7 +1174,7 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 								margin: 0,
 								fontSize: 14,
 								lineHeight: 1.4,
-								color: "#3A3936",
+								color: "#3D4347",
 							}}
 						>
 							{h}
@@ -1225,7 +1225,7 @@ function BottomBar({ x }: { x: Ctx }) {
 								{x.totalShown}
 							</b>
 						</span>
-						<span style={{ color: "#5F5E5A" }}>
+						<span style={{ color: "#5A6166" }}>
 							DP minimal <span className="mono">{x.dpStr}</span>
 						</span>
 					</div>
@@ -1251,12 +1251,12 @@ function BottomBar({ x }: { x: Ctx }) {
 						style={{
 							flex: 1,
 							height: 56,
-							border: "1.5px solid #D6D3CC",
-							borderRadius: 14,
-							background: "#EFEDE8",
-							color: "#8A8883",
+							border: "1.5px solid #E1E4DE",
+							borderRadius: 999,
+							background: "#EEF0EB",
+							color: "#8A9095",
 							fontSize: 16,
-							fontWeight: 700,
+							fontWeight: 600,
 						}}
 					>
 						{b.label}
@@ -1273,7 +1273,7 @@ function Circle({ style }: { style: CSSProperties }) {
 	return (
 		<div
 			aria-hidden
-			style={{ position: "absolute", borderRadius: "50%", border: B, ...style }}
+			style={{ position: "absolute", borderRadius: "50%", ...style }}
 		/>
 	);
 }
@@ -1319,7 +1319,7 @@ function Intro({ x }: { x: Ctx }) {
 						top: -96,
 						width: 280,
 						height: 280,
-						background: "#8EDCCB",
+						background: "#C3DACB",
 					}}
 				/>
 				<Circle
@@ -1328,16 +1328,7 @@ function Intro({ x }: { x: Ctx }) {
 						top: 284,
 						width: 170,
 						height: 170,
-						background: "#FCE3C6",
-					}}
-				/>
-				<Circle
-					style={{
-						right: 40,
-						top: 374,
-						width: 46,
-						height: 46,
-						background: "#CEC8F6",
+						background: "#F7E7DD",
 					}}
 				/>
 				<div
@@ -1410,14 +1401,14 @@ function Intro({ x }: { x: Ctx }) {
 								margin: 0,
 								fontSize: 34,
 								lineHeight: 1.04,
-								fontWeight: 800,
+								fontWeight: 600,
 								letterSpacing: "-.045em",
 								textWrap: "balance",
 							}}
 						>
 							Amankan tanggalmu. Kenangannya kami yang cetak.
 						</h1>
-						<p style={{ margin: 0, fontSize: 15, color: "#3A3936" }}>
+						<p style={{ margin: 0, fontSize: 15, color: "#3D4347" }}>
 							Sekitar 2 menit. Tanggal terkunci setelah DP.
 						</p>
 					</div>
@@ -1445,25 +1436,21 @@ function Intro({ x }: { x: Ctx }) {
 								padding: 16,
 								border: B,
 								borderRadius: 18,
-								background: "#fff",
-								boxShadow: layered(4),
+								background: "#fcfcfa",
+								boxShadow: SOFT,
 							}}
 						>
 							<span
 								style={{ display: "flex", flexDirection: "column", gap: 3 }}
 							>
-								<span style={{ fontSize: 16, fontWeight: 800 }}>
+								<span style={{ fontSize: 16, fontWeight: 600 }}>
 									Lanjutkan draf booking kamu?
 								</span>
-								<span style={{ fontSize: 13, color: "#3A3936" }}>
+								<span style={{ fontSize: 13, color: "#3D4347" }}>
 									{resumeLine(r)}
 								</span>
 							</span>
-							<Cta
-								onClick={doResume}
-								bg="#FFFFFF"
-								style={{ height: 52, fontSize: 16 }}
-							>
+							<Cta onClick={doResume} style={{ height: 52, fontSize: 16 }}>
 								Lanjutkan
 							</Cta>
 							<button
@@ -1474,7 +1461,7 @@ function Intro({ x }: { x: Ctx }) {
 									border: 0,
 									background: "transparent",
 									fontSize: 14,
-									fontWeight: 700,
+									fontWeight: 600,
 									textDecoration: "underline",
 									textUnderlineOffset: 3,
 								}}
@@ -1489,10 +1476,10 @@ function Intro({ x }: { x: Ctx }) {
 									alignItems: "center",
 									justifyContent: "center",
 									gap: 8,
-									borderTop: "1.5px dashed #D6D3CC",
+									borderTop: "1px solid #E1E4DE",
 									paddingTop: 8,
 									fontSize: 14,
-									fontWeight: 700,
+									fontWeight: 600,
 									textDecoration: "none",
 								}}
 							>
@@ -1506,7 +1493,7 @@ function Intro({ x }: { x: Ctx }) {
 								onClick={() => x.go("type")}
 								style={{
 									height: 58,
-									borderRadius: 16,
+									borderRadius: 999,
 									display: "flex",
 									alignItems: "center",
 									justifyContent: "center",
@@ -1524,10 +1511,10 @@ function Intro({ x }: { x: Ctx }) {
 									justifyContent: "center",
 									gap: 8,
 									border: B,
-									borderRadius: 14,
-									background: "#fff",
+									borderRadius: 999,
+									background: "#fcfcfa",
 									fontSize: 15,
-									fontWeight: 800,
+									fontWeight: 600,
 									textDecoration: "none",
 								}}
 							>
@@ -1546,7 +1533,7 @@ function Intro({ x }: { x: Ctx }) {
 						top: -140,
 						width: 520,
 						height: 520,
-						background: "#8EDCCB",
+						background: "#C3DACB",
 					}}
 				/>
 				<Circle
@@ -1555,16 +1542,7 @@ function Intro({ x }: { x: Ctx }) {
 						bottom: -130,
 						width: 380,
 						height: 380,
-						background: "#FCE3C6",
-					}}
-				/>
-				<Circle
-					style={{
-						left: 240,
-						top: 120,
-						width: 60,
-						height: 60,
-						background: "#CEC8F6",
+						background: "#F7E7DD",
 					}}
 				/>
 				<div
@@ -1593,10 +1571,10 @@ function Intro({ x }: { x: Ctx }) {
 								gap: 8,
 								border: B,
 								borderRadius: 999,
-								background: "#fff",
-								boxShadow: layered(4),
+								background: "#fcfcfa",
+								boxShadow: SOFT,
 								fontSize: 15,
-								fontWeight: 800,
+								fontWeight: 600,
 								textDecoration: "none",
 							} as CSSProperties
 						}
@@ -1625,7 +1603,7 @@ function Intro({ x }: { x: Ctx }) {
 								margin: 0,
 								fontSize: 76,
 								lineHeight: 0.98,
-								fontWeight: 800,
+								fontWeight: 600,
 								letterSpacing: "-.05em",
 								textWrap: "balance",
 							}}
@@ -1637,7 +1615,7 @@ function Intro({ x }: { x: Ctx }) {
 								margin: 0,
 								fontSize: 19,
 								lineHeight: 1.5,
-								color: "#3A3936",
+								color: "#3D4347",
 								maxWidth: 440,
 							}}
 						>
@@ -1653,24 +1631,23 @@ function Intro({ x }: { x: Ctx }) {
 									padding: 18,
 									border: B,
 									borderRadius: 18,
-									background: "#fff",
-									boxShadow: layered(5),
+									background: "#fcfcfa",
+									boxShadow: SOFT,
 								}}
 							>
 								<span
 									style={{ display: "flex", flexDirection: "column", gap: 3 }}
 								>
-									<span style={{ fontSize: 17, fontWeight: 800 }}>
+									<span style={{ fontSize: 17, fontWeight: 600 }}>
 										Lanjutkan draf booking kamu?
 									</span>
-									<span style={{ fontSize: 14, color: "#3A3936" }}>
+									<span style={{ fontSize: 14, color: "#3D4347" }}>
 										{resumeLine(r)}
 									</span>
 								</span>
 								<div style={{ display: "flex", alignItems: "center", gap: 18 }}>
 									<Cta
 										onClick={doResume}
-										bg="#FFFFFF"
 										style={{ flex: 1, height: 52, fontSize: 16 }}
 									>
 										Lanjutkan
@@ -1682,7 +1659,7 @@ function Intro({ x }: { x: Ctx }) {
 											border: 0,
 											background: "transparent",
 											fontSize: 14,
-											fontWeight: 700,
+											fontWeight: 600,
 											textDecoration: "underline",
 											textUnderlineOffset: 3,
 										}}
@@ -1694,13 +1671,12 @@ function Intro({ x }: { x: Ctx }) {
 						) : (
 							<Cta
 								onClick={() => x.go("type")}
-								o={6}
 								style={{
 									alignSelf: "flex-start",
 									whiteSpace: "nowrap",
 									height: 64,
 									padding: "0 14px 0 28px",
-									borderRadius: 18,
+									borderRadius: 999,
 									fontSize: 19,
 									display: "flex",
 									alignItems: "center",
@@ -1766,7 +1742,7 @@ function Arrow({ size }: { size: number }) {
 				height: size,
 				borderRadius: size / 2,
 				border: B,
-				background: "#8EDCCB",
+				background: "#C3DACB",
 				display: "flex",
 				alignItems: "center",
 				justifyContent: "center",
@@ -1846,8 +1822,8 @@ function Done({ x }: { x: Ctx }) {
 						<Dot
 							size={big ? 30 : 28}
 							mono
-							bg={n.dark ? INK : "#fff"}
-							fg={n.dark ? "#fff" : INK}
+							bg={n.dark ? INK : "#fcfcfa"}
+							fg={n.dark ? "#fcfcfa" : INK}
 						>
 							{n.n}
 						</Dot>
@@ -1855,7 +1831,7 @@ function Done({ x }: { x: Ctx }) {
 							<span
 								style={{
 									flex: 1,
-									borderLeft: `1.5px dashed ${INK}`,
+									borderLeft: "1px solid #E1E4DE",
 									minHeight: big ? 14 : 12,
 								}}
 							/>
@@ -1869,10 +1845,10 @@ function Done({ x }: { x: Ctx }) {
 							padding: big ? "5px 0 14px" : "4px 0 12px",
 						}}
 					>
-						<span style={{ fontSize: big ? 16 : 15, fontWeight: 800 }}>
+						<span style={{ fontSize: big ? 16 : 15, fontWeight: 600 }}>
 							{n.t}
 						</span>
-						<span style={{ fontSize: big ? 14 : 13, color: "#3A3936" }}>
+						<span style={{ fontSize: big ? 14 : 13, color: "#3D4347" }}>
 							{n.s}
 						</span>
 					</div>
@@ -1938,7 +1914,7 @@ function Done({ x }: { x: Ctx }) {
 							flexDirection: "column",
 							gap: 16,
 							padding: "22px 22px 0",
-							background: "#F8F7F4",
+							background: "#F2F3EF",
 							flex: 1,
 						}}
 					>
@@ -1950,7 +1926,7 @@ function Done({ x }: { x: Ctx }) {
 								style={{
 									margin: 0,
 									fontSize: 28,
-									fontWeight: 800,
+									fontWeight: 600,
 									letterSpacing: "-.035em",
 								}}
 							>
@@ -1965,7 +1941,7 @@ function Done({ x }: { x: Ctx }) {
 								padding: "12px 14px",
 								border: B,
 								borderRadius: 14,
-								background: "#FCE3C6",
+								background: "#F7E7DD",
 								fontSize: 14,
 								lineHeight: 1.45,
 							}}
@@ -1992,7 +1968,7 @@ function Done({ x }: { x: Ctx }) {
 						bottom: 0,
 						padding:
 							"14px 18px max(30px, calc(12px + env(safe-area-inset-bottom)))",
-						background: "#F8F7F4",
+						background: "#F2F3EF",
 						borderTop: B,
 						display: "flex",
 						flexDirection: "column",
@@ -2033,7 +2009,7 @@ function Done({ x }: { x: Ctx }) {
 							position: "relative",
 							overflow: "hidden",
 							borderRight: B,
-							background: "#D6F1EA",
+							background: "#D9E8DF",
 						}}
 					>
 						<div style={{ position: "absolute", left: 56, top: 28, zIndex: 3 }}>
@@ -2076,7 +2052,7 @@ function Done({ x }: { x: Ctx }) {
 							flexDirection: "column",
 							justifyContent: "center",
 							gap: 24,
-							background: "#F8F7F4",
+							background: "#F2F3EF",
 						}}
 					>
 						<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -2087,7 +2063,7 @@ function Done({ x }: { x: Ctx }) {
 								style={{
 									margin: 0,
 									fontSize: 48,
-									fontWeight: 800,
+									fontWeight: 600,
 									letterSpacing: "-.045em",
 								}}
 							>
@@ -2102,7 +2078,7 @@ function Done({ x }: { x: Ctx }) {
 								padding: "14px 16px",
 								border: B,
 								borderRadius: 16,
-								background: "#FCE3C6",
+								background: "#F7E7DD",
 								fontSize: 15,
 								lineHeight: 1.5,
 								maxWidth: 520,
@@ -2123,13 +2099,12 @@ function Done({ x }: { x: Ctx }) {
 						<div style={{ display: "flex", gap: 24, alignItems: "center" }}>
 							<Cta
 								onClick={open}
-								o={5}
 								style={{
 									flex: "none",
 									whiteSpace: "nowrap",
 									height: 58,
 									padding: "0 30px",
-									borderRadius: 16,
+									borderRadius: 999,
 								}}
 							>
 								Lengkapi data booking
@@ -2203,7 +2178,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 							<span
 								style={{
 									width: 26,
-									borderTop: `1.5px ${i <= ph ? "solid" : "dashed"} ${INK}`,
+									borderTop: `2px solid ${i <= ph ? "#3C705B" : "#E1E4DE"}`,
 									margin: "0 8px",
 								}}
 							/>
@@ -2214,8 +2189,8 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								font={11}
 								mono
 								ok={i < ph}
-								bg={i < ph ? "#5DB978" : i === ph ? INK : "#FFFFFF"}
-								fg={i <= ph ? "#FFFFFF" : INK}
+								bg={i < ph ? "#3C705B" : i === ph ? INK : "#FCFCFA"}
+								fg={i <= ph ? "#FCFCFA" : INK}
 							>
 								{i + 1}
 							</Dot>
@@ -2246,7 +2221,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						border: 0,
 						background: "transparent",
 						fontSize: 14,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					← Kembali
@@ -2256,7 +2231,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						margin: 0,
 						fontSize: 44,
 						lineHeight: 1.05,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: "-.04em",
 						textWrap: "balance",
 					}}
@@ -2269,7 +2244,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 							margin: 0,
 							fontSize: 17,
 							lineHeight: 1.45,
-							color: "#3A3936",
+							color: "#3D4347",
 						}}
 					>
 						{h}
@@ -2307,9 +2282,9 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 12,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: ".04em",
-										color: "#5F5E5A",
+										color: "#5A6166",
 									}}
 								>
 									{x.pk ? "PAKET PILIHANMU" : "REKOMENDASI"}
@@ -2317,7 +2292,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 24,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: "-.02em",
 										lineHeight: 1.15,
 									}}
@@ -2333,7 +2308,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								flexDirection: "column",
 								gap: 6,
 								paddingTop: 12,
-								borderTop: `1.5px dashed ${INK}`,
+								borderTop: "1px solid #E1E4DE",
 							}}
 						>
 							{fp.c.points.map((pt) => (
@@ -2346,7 +2321,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 										lineHeight: 1.4,
 									}}
 								>
-									<span style={{ flex: "none", fontWeight: 800 }}>✓</span>
+									<span style={{ flex: "none", fontWeight: 600 }}>✓</span>
 									{pt}
 								</span>
 							))}
@@ -2358,14 +2333,14 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								gap: 16,
 								alignItems: "flex-end",
 								paddingTop: 12,
-								borderTop: `1.5px dashed ${INK}`,
+								borderTop: "1px solid #E1E4DE",
 							}}
 						>
 							<span
 								style={{
 									fontSize: 14,
 									lineHeight: 1.45,
-									color: "#3A3936",
+									color: "#3D4347",
 									maxWidth: 280,
 								}}
 							>
@@ -2440,10 +2415,10 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 										transition: "opacity 200ms",
 									}}
 								>
-									<span style={{ fontSize: 15, fontWeight: 800 }}>{label}</span>
+									<span style={{ fontSize: 15, fontWeight: 600 }}>{label}</span>
 									<span style={{ ...mono, fontSize: 12 }}>{FMTD[k][0]}</span>
 									<span
-										style={{ fontSize: 13, lineHeight: 1.45, color: "#3A3936" }}
+										style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}
 									>
 										{FMTD[k][1]}
 									</span>
@@ -2485,9 +2460,9 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 										width: 104,
 										border: 0,
 										borderLeft: j ? B : "0",
-										background: x.pvTitleFmt === k ? "#FFFFFF" : "transparent",
+										background: x.pvTitleFmt === k ? "#FCFCFA" : "transparent",
 										fontSize: 13,
-										fontWeight: 800,
+										fontWeight: 600,
 									}}
 								>
 									{l}
@@ -2529,7 +2504,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 													padding: "8px 6px",
 													border: B,
 													borderRadius: 16,
-													background: "#fff",
+													background: "#fcfcfa",
 													textDecoration: "none",
 												}}
 											>
@@ -2547,7 +2522,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 												<span
 													style={{
 														fontSize: 12,
-														fontWeight: 800,
+														fontWeight: 600,
 														textAlign: "center",
 														lineHeight: 1.2,
 													}}
@@ -2570,7 +2545,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 												padding: "10px 6px 8px",
 												border: B,
 												borderRadius: 16,
-												background: s.theme === k ? "#FFFFFF" : "transparent",
+												background: s.theme === k ? "#FCFCFA" : "transparent",
 												boxShadow: s.theme === k ? SEL : "none",
 												transition: "background 150ms",
 											}}
@@ -2582,7 +2557,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 												zoom={0.38}
 												rot="0deg"
 											/>
-											<span style={{ fontSize: 13, fontWeight: 800 }}>{l}</span>
+											<span style={{ fontSize: 13, fontWeight: 600 }}>{l}</span>
 										</button>
 									))}
 						</div>
@@ -2593,7 +2568,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								alignItems: "center",
 								justifyContent: "center",
 								fontSize: 13,
-								fontWeight: 700,
+								fontWeight: 600,
 							}}
 						>
 							<LockKeyhole size={16} strokeWidth={2} />
@@ -2610,9 +2585,9 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 							width: "100%",
 							border: B,
 							borderRadius: 22,
-							background: "#fff",
+							background: "#fcfcfa",
 							overflow: "hidden",
-							boxShadow: layered(6, "#FFFFFF"),
+							boxShadow: SOFT,
 						}}
 					>
 						<div
@@ -2621,7 +2596,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								justifyContent: "space-between",
 								alignItems: "center",
 								padding: "16px 20px",
-								background: "#FCE3C6",
+								background: "#F7E7DD",
 								borderBottom: B,
 							}}
 						>
@@ -2631,7 +2606,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 11,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: ".06em",
 									}}
 								>
@@ -2640,7 +2615,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 20,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: "-.02em",
 									}}
 								>
@@ -2654,7 +2629,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 									padding: "4px 10px",
 									border: B,
 									borderRadius: 999,
-									background: "#fff",
+									background: "#fcfcfa",
 									whiteSpace: "nowrap",
 								}}
 							>
@@ -2692,7 +2667,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 									>
 										<IconChip
 											icon={tl.icon}
-											tint="#fff"
+											tint="#fcfcfa"
 											size={34}
 											radius={10}
 											iconSize={17}
@@ -2700,17 +2675,17 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 										<span
 											style={{
 												fontSize: 11,
-												fontWeight: 800,
+												fontWeight: 600,
 												padding: "2px 8px",
 												border: B,
 												borderRadius: 999,
-												background: "#fff",
+												background: "#fcfcfa",
 											}}
 										>
 											{tl.badge}
 										</span>
 									</span>
-									<span style={{ fontSize: 15, fontWeight: 800 }}>{tl.t}</span>
+									<span style={{ fontSize: 15, fontWeight: 600 }}>{tl.t}</span>
 								</div>
 							))}
 						</div>
@@ -2721,7 +2696,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								alignItems: "center",
 								margin: "0 14px 14px",
 								padding: "12px 14px",
-								border: `1.5px dashed ${INK}`,
+								border: "1.5px solid #E1E4DE",
 								borderRadius: 12,
 								fontSize: 13,
 							}}
@@ -2731,7 +2706,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 									width: 10,
 									height: 10,
 									borderRadius: 5,
-									background: "#5DB978",
+									background: "#3C705B",
 									border: B,
 								}}
 							/>
@@ -2756,9 +2731,9 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 12,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: ".04em",
-										color: "#5F5E5A",
+										color: "#5A6166",
 									}}
 								>
 									APA INI?
@@ -2766,7 +2741,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								<span
 									style={{
 										fontSize: 24,
-										fontWeight: 800,
+										fontWeight: 600,
 										letterSpacing: "-.02em",
 									}}
 								>
@@ -2781,7 +2756,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								fontSize: 15,
 								fontWeight: 600,
 								paddingTop: 12,
-								borderTop: `1.5px dashed ${INK}`,
+								borderTop: "1px solid #E1E4DE",
 							}}
 						>
 							{fa.priceLine}
@@ -2798,12 +2773,12 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						padding: "14px 18px",
 						border: B,
 						borderRadius: 16,
-						background: "#fff",
-						boxShadow: layered(4, "#FFFFFF"),
+						background: "#fcfcfa",
+						boxShadow: SOFT,
 					}}
 				>
 					<span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-						<span style={{ fontSize: 12, fontWeight: 700, color: "#5F5E5A" }}>
+						<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 							Total
 						</span>
 						<span
@@ -2825,7 +2800,7 @@ function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 							textAlign: "right",
 						}}
 					>
-						<span style={{ fontSize: 12, fontWeight: 700, color: "#5F5E5A" }}>
+						<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
 							DP minimal
 						</span>
 						<span style={{ ...mono, fontSize: 16, fontWeight: 600 }}>
@@ -2850,8 +2825,8 @@ function Card({ children }: { children: React.ReactNode }) {
 				padding: 22,
 				border: B,
 				borderRadius: 22,
-				background: "#fff",
-				boxShadow: layered(6, "#FFFFFF"),
+				background: "#fcfcfa",
+				boxShadow: SOFT,
 			}}
 		>
 			{children}
@@ -2910,8 +2885,8 @@ function Ticket({ x }: { x: Ctx }) {
 				width: "100%",
 				border: B,
 				borderRadius: 22,
-				background: "#fff",
-				boxShadow: layered(6, "#FFFFFF"),
+				background: "#fcfcfa",
+				boxShadow: SOFT,
 				overflow: "hidden",
 			}}
 		>
@@ -2921,11 +2896,11 @@ function Ticket({ x }: { x: Ctx }) {
 					justifyContent: "space-between",
 					alignItems: "center",
 					padding: "16px 22px",
-					background: "#F8D98B",
+					background: "#EFE3BF",
 					borderBottom: B,
 				}}
 			>
-				<span style={{ fontSize: 13, fontWeight: 800, letterSpacing: ".06em" }}>
+				<span style={{ fontSize: 13, fontWeight: 600, letterSpacing: ".06em" }}>
 					TIKET BOOKING
 				</span>
 				<span
@@ -2936,7 +2911,7 @@ function Ticket({ x }: { x: Ctx }) {
 						padding: "3px 8px",
 						border: B,
 						borderRadius: 999,
-						background: "#fff",
+						background: "#fcfcfa",
 					}}
 				>
 					DRAF
@@ -2980,13 +2955,13 @@ function Ticket({ x }: { x: Ctx }) {
 									width: 70,
 									flex: "none",
 									fontSize: 13,
-									color: "#5F5E5A",
+									color: "#5A6166",
 								}}
 							>
 								{r.k}
 							</span>
 							<span
-								style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700 }}
+								style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}
 							>
 								{r.v}
 							</span>
@@ -2998,7 +2973,7 @@ function Ticket({ x }: { x: Ctx }) {
 				style={{
 					position: "relative",
 					height: 0,
-					borderTop: `1.5px dashed ${INK}`,
+					borderTop: "1px solid #E1E4DE",
 				}}
 			>
 				<span
@@ -3009,7 +2984,7 @@ function Ticket({ x }: { x: Ctx }) {
 						width: 22,
 						height: 22,
 						borderRadius: 11,
-						background: "#D6F1EA",
+						background: "#D9E8DF",
 						border: B,
 					}}
 				/>
@@ -3021,7 +2996,7 @@ function Ticket({ x }: { x: Ctx }) {
 						width: 22,
 						height: 22,
 						borderRadius: 11,
-						background: "#D6F1EA",
+						background: "#D9E8DF",
 						border: B,
 					}}
 				/>
@@ -3036,9 +3011,9 @@ function Ticket({ x }: { x: Ctx }) {
 				<span
 					style={{
 						fontSize: 12,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: ".06em",
-						color: "#5F5E5A",
+						color: "#5A6166",
 						paddingBottom: 4,
 					}}
 				>
@@ -3058,14 +3033,14 @@ function Ticket({ x }: { x: Ctx }) {
 							size={20}
 							font={10}
 							ok={!!r.ok}
-							ring={r.ok ? INK : "#D6D3CC"}
+							ring={r.ok ? "#3C705B" : "#E1E4DE"}
 						/>
 						<span
 							style={{
 								width: 74,
 								flex: "none",
 								fontSize: 13,
-								color: "#5F5E5A",
+								color: "#5A6166",
 							}}
 						>
 							{r.k}
@@ -3075,8 +3050,8 @@ function Ticket({ x }: { x: Ctx }) {
 								flex: 1,
 								minWidth: 0,
 								fontSize: 15,
-								fontWeight: 700,
-								color: r.on ? INK : "#9A9892",
+								fontWeight: 600,
+								color: r.on ? INK : "#8A9095",
 								overflow: "hidden",
 								textOverflow: "ellipsis",
 								whiteSpace: "nowrap",

@@ -88,7 +88,7 @@ export function ChangeRequest({
 
 	return (
 		<div className="card" style={{ display: "grid", gap: 14 }}>
-			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
+			<h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
 				Apa yang mau diubah?
 			</h2>
 			<div
@@ -114,7 +114,7 @@ export function ChangeRequest({
 							style={{ flex: "none", marginTop: 1 }}
 						/>
 						<span>
-							<span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>
+							<span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>
 								{title}
 							</span>
 							<span className="cap">{hint}</span>

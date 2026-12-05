@@ -23,19 +23,19 @@ const FEATURES: Record<"klien" | "vendor", AuthFeature[]> = {
 	klien: [
 		{
 			icon: CalendarCheck,
-			tint: "#D6F1EA",
+			tint: "#D9E8DF",
 			title: "Pantau booking & jadwal",
 			body: "Status, langkah berikutnya, dan data acara di satu tempat.",
 		},
 		{
 			icon: Wallet,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			title: "Bayar & simpan dokumen",
 			body: "Unggah bukti transfer, invoice & kuitansi tersimpan rapi.",
 		},
 		{
 			icon: Palette,
-			tint: "#CEC8F6",
+			tint: "#F7E7DD",
 			title: "Desain frame & galeri",
 			body: "Pilih desain, setujui draf, lalu unduh foto setelah acara.",
 		},
@@ -43,25 +43,25 @@ const FEATURES: Record<"klien" | "vendor", AuthFeature[]> = {
 	vendor: [
 		{
 			icon: Briefcase,
-			tint: "#F8D98B",
+			tint: "#EFE3BF",
 			title: "Semua klien di satu dasbor",
 			body: "Setiap acara klien yang memakai Tetra, lengkap dengan status & yang perlu ditindaklanjuti.",
 		},
 		{
 			icon: Receipt,
-			tint: "#FCE3C6",
+			tint: "#F7E7DD",
 			title: "Tagihan & komisi",
 			body: "Sisa tagihan ke Tetra dan rekap komisi per acara.",
 		},
 		{
 			icon: UserPlus,
-			tint: "#D6F1EA",
+			tint: "#D9E8DF",
 			title: "Undang klien kamu",
 			body: "Klien mengisi data acara & memilih desain sendiri — harga tetap urusanmu.",
 		},
 		{
 			icon: Images,
-			tint: "#CEC8F6",
+			tint: "#F7E7DD",
 			title: "Galeri foto",
 			body: "Foto booth tiap acara bisa dibuka setelah acara selesai.",
 		},
@@ -79,7 +79,7 @@ export function LoginScreen({ adminWa }: { adminWa: string | null }) {
 		: null;
 	return (
 		<AuthShell
-			tone={role === "vendor" ? "#FFF0C2" : "#D6EEF8"}
+			tone={role === "vendor" ? "#EFE3BF" : "#EEF0EB"}
 			eyebrow={
 				role === "vendor" ? "Dasbor rekanan Tetra" : "Dashboard acara Tetra"
 			}
@@ -116,14 +116,14 @@ export function LoginScreen({ adminWa }: { adminWa: string | null }) {
 					style={{
 						margin: 0,
 						fontSize: 22,
-						fontWeight: 800,
+						fontWeight: 600,
 						letterSpacing: "-0.02em",
 					}}
 				>
 					Masuk pakai WhatsApp
 				</h2>
 				<p
-					style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3A3936" }}
+					style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3D4347" }}
 				>
 					{role === "vendor"
 						? "Pakai nomor yang didaftarkan atau diundang admin Tetra. Tanpa password."

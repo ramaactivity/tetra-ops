@@ -105,10 +105,8 @@ export function Calendar({
 								// Tanggal 1 mulai di kolom harinya (Senin = kolom 1).
 								gridColumnStart: i === 0 ? lead + 1 : undefined,
 								height: 40,
-								borderRadius: 10,
-								border: on
-									? "1.5px solid var(--ink)"
-									: "1.5px solid transparent",
+								borderRadius: 999,
+								border: on ? "2px solid #3C705B" : "2px solid transparent",
 								background: on ? "var(--mint)" : "transparent",
 								color: off ? "var(--muted)" : "var(--ink)",
 								textDecoration: penuh ? "line-through" : undefined,

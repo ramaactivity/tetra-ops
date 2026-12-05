@@ -144,7 +144,7 @@ export default async function BookingDetailPage({
 							margin: 0,
 							fontSize: 14,
 							lineHeight: 1.5,
-							color: "#3A3936",
+							color: "#3D4347",
 						}}
 					>
 						Keluar dulu, lalu masuk lagi dengan nomor WhatsApp yang didaftarkan
@@ -389,12 +389,12 @@ export default async function BookingDetailPage({
 
 	const STATUS: Record<string, { label: string; bg: string }> = {
 		draft: dpPending
-			? { label: "Menunggu verifikasi DP", bg: "#D6EEF8" }
-			: { label: "Draf · tanggal belum terkunci", bg: "#FCE3C6" },
-		menunggu_konfirmasi: { label: "Menunggu verifikasi DP", bg: "#D6EEF8" },
-		resmi: { label: "Resmi · tanggal terkunci", bg: "#D6F1EA" },
-		kedaluwarsa: { label: "Kedaluwarsa", bg: "#F7D5CC" },
-		batal: { label: "Dibatalkan", bg: "#F7D5CC" },
+			? { label: "Menunggu verifikasi DP", bg: "#EEF0EB" }
+			: { label: "Draf · tanggal belum terkunci", bg: "#F7E7DD" },
+		menunggu_konfirmasi: { label: "Menunggu verifikasi DP", bg: "#EEF0EB" },
+		resmi: { label: "Resmi · tanggal terkunci", bg: "#D9E8DF" },
+		kedaluwarsa: { label: "Kedaluwarsa", bg: "#F1D6C6" },
+		batal: { label: "Dibatalkan", bg: "#F1D6C6" },
 	};
 
 	const base = `/akun/booking/${b.public_code}`;
@@ -599,7 +599,7 @@ export default async function BookingDetailPage({
 		margin: 0,
 		fontSize: 14,
 		lineHeight: 1.5,
-		color: "#3A3936",
+		color: "#3D4347",
 	} as const;
 	const meta = `${dShort}${b.start_time ? ` · ${b.start_time.slice(0, 5)}` : ""}${b.detail.venue_nama ? ` · ${b.detail.venue_nama}` : ""}${b.venue_city ? `, ${b.venue_city}` : ""}`;
 	const TAB_TITLE: Record<Tab, string> = {
@@ -656,7 +656,7 @@ export default async function BookingDetailPage({
 							href={b.detail.maps_url}
 							target="_blank"
 							rel="noopener noreferrer"
-							style={{ fontWeight: 700 }}
+							style={{ fontWeight: 600 }}
 						>
 							Maps
 						</a>
@@ -723,9 +723,9 @@ export default async function BookingDetailPage({
 			})),
 	].sort((a, z) => a.date.localeCompare(z.date));
 	const SUB_STATUS: Record<string, [string, string]> = {
-		menunggu: ["Dicek admin", "#D6EEF8"],
-		diterima: ["Diterima", "#D6F1EA"],
-		ditolak: ["Ditolak", "#F7D5CC"],
+		menunggu: ["Dicek admin", "#EEF0EB"],
+		diterima: ["Diterima", "#D9E8DF"],
+		ditolak: ["Ditolak", "#F1D6C6"],
 	};
 	const KIND: Record<string, string> = {
 		dp: "DP",
@@ -736,7 +736,7 @@ export default async function BookingDetailPage({
 	const history = historyRows.length ? (
 		<div style={{ display: "flex", flexDirection: "column" }}>
 			{historyRows.map((x, i) => {
-				const st = SUB_STATUS[x.status] ?? [x.status, "#fff"];
+				const st = SUB_STATUS[x.status] ?? [x.status, "#fcfcfa"];
 				return (
 					<div
 						key={`${x.date}-${x.kind}-${x.amount}-${x.status}`}
@@ -746,14 +746,14 @@ export default async function BookingDetailPage({
 							gap: 12,
 							padding: "10px 0",
 							borderBottom:
-								i < historyRows.length - 1 ? "1.5px dashed #D6D3CC" : "0",
+								i < historyRows.length - 1 ? "1px solid #E1E4DE" : "0",
 						}}
 					>
 						<div style={{ flex: 1, minWidth: 0 }}>
-							<div style={{ fontSize: 14, fontWeight: 700 }}>
+							<div style={{ fontSize: 14, fontWeight: 600 }}>
 								{KIND[x.kind] ?? "Pembayaran"}
 							</div>
-							<div style={{ fontSize: 12, color: "#5F5E5A" }}>
+							<div style={{ fontSize: 12, color: "#5A6166" }}>
 								{dateLong(x.date)}
 								{x.status === "ditolak" && x.reason ? ` · ${x.reason}` : ""}
 							</div>
@@ -764,11 +764,11 @@ export default async function BookingDetailPage({
 						<span
 							style={{
 								borderRadius: 999,
-								border: "1.5px solid #1D1D1B",
+								border: "1.5px solid #E1E4DE",
 								background: st[1],
 								padding: "2px 10px",
 								fontSize: 12,
-								fontWeight: 700,
+								fontWeight: 600,
 								whiteSpace: "nowrap",
 							}}
 						>
@@ -808,7 +808,7 @@ export default async function BookingDetailPage({
 						display: "inline-block",
 						marginTop: 10,
 						fontSize: 14,
-						fontWeight: 700,
+						fontWeight: 600,
 					}}
 				>
 					Lengkapi {missing.length} data acara →
@@ -870,7 +870,7 @@ export default async function BookingDetailPage({
 			<div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
 				{chat && <ChatButton href={chat} />}
 				{canChange && (
-					<a href={to("ubah")} style={btn("#fff")}>
+					<a href={to("ubah")} style={btn("#fcfcfa")}>
 						Ubah jadwal
 					</a>
 				)}
@@ -1016,15 +1016,14 @@ export default async function BookingDetailPage({
 										justifyContent: "space-between",
 										gap: 12,
 										padding: "12px 0",
-										borderBottom:
-											i < a.length - 1 ? "1.5px dashed #D6D3CC" : "0",
+										borderBottom: i < a.length - 1 ? "1px solid #E1E4DE" : "0",
 										textDecoration: "none",
 									}}
 								>
-									<span style={{ fontWeight: 700, fontSize: 15 }}>
+									<span style={{ fontWeight: 600, fontSize: 15 }}>
 										{DOC_LABEL[d.doc_type] ?? d.doc_type}
 									</span>
-									<span style={btn("#fff")}>
+									<span style={btn("#fcfcfa")}>
 										<span className="mono" style={{ fontSize: 12 }}>
 											{d.doc_number}
 										</span>
@@ -1165,7 +1164,7 @@ export default async function BookingDetailPage({
 							href="https://tetraphoto.com/kebijakan-refund"
 							target="_blank"
 							rel="noopener noreferrer"
-							style={{ fontSize: 14, fontWeight: 700 }}
+							style={{ fontSize: 14, fontWeight: 600 }}
 						>
 							Baca kebijakan lengkap
 						</a>
@@ -1204,7 +1203,10 @@ export default async function BookingDetailPage({
 							</p>
 							<a
 								href={`${to("orang")}&undang=1`}
-								style={{ ...btn("#F8D98B"), alignSelf: "flex-start" }}
+								style={{
+									...btn("#23272B", "#F6F7F3"),
+									alignSelf: "flex-start",
+								}}
 							>
 								Undang klien
 							</a>
@@ -1224,7 +1226,6 @@ export default async function BookingDetailPage({
 												? "Hari ini"
 												: "Selesai",
 									sub: dShort,
-									under: "#CEC8F6",
 									href: to("data"),
 								},
 								{
@@ -1242,7 +1243,6 @@ export default async function BookingDetailPage({
 											: dpPending
 												? "Bukti sedang dicek"
 												: "Belum dibayar",
-									under: "#F8D98B",
 									href: to("pembayaran"),
 								},
 								{
@@ -1256,7 +1256,6 @@ export default async function BookingDetailPage({
 											: designDone
 												? "Siap dipakai di booth"
 												: "Disiapkan tim desain",
-									under: "#FCE3C6",
 									href: to("desain"),
 								},
 								{
@@ -1264,7 +1263,6 @@ export default async function BookingDetailPage({
 									label: "Galeri foto",
 									value: gal ? `${photos} foto` : "Setelah acara",
 									sub: gal ? "Siap dilihat" : "Foto booth muncul di sini",
-									under: "#D6EEF8",
 									href: to("galeri"),
 								},
 							] as Parameters<typeof StatGrid>[0]["items"]
@@ -1278,7 +1276,7 @@ export default async function BookingDetailPage({
 								active ? (
 									<a
 										href={to("data")}
-										style={{ fontSize: 13, fontWeight: 700 }}
+										style={{ fontSize: 13, fontWeight: 600 }}
 									>
 										Lengkapi data →
 									</a>
@@ -1297,12 +1295,12 @@ export default async function BookingDetailPage({
 											gap: 12,
 											padding: "10px 0",
 											borderBottom:
-												i < facts.length - 1 ? "1.5px dashed #D6D3CC" : "0",
+												i < facts.length - 1 ? "1px solid #E1E4DE" : "0",
 											fontSize: 14,
 										}}
 									>
-										<dt style={{ color: "#5F5E5A" }}>{k}</dt>
-										<dd style={{ margin: 0, fontWeight: 700 }}>{v}</dd>
+										<dt style={{ color: "#5A6166" }}>{k}</dt>
+										<dd style={{ margin: 0, fontWeight: 600 }}>{v}</dd>
 									</div>
 								))}
 							</dl>
@@ -1315,7 +1313,7 @@ export default async function BookingDetailPage({
 									right={
 										<a
 											href={to("pembayaran")}
-											style={{ fontSize: 13, fontWeight: 700 }}
+											style={{ fontSize: 13, fontWeight: 600 }}
 										>
 											Pembayaran →
 										</a>
@@ -1377,7 +1375,7 @@ export default async function BookingDetailPage({
 						id="kartu-qr"
 						title="Kartu QR Snapbook"
 						right={
-							<span style={{ fontSize: 12, color: "#5F5E5A" }}>
+							<span style={{ fontSize: 12, color: "#5A6166" }}>
 								Ukuran kartu nama · dicetak Tetra
 							</span>
 						}
@@ -1428,7 +1426,7 @@ export default async function BookingDetailPage({
 				<div
 					role="status"
 					className="dash-role"
-					style={{ background: "#EFE9FF", borderStyle: "dashed" }}
+					style={{ background: "#F7E7DD" }}
 				>
 					<Sparkles
 						aria-hidden
@@ -1450,8 +1448,8 @@ export default async function BookingDetailPage({
 						alignItems: "center",
 						gap: 10,
 						borderRadius: 12,
-						border: "1.5px dashed #1D1D1B",
-						background: "#D6EEF8",
+						border: "1.5px solid #E1E4DE",
+						background: "#EEF0EB",
 						padding: "10px 14px",
 						fontSize: 13,
 						fontWeight: 600,
@@ -1482,7 +1480,7 @@ export default async function BookingDetailPage({
 				/>
 			)}
 			{hasWo && b.role === "wo" && (
-				<div className="dash-role" style={{ background: "#FFF6DD" }}>
+				<div className="dash-role" style={{ background: "#D9E8DF" }}>
 					<Briefcase
 						aria-hidden
 						size={20}
@@ -1499,14 +1497,14 @@ export default async function BookingDetailPage({
 							: defaultPayer === "wo"
 								? `Kamu yang bayar ke Tetra; klien ${b.client_price_visible ? "melihat" : "tidak melihat"} harga.`
 								: "Cara bayar belum diatur."}{" "}
-						<a href={to("orang")} style={{ fontWeight: 700 }}>
+						<a href={to("orang")} style={{ fontWeight: 600 }}>
 							Atur klien →
 						</a>
 					</div>
 				</div>
 			)}
 			{hasWo && b.role === "pemilik" && (
-				<div className="dash-role" style={{ background: "#EAF4FA" }}>
+				<div className="dash-role" style={{ background: "#EEF0EB" }}>
 					<Users
 						aria-hidden
 						size={20}
@@ -1523,7 +1521,7 @@ export default async function BookingDetailPage({
 								href={woChat}
 								target="_blank"
 								rel="noopener noreferrer"
-								style={{ fontWeight: 700 }}
+								style={{ fontWeight: 600 }}
 							>
 								Chat {woName ?? "WO"} →
 							</a>
@@ -1570,8 +1568,8 @@ function Steps({ items }: { items: Array<[string, string]> }) {
 								width: 26,
 								height: 26,
 								borderRadius: 13,
-								border: "1.5px solid #1D1D1B",
-								background: i === 0 ? "#F8D98B" : "#fff",
+								border: "1.5px solid #E1E4DE",
+								background: i === 0 ? "#EFE3BF" : "#fcfcfa",
 								fontSize: 12,
 								fontWeight: 600,
 								display: "flex",
@@ -1585,15 +1583,15 @@ function Steps({ items }: { items: Array<[string, string]> }) {
 							<span
 								style={{
 									flex: 1,
-									borderLeft: "1.5px dashed #1D1D1B",
+									borderLeft: "1px solid #E1E4DE",
 									minHeight: 10,
 								}}
 							/>
 						)}
 					</div>
 					<div style={{ paddingBottom: 12 }}>
-						<div style={{ fontSize: 14, fontWeight: 800 }}>{t}</div>
-						<div style={{ fontSize: 13, lineHeight: 1.45, color: "#3A3936" }}>
+						<div style={{ fontSize: 14, fontWeight: 600 }}>{t}</div>
+						<div style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}>
 							{d}
 						</div>
 					</div>

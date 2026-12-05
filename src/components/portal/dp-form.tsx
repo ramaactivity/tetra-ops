@@ -106,7 +106,7 @@ export function DpForm({
 								aria-pressed={bankId === b.id}
 								onClick={() => setBankId(b.id)}
 							>
-								<div style={{ fontWeight: 800 }}>{b.bank_name}</div>
+								<div style={{ fontWeight: 600 }}>{b.bank_name}</div>
 								<div className="mono" style={{ fontSize: 17, margin: "2px 0" }}>
 									{b.account_number}
 								</div>
@@ -153,7 +153,7 @@ export function DpForm({
 					gap: 12,
 					alignItems: "center",
 					cursor: "pointer",
-					background: "#fff",
+					background: "#fcfcfa",
 				}}
 			>
 				<Upload size={20} />

@@ -1,6 +1,6 @@
 /**
  * Kerangka halaman masuk & undangan portal (DR-045): bahasa visual sama dengan
- * wizard booking (lingkaran pastel bergaris tinta, logo, kartu "layered").
+ * wizard booking (Booth v4 "Lembut": panel lembut, logo, kartu bayangan lembut).
  * Desktop: panel warna kiri (judul + kartu fitur) | kartu aksi kanan.
  * HP: pita warna di atas, kartu aksi di bawahnya.
  */
@@ -15,18 +15,8 @@ export type AuthFeature = {
 	body: string;
 };
 
-function Circle({ style, desk }: { style: CSSProperties; desk?: boolean }) {
-	return (
-		<span
-			aria-hidden
-			className={`auth-circle${desk ? " auth-desk-only" : ""}`}
-			style={style}
-		/>
-	);
-}
-
 export function AuthShell({
-	tone = "#D6EEF8",
+	tone = "#EEF0EB",
 	badge,
 	eyebrow,
 	title,
@@ -67,34 +57,6 @@ export function AuthShell({
 	return (
 		<div className="auth" style={{ "--auth-tone": tone } as CSSProperties}>
 			<section className="auth-hero">
-				<Circle
-					style={{
-						right: -80,
-						top: -90,
-						width: 260,
-						height: 260,
-						background: "#8EDCCB",
-					}}
-				/>
-				<Circle
-					desk
-					style={{
-						left: -50,
-						bottom: 40,
-						width: 150,
-						height: 150,
-						background: "#FCE3C6",
-					}}
-				/>
-				<Circle
-					style={{
-						right: 60,
-						bottom: 120,
-						width: 44,
-						height: 44,
-						background: "#CEC8F6",
-					}}
-				/>
 				<div className="auth-hero-in">
 					<a href="/akun" aria-label="Tetra">
 						{/* biome-ignore lint/performance/noImgElement: logo statis kecil. */}
