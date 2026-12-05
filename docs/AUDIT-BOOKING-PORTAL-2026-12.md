@@ -213,6 +213,10 @@ Komponen Booth yang bisa langsung dipinjam: `Button`, `MetaList`, `HourTabs`, to
 
 - **Tanpa pemantauan**: tidak ada Sentry/analytics; hanya `console.error`, log Vercel Hobby singkat.
 - Test hanya untuk logika murni (39 test); tidak ada test untuk login, cek akses aksi, dan persetujuan DP.
+  ✅ 6 Des: test regresi celah kritis #1 (`src/lib/portal/link-guard.test.ts`: akun tanpa verifikasi WA tidak
+  menautkan acara), terbukti gagal kalau penjaganya dicabut. Uji jalur asli (sesi portal sementara + Playwright,
+  sesi dihapus sesudahnya) dipakai untuk #10. Persetujuan DP diuji lewat RPC atomik (#3).
+  ⏳ Pemantauan error (Sentry gratis) butuh Rama membuat akun; sampai itu, log Vercel + toast/halaman error.
 - Fase 4 Midtrans belum ada kodenya (kolomnya sudah ada di DB); bucket Supabase `portal-private` tidak dipakai.
 - Pengambilan data Booth di halaman booking berurutan 2× dengan timeout 5 detik → kalau Booth lambat,
   halaman bisa menunggu sampai 10 detik.
