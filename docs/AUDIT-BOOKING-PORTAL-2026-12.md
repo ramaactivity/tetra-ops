@@ -307,7 +307,11 @@ Booth landing / ?promo= ──────────────────�
     langkah OTP) + link panel kiri desktop → WA berisi ringkasan acara/tanggal/kota/paket. Lima tier Snapbook jadi
     satu kartu + pilihan jumlah tamu (fieldset, satu tier lewat `pickAddon`). Kalender terkunci saat ketersediaan
     dimuat dan menulis "belum bisa dicek, admin yang memastikan" kalau gagal (dulu diam = semua tampak kosong).
-19. Garis status ala "Pesanan saya" di dashboard klien.
+19. ✅ Garis status ala "Pesanan saya" (dashboard ringkasan). Kartu "Langkah berikutnya" + stepper sudah ada sejak
+    awal; sekarang stepper jadi garis 6 tahap Booking → DP → Desain → Lunas → Hari H → Galeri (titik + label,
+    satu baris di HP 390; dulu chip yang patah dua baris dan tanpa Galeri). Sesudah acara tanpa galeri → tahap
+    Galeri (dulu berhenti di Hari H). Booking batal/kedaluwarsa tidak menampilkan garis. Grid 4 kartu angka
+    seragam diganti satu kartu berisi baris (label kiri, nilai kanan, ketuk = buka tab), sejalan dengan "Detail acara".
 20. ✅ Diet bundle + kerapian teknis (7b0f9984, cbd05bca): `randomCode/newWaCode/newToken/sha256` pindah ke
     `src/lib/portal/crypto.ts` (hanya server); guard test menjaga `core.ts` bebas `node:crypto`. JS halaman booking di
     produksi **439 → 308 KB gzip**, chunk kripto 130 KB hilang. `(portal)/error.tsx` (bahasa klien + kode gangguan) dan

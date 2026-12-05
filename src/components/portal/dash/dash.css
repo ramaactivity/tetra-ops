@@ -199,6 +199,18 @@
 .dash-stat-v {
 	font-size: 19px;
 }
+.dash-row {
+	transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dash-row:active {
+	opacity: 0.6;
+}
+@media (hover: hover) and (pointer: fine) {
+	.dash-row:hover .dash-row-v {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
 .dash-cols {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

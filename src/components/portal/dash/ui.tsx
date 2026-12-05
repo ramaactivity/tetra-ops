@@ -1,11 +1,13 @@
 /**
  * Komponen dashboard klien (server-safe), pola visual admin Tetra Booth:
- * kartu putih border tinta radius 16, kartu statistik "layered" berwarna.
+ * kartu putih hairline + bayangan lembut (v4 "Lembut"), status dalam baris, bukan grid kartu angka.
  */
 import {
 	ArrowRight,
 	CalendarDays,
+	Check,
 	ChevronLeft,
+	ChevronRight,
 	ExternalLink,
 	Images,
 	type LucideIcon,
@@ -142,10 +144,10 @@ export type NextStep = {
 	body: string;
 	cta?: { label: string; href: string; external?: boolean };
 	tone: "butter" | "mint" | "sky" | "coral";
-	/** Indeks tahap aktif di stepper 0..4. */
+	/** Indeks tahap aktif di garis status 0..5 (Booking → Galeri). */
 	stage: number;
 };
-const STAGES = ["Booking", "DP", "Desain", "Pelunasan", "Hari H"];
+const STAGES = ["Booking", "DP", "Desain", "Lunas", "Hari H", "Galeri"];
 
 export function NextStepCard({ s }: { s: NextStep }) {
 	return (
@@ -221,58 +223,92 @@ export function NextStepCard({ s }: { s: NextStep }) {
 					</a>
 				)}
 			</div>
-			<ol
-				aria-label="Tahapan booking"
-				style={{
-					listStyle: "none",
-					margin: 0,
-					padding: 0,
-					display: "flex",
-					alignItems: "center",
-					gap: 6,
-					flexWrap: "wrap",
-				}}
-			>
-				{STAGES.map((l, i) => {
-					const done = i < s.stage;
-					const now = i === s.stage;
-					return (
-						<li
-							key={l}
-							style={{ display: "flex", alignItems: "center", gap: 6 }}
-						>
-							{i > 0 && (
-								<span
-									aria-hidden
-									style={{
-										width: 18,
-										borderTop: `2px solid ${i <= s.stage ? "#3C705B" : "#E1E4DE"}`,
-									}}
-								/>
-							)}
-							<span
+			{s.tone !== "coral" && (
+				<ol
+					aria-label="Tahapan booking"
+					style={{
+						listStyle: "none",
+						margin: 0,
+						padding: 0,
+						display: "grid",
+						gridTemplateColumns: `repeat(${STAGES.length},minmax(0,1fr))`,
+					}}
+				>
+					{STAGES.map((l, i) => {
+						const done = i < s.stage;
+						const now = i === s.stage;
+						return (
+							<li
+								key={l}
 								aria-current={now ? "step" : undefined}
 								style={{
+									position: "relative",
 									display: "flex",
+									flexDirection: "column",
 									alignItems: "center",
 									gap: 6,
-									height: 28,
-									padding: "0 10px",
-									borderRadius: 999,
-									border: B,
-									background: done ? "#3C705B" : now ? "#EFE3BF" : "#fcfcfa",
-									color: done ? "#fcfcfa" : INK,
-									fontSize: 12,
-									fontWeight: now ? 800 : 700,
 								}}
 							>
-								{done ? "✓ " : ""}
-								{l}
-							</span>
-						</li>
-					);
-				})}
-			</ol>
+								{i > 0 && (
+									<span
+										aria-hidden
+										style={{
+											position: "absolute",
+											top: 11,
+											right: "50%",
+											width: "100%",
+											height: 2,
+											background: i <= s.stage ? "#3C705B" : "#E1E4DE",
+										}}
+									/>
+								)}
+								<span
+									style={{
+										position: "relative",
+										zIndex: 1,
+										display: "grid",
+										placeItems: "center",
+										width: 24,
+										height: 24,
+										borderRadius: 999,
+										background: done ? "#3C705B" : now ? "#D9E8DF" : "#FCFCFA",
+										boxShadow: done
+											? "none"
+											: now
+												? "inset 0 0 0 2px #3C705B"
+												: "inset 0 0 0 1.5px #E1E4DE",
+										color: "#FCFCFA",
+									}}
+								>
+									{done ? (
+										<Check aria-hidden size={14} strokeWidth={2.5} />
+									) : now ? (
+										<span
+											style={{
+												width: 8,
+												height: 8,
+												borderRadius: 999,
+												background: "#3C705B",
+											}}
+										/>
+									) : null}
+								</span>
+								<span
+									style={{
+										fontSize: 12,
+										fontWeight: now ? 700 : 500,
+										color: done || now ? INK : "#8A9095",
+										whiteSpace: "nowrap",
+									}}
+								>
+									{done && <span className="sr-only">Selesai: </span>}
+									{l}
+								</span>
+							</li>
+						);
+					})}
+				</ol>
+			)}
 		</section>
 	);
 }
@@ -284,6 +320,7 @@ const STAT_ICON = {
 	gallery: Images,
 } as const;
 
+/** Ringkasan status per bagian sebagai baris (bukan grid kartu angka): label kiri, nilai kanan, ketuk = buka tab. */
 export function StatGrid({
 	items,
 }: {
@@ -296,69 +333,78 @@ export function StatGrid({
 	}>;
 }) {
 	return (
-		<div className="dash-stats">
-			{items.map((s) => {
+		<ul
+			className="dash-sec"
+			style={{
+				listStyle: "none",
+				margin: 0,
+				padding: "4px 20px",
+				borderRadius: 16,
+				border: B,
+				background: "#fcfcfa",
+				boxShadow: SOFT,
+			}}
+		>
+			{items.map((s, i) => {
 				const I: LucideIcon = STAT_ICON[s.k];
 				return (
-					<a
-						key={s.label}
-						href={s.href}
-						className="dash-stat"
-						style={{
-							display: "block",
-							borderRadius: 16,
-							border: B,
-							background: "#fcfcfa",
-							padding: "16px 18px",
-							boxShadow: SOFT,
-							textDecoration: "none",
-						}}
-					>
-						<div
+					<li key={s.label} style={{ borderTop: i ? B : 0 }}>
+						<a
+							href={s.href}
+							className="dash-row"
 							style={{
 								display: "flex",
 								alignItems: "center",
-								gap: 6,
-								fontSize: 12,
-								fontWeight: 600,
-								color: "#5A6166",
+								gap: 12,
+								minHeight: 60,
+								padding: "10px 0",
+								color: INK,
+								textDecoration: "none",
 							}}
 						>
 							<I
 								aria-hidden
-								size={16}
+								size={18}
 								strokeWidth={2}
-								style={{ flex: "none" }}
+								style={{ flex: "none", color: "#5A6166" }}
 							/>
-							{s.label}
-						</div>
-						<div
-							className="dash-stat-v"
-							style={{
-								marginTop: 2,
-								fontWeight: 600,
-								letterSpacing: "-0.03em",
-								lineHeight: 1.2,
-							}}
-						>
-							{s.value}
-						</div>
-						{s.sub && (
-							<div
+							<span
+								style={{ flex: 1, minWidth: 0, fontSize: 14, color: "#3D4347" }}
+							>
+								{s.label}
+							</span>
+							<span
 								style={{
-									marginTop: 2,
-									fontSize: 12,
-									fontWeight: 600,
-									color: "#3D4347",
+									display: "flex",
+									flexDirection: "column",
+									alignItems: "flex-end",
+									textAlign: "right",
+									minWidth: 0,
 								}}
 							>
-								{s.sub}
-							</div>
-						)}
-					</a>
+								<span
+									className="dash-row-v"
+									style={{ ...mono, fontSize: 15, fontWeight: 600 }}
+								>
+									{s.value}
+								</span>
+								{s.sub && (
+									<span style={{ fontSize: 12, color: "#5A6166" }}>
+										{s.sub}
+									</span>
+								)}
+							</span>
+							<ChevronRight
+								aria-hidden
+								size={16}
+								strokeWidth={2}
+								style={{ flex: "none", color: "#8A9095" }}
+							/>
+						</a>
+					</li>
 				);
 			})}
-		</div>
+		</ul>
 	);
 }
 

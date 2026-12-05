@@ -502,7 +502,7 @@ export default async function BookingDetailPage({
 												? "Tim desain sedang menyiapkan frame-mu. Kami kabari lewat WhatsApp."
 												: "Semua sudah siap. Kalau ada perubahan, chat admin, ya.",
 											tone: "mint",
-											stage: days <= 0 ? 4 : designDone ? 4 : 2,
+											stage: days < 0 ? 5 : days === 0 || designDone ? 4 : 2,
 										};
 
 	const payAlert =
