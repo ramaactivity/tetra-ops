@@ -227,9 +227,17 @@ async function finalize(v: VerifRow): Promise<void> {
 	const now = new Date().toISOString();
 	const { data: existing } = await admin
 		.from("portal_people")
-		.select("id, name, email")
+		.select("id, name, email, wa_verified_at")
 		.eq("phone", v.phone)
 		.maybeSingle();
+	// Akun "email saja" yang baru dibuktikan pemilik nomornya: sesi lama (bisa
+	// jadi orang lain yang mengetik nomor ini) diputus sebelum sesi baru dibuat.
+	if (existing && v.channel === "wa" && !existing.wa_verified_at)
+		await admin
+			.from("portal_sessions")
+			.update({ revoked_at: new Date().toISOString() })
+			.eq("person_id", existing.id)
+			.is("revoked_at", null);
 	let personId = existing?.id as string | undefined;
 	const patch: Record<string, string> =
 		v.channel === "wa"

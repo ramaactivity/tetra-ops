@@ -392,6 +392,8 @@ export default async function BookingDetailPage({
 	// Klien undangan WO: jadwal & pembatalan diurus WO.
 	const canChange = active && days >= 0 && !(hasWo && b.role === "pemilik");
 	const to = (t: Tab) => (t === "ringkasan" ? base : `${base}?tab=${t}`);
+	// Menu menyembunyikan Pembayaran, tapi ?tab=pembayaran tetap bisa diketik.
+	if (!seeMoney && tab === "pembayaran") redirect(to("ringkasan"));
 
 	// Satu langkah berikutnya yang paling penting untuk klien.
 	const next: NextStep = !active

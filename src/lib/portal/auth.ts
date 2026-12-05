@@ -20,6 +20,8 @@ export type PortalPerson = {
 	phone: string;
 	name: string | null;
 	email: string | null;
+	/** Nomor terbukti milik orang ini (kirim kode lewat WA). Email saja tidak membuktikan nomor. */
+	wa_verified_at?: string | null;
 	/** Panduan dashboard sudah dilihat/dilewati. */
 	onboarded_at?: string | null;
 };
@@ -38,7 +40,7 @@ export const getPortalPerson = cache(async (): Promise<PortalPerson | null> => {
 	const { data } = await admin
 		.from("portal_sessions")
 		.select(
-			"id, expires_at, revoked_at, person:portal_people(id, phone, name, email, onboarded_at)",
+			"id, expires_at, revoked_at, person:portal_people(id, phone, name, email, wa_verified_at, onboarded_at)",
 		)
 		.eq("token_hash", sha256(token))
 		.maybeSingle();

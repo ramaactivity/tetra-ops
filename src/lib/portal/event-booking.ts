@@ -213,7 +213,11 @@ export async function linkClientEvents(person: {
 	id: string;
 	phone: string;
 	name?: string | null;
+	wa_verified_at?: string | null;
 }): Promise<number> {
+	// Masuk lewat email hanya membuktikan email, bukan nomor: tanpa ini siapa pun
+	// bisa mengetik nomor klien + emailnya sendiri lalu melihat semua acaranya.
+	if (!person.wa_verified_at) return 0;
 	const evs = await eventsKlienUtama(person.phone);
 	if (!evs.length) return 0;
 	const { data: ms } = await createAdminClient()
