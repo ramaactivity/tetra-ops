@@ -7,6 +7,7 @@
 import { portalBase } from "@/lib/app-url";
 import type { EventForPdf } from "@/lib/pdf/event-data";
 import { buildDeliverables } from "@/lib/pdf/event-data";
+import { bisaBukaDashboard } from "@/lib/portal/core";
 import {
 	formatScheduleInline,
 	hasBreak,
@@ -252,7 +253,12 @@ export function buildPdfData(
 			position: doc.signer_position ?? ctx.signer?.position ?? "Owner",
 			signatureData: ctx.signer?.signature_data ?? null,
 		},
+		// Hanya kalau penerima dokumen = nomor klien utama; WO/PIC login dapat dashboard kosong (DR-087).
 		portalUrl:
-			ev && doc.doc_type !== "quotation" ? `${portalBase()}/akun` : null,
+			ev &&
+			doc.doc_type !== "quotation" &&
+			bisaBukaDashboard(ev, doc.client.phone)
+				? `${portalBase()}/akun`
+				: null,
 	};
 }

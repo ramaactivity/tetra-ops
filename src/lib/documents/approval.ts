@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { portalBase } from "@/lib/app-url";
 import { formatDateID, formatRupiah } from "@/lib/format";
+import { bisaBukaDashboard } from "@/lib/portal/core";
 import {
 	isTelegramConfigured,
 	sendTelegramMessage,
@@ -139,8 +140,7 @@ const tglKlien = (iso: string) =>
 	});
 
 export async function defaultClientMessage(
-	// Dulu membaca sisa tagihan; pesan kini kalimat owner tanpa angka.
-	_supabase: SupabaseClient,
+	supabase: SupabaseClient,
 	doc: DocumentRow,
 	index = 0,
 ): Promise<string> {
@@ -167,8 +167,21 @@ export async function defaultClientMessage(
 	if (index > 0)
 		return `Terlampir juga ${jenis.toLowerCase()}-nya. Terima kasih 🙏`;
 
-	// Dokumen tertaut acara → klien bisa memantau di dashboard (DR-091 P2 #12).
-	const portal = doc.event_id ? `\n${barisPortal(`${portalBase()}/akun`)}` : "";
+	// Dokumen tertaut acara → klien bisa memantau di dashboard (DR-091 P2 #12). Hanya kalau penerima = nomor klien
+	// utama: WO/PIC yang login pakai nomornya sendiri dapat dashboard kosong (DR-087; skill cs-wa bot sama).
+	const ev = doc.event_id
+		? (
+				await supabase
+					.from("events")
+					.select("klien_wa, client_wa, channel")
+					.eq("id", doc.event_id)
+					.maybeSingle()
+			).data
+		: null;
+	const portal =
+		ev && bisaBukaDashboard(ev, doc.client.phone)
+			? `\n${barisPortal(`${portalBase()}/akun`)}`
+			: "";
 	if (doc.doc_type === "receipt") {
 		// Kalimat owner 19 Nov 2026 (kuitansi DP Yessi).
 		return `Halo ${nama}, terima kasih 🙏 Pembayaran sudah kami terima. Untuk kuitansinya terlampir ya kak.${portal}`;

@@ -732,3 +732,18 @@ test("dashboard membaca data acara dari event, bukan salinan booking", () => {
 		4,
 	);
 });
+
+test("bisaBukaDashboard: hanya nomor klien utama (DR-087), WO/PIC tidak", async () => {
+	const { bisaBukaDashboard } = await import("./core");
+	const langsung = { client_wa: "0812-3456-7890", channel: "direct" };
+	assert.equal(bisaBukaDashboard(langsung, "+62 812 3456 7890"), true);
+	assert.equal(bisaBukaDashboard(langsung, "081299990000"), false);
+	// Event vendor: client_wa = WO → tidak ada nomor klien utama kecuali klien_wa.
+	const vendor = { client_wa: "081211112222", channel: "vendor" };
+	assert.equal(bisaBukaDashboard(vendor, "081211112222"), false);
+	assert.equal(
+		bisaBukaDashboard({ ...vendor, klien_wa: "081333334444" }, "6281333334444"),
+		true,
+	);
+	assert.equal(bisaBukaDashboard(langsung, null), false);
+});

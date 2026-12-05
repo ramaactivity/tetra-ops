@@ -28,6 +28,9 @@ export type EventForPdf = {
 	vendor_pic_name: string | null;
 	vendor_contact: string | null;
 	client_wa: string | null;
+	/** Nomor pemilik acara (DR-084) + channel → siapa yang bisa membuka dashboard (bisaBukaDashboard). */
+	klien_wa?: string | null;
+	channel?: string | null;
 	client_email: string | null;
 	pic_name: string | null;
 	pic_wa: string | null;
@@ -115,7 +118,7 @@ export async function fetchEventForPdf(
 			id, project_id, client_name, client_org, event_title, booker_name,
 			event_category, bill_to_mode, bill_to_name, bill_to_attn,
 			vendor_name, vendor_pic_name, vendor_contact,
-			client_wa, client_email,
+			client_wa, klien_wa, channel, client_email,
 			pic_name, pic_wa,
 			package_id, frame_size, unit_count, spots, event_date, setup_time, start_time, end_time, session_segments,
 			venue_name, venue_address, venue_city,
@@ -225,6 +228,8 @@ export async function fetchEventForPdf(
 		vendor_pic_name: (ev.vendor_pic_name as string | null) ?? null,
 		vendor_contact: (ev.vendor_contact as string | null) ?? null,
 		client_wa: (ev.client_wa as string | null) ?? null,
+		klien_wa: (ev.klien_wa as string | null) ?? null,
+		channel: (ev.channel as string | null) ?? null,
 		client_email: (ev.client_email as string | null) ?? null,
 		pic_name: (ev.pic_name as string | null) ?? null,
 		pic_wa: (ev.pic_wa as string | null) ?? null,

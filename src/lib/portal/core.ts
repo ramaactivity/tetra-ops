@@ -711,6 +711,20 @@ export function nomorKlienUtama(ev: {
 	return ev.channel === "vendor" ? null : (ev.client_wa ?? null);
 }
 
+/**
+ * Nomor ini bisa membuka dashboard acara? Sama dengan pencocokan DR-087 (linkClientEvents: 9 digit terakhir dari
+ * nomorKlienUtama). Dipakai sebelum menyebut dashboard ke penerima dokumen — WO/PIC login dapat dashboard kosong.
+ */
+export function bisaBukaDashboard(
+	ev: Parameters<typeof nomorKlienUtama>[0],
+	phone: string | null | undefined,
+): boolean {
+	const t = (x: string | null | undefined) =>
+		(x ?? "").replace(/\D/g, "").slice(-9);
+	const utama = t(nomorKlienUtama(ev));
+	return utama.length === 9 && utama === t(phone);
+}
+
 /** Kolom event yang menimpa salinan booking (lihat overlayEvent). */
 export const LIVE_EVENT_COLS =
 	"id, event_title, event_date, start_time, end_time, service_type, frame_size, unit_count, venue_name, venue_address, venue_city, google_maps_url, status, deleted_at, is_demo, pending_package_hours, package:packages(duration_hours), event_addons(addon_id, quantity, addon:addons(name))";
