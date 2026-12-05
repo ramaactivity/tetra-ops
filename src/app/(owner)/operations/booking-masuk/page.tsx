@@ -13,6 +13,7 @@ import {
 } from "@/components/booking-inbox/kontak-usulan-panel";
 import { Container } from "@/components/layout/container";
 import { DpDraftsSection } from "@/components/payment-drafts/dp-drafts-section";
+import { WebQueue } from "@/components/portal/web-queue";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
 import {
@@ -32,12 +33,13 @@ import {
 	upcomingEventsForPhones,
 } from "@/lib/payment-drafts/server";
 import { draftViewsAndBanks } from "@/lib/payment-drafts/view";
+import { bookingWebTerbuka } from "@/lib/portal/antrean";
 import { phoneTail } from "@/lib/portal/vendor-signup-core";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-/** Booking yang sudah DP dari bot WA, menunggu owner membuat event-nya. */
+/** Antrean masuk tunggal owner (audit portal P1 #10): kartu bot WA + antrean halaman booking web (WebQueue). */
 export default async function BookingMasukPage({
 	searchParams,
 }: {
@@ -94,6 +96,13 @@ export default async function BookingMasukPage({
 	});
 	const eventLain = (it: InboxRow) =>
 		terbuka.includes(it) ? (eventOf.get(phoneTail(it.client_wa)) ?? []) : [];
+	// Klien yang sama juga booking di halaman web (P1 #10) → tanda di kartunya.
+	const webOf = new Map<string, string>();
+	for (const b of await bookingWebTerbuka(supabase).catch((e) => {
+		console.error("[booking-masuk] booking web:", e);
+		return [];
+	}))
+		for (const t of b.nomor) webOf.set(t, b.public_code);
 
 	// Kontak belum terdaftar (DR-064): usulan bot yang masih terbuka, plus
 	// yang ditandai bukan klien (bisa dibatalkan).
@@ -149,10 +158,12 @@ export default async function BookingMasukPage({
 					Booking Masuk
 				</h1>
 				<p className="text-[13px] text-muted-foreground">
-					Klien yang sudah DP lewat bot WA. Cek bukti transfer, lalu buat
-					event-nya — form booking sudah terisi.
+					Semua booking yang masuk: dari bot WA dan dari halaman booking web.
+					Cek bukti transfer, lalu buat atau terima event-nya.
 				</p>
 			</div>
+
+			<WebQueue />
 
 			{usulanErr ? (
 				<p className="rounded-xl bg-rose-50 px-4 py-3 text-[13px] text-rose-800">
@@ -162,6 +173,7 @@ export default async function BookingMasukPage({
 				<KontakUsulanPanel rows={usulan} ditolak={ditolak} />
 			)}
 
+			<h2 className="pt-2 text-[15px] font-semibold">Dari bot WA</h2>
 			<form method="get" className="max-w-md">
 				<FilterSearchInput
 					name="q"
@@ -211,6 +223,11 @@ export default async function BookingMasukPage({
 							item={it}
 							dpWaiting={dpWaiting.get(it.id) ?? 0}
 							eventLain={eventLain(it).map((e) => e.project_id)}
+							web={
+								terbuka.includes(it)
+									? webOf.get(phoneTail(it.client_wa))
+									: undefined
+							}
 							klien={inboxKlien(
 								it,
 								drafts
@@ -230,8 +247,11 @@ function InboxCard({
 	dpWaiting,
 	eventLain,
 	klien,
+	web,
 }: {
 	klien: string;
+	/** Kode booking web milik nomor yang sama (masih draf / menunggu cek). */
+	web?: string;
 	item: InboxRow;
 	dpWaiting: number;
 	eventLain: string[];
@@ -268,6 +288,11 @@ function InboxCard({
 						{eventLain.length ? (
 							<span className="inline-flex h-6 items-center rounded-full bg-sky-100 px-2.5 text-[12px] font-semibold text-sky-800">
 								Klien sudah punya event {eventLain.join(", ")}
+							</span>
+						) : null}
+						{web ? (
+							<span className="inline-flex h-6 items-center rounded-full bg-sky-100 px-2.5 text-[12px] font-semibold text-sky-800">
+								Juga booking di web {web}
 							</span>
 						) : null}
 						{item.berubah_setelah_event ? (

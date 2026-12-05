@@ -9,7 +9,13 @@ import {
 	rincianInvoice,
 	tagihanEvent,
 } from "@/lib/finance/tagihan";
-import { nomorKlienUtama } from "@/lib/portal/core";
+import { bookingWebTerbuka } from "@/lib/portal/antrean";
+import {
+	GUEST_CAM_PKG,
+	nomorKlienUtama,
+	PRODUCT_LABELS,
+} from "@/lib/portal/core";
+import { portalUrl } from "@/lib/portal/notify";
 import { phoneTail } from "@/lib/portal/vendor-signup-core";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -217,5 +223,31 @@ export async function POST(req: NextRequest) {
 				: ["Gagal memeriksa data acara — tanyakan ke admin dulu."],
 		};
 	});
-	return NextResponse.json({ ok: true, booking });
+	// Booking web (wizard) milik nomor ini yang masih terbuka (audit portal P1 #10): bot dulu tidak tahu, sehingga
+	// klien yang sudah mengisi di web bisa dibuatkan kartu Booking Masuk kedua. null = gagal dibaca (bukan "tidak ada").
+	const booking_web = eventId
+		? []
+		: await bookingWebTerbuka(createAdminClient()).then(
+				(rows) =>
+					rows
+						.filter((b) => b.nomor.includes(tail))
+						.map((b) => ({
+							kode: b.public_code,
+							status:
+								b.status === "draft" ? "draf_belum_dp" : "dp_menunggu_cek",
+							tanggal: b.event_date,
+							jam_mulai: b.start_time?.slice(0, 5) ?? null,
+							paket: `${PRODUCT_LABELS[b.service_type] ?? b.service_type}${b.service_type === GUEST_CAM_PKG ? "" : ` ${b.package_hours} jam`}${b.unit_count > 1 ? ` · ${b.unit_count} unit` : ""}`,
+							kota: b.venue_city,
+							nama_acara: b.detail.nama_acara ?? null,
+							perkiraan_total: Number(b.quoted_total),
+							kedaluwarsa: b.status === "draft" ? b.expires_at : null,
+							link: portalUrl(b.public_code),
+						})),
+				(err) => {
+					console.error("[api/bot/klien] booking web:", err);
+					return null;
+				},
+			);
+	return NextResponse.json({ ok: true, booking, booking_web });
 }

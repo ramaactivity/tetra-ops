@@ -1321,6 +1321,13 @@ curl -X POST https://booking.tetraphoto.com/api/bot/undang-vendor \
 - `matched_by` (audit Hermes t_288da914, 23 Nov): nomor cocok sebagai `vendor` (event lewat vendor & `vendor_contact`, didahulukan) · `client_wa` · `pic_wa` (termasuk telepon kontak PIC) · `pemesan` (telepon kontak pemesan) · `extra_pic` (`extra_pics[].wa`). Untuk `vendor`, `tagihan` selalu `null`; bot menyusun blok "ACARA LEWAT VENDOR/WO INI".
 - **Input alternatif `{ "event_id": "<uuid>" }`** (tanpa `phone`): satu acara itu saja (mendatang, tidak batal). Dipakai tombol "Minta data" bila penerimanya WO/EO/pemesan yang nomornya bukan `client_wa`/`pic_wa` event.
 - `lewat_vendor: true` → nomor cocok dengan event lewat vendor (bisa PIC rekanan).
+- `booking_web` (audit portal P1 #10, 5 Des 2026): booking dari halaman booking web milik nomor ini yang **belum jadi
+  event** — `[{ kode, status: "draf_belum_dp" | "dp_menunggu_cek", tanggal, jam_mulai, paket, kota, nama_acara,
+  perkiraan_total, kedaluwarsa, link }]`. Nomor dicocokkan 9 digit terakhir dengan anggota dashboard booking itu atau
+  nomor pemilik acara yang diisi di wizard. `draf_belum_dp` tidak menahan slot (kedaluwarsa otomatis); `dp_menunggu_cek`
+  menahan slot sampai owner memeriksa bukti DP. Bot jangan membuat kartu Booking Masuk kedua untuk acara yang sama —
+  arahkan klien menyelesaikan lewat `link` atau bantu bayar DP-nya. `[]` = tidak ada; `null` = gagal dibaca (jangan
+  dianggap tidak ada). Selalu `[]` untuk panggilan `{event_id}`.
 
 **Error:** 400 `nomor_tidak_valid` (kurang dari 9 digit), 401 `unauthorized`, 500 `gagal` (aman diulang).
 

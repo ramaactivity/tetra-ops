@@ -86,9 +86,10 @@ export default async function OwnerLayout({
 		<div className="flex min-h-dvh gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
 			<OwnerSidebar
 				badges={{
-					"/operations/booking-masuk": inboxBaru ?? 0,
+					// Antrean tunggal (P1 #10): bukti bayar & permintaan web ikut di Booking Masuk.
+					"/operations/booking-masuk":
+						(inboxBaru ?? 0) + (portalCek ?? 0) + (portalReq ?? 0),
 					"/billing/uang-masuk": dpWaiting ?? 0,
-					"/operations/portal": (portalCek ?? 0) + (portalReq ?? 0),
 					"/design/portal": designQueue ?? 0,
 					"/finance/dokumen": approvals.length,
 					"/finance/tagihan-rutin": billAlerts ?? 0,

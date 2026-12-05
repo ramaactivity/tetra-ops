@@ -85,7 +85,7 @@ export async function notifyPortalPaymentSubmitted(
 		} | null;
 		const acara = b.detail?.nama_acara || "(belum diberi nama)";
 		const title = `${s.kind === "dp" ? "DP" : "Pembayaran"} portal ${formatRupiah(Number(s.amount))} menunggu dicek`;
-		const url = `${appUrl()}/operations/portal`;
+		const url = `${appUrl()}/operations/booking-masuk`;
 		const bank = s.bank as unknown as {
 			bank_name: string | null;
 			account_number: string | null;
@@ -114,7 +114,7 @@ export async function notifyPortalPaymentSubmitted(
 			body: `${acara} — ${formatDateID(b.event_date)}. Cek bukti transfer lalu terima atau tolak.`,
 			entity_type: "client_booking",
 			entity_id: submissionId,
-			action_url: "/operations/portal",
+			action_url: "/operations/booking-masuk",
 		});
 	} catch (e) {
 		console.error("[portal/notify] payment submitted:", e);
@@ -165,7 +165,7 @@ export async function notifyPortalRequest(
 			);
 		if (r.reason) lines.push(`Alasan: ${tgEscape(r.reason)}`);
 		lines.push(
-			`<a href="${appUrl()}/operations/portal">Proses di Booking Portal</a>`,
+			`<a href="${appUrl()}/operations/booking-masuk">Proses di Booking Masuk</a>`,
 		);
 		await sendToOwnerGroup(lines.join("\n"));
 
@@ -173,10 +173,10 @@ export async function notifyPortalRequest(
 			severity: r.kind === "batal" ? "alert" : "warning",
 			category: "operational",
 			title,
-			body: "Cek dan proses permintaan klien di Booking Portal.",
+			body: "Cek dan proses permintaan klien di Booking Masuk.",
 			entity_type: "booking_request",
 			entity_id: requestId,
-			action_url: "/operations/portal",
+			action_url: "/operations/booking-masuk",
 		});
 	} catch (e) {
 		console.error("[portal/notify] request:", e);
@@ -219,12 +219,12 @@ export async function notifyPortalDraft(
 	lines: string[],
 ): Promise<void> {
 	await notifyAdminWaGroup(lines);
-	const url = `${appUrl()}/operations/portal`;
+	const url = `${appUrl()}/operations/booking-masuk`;
 	await sendToOwnerGroup(
 		[
 			`<b>${tgEscape(lines[0])}</b>`,
 			...lines.slice(1).map(tgEscape),
-			`<a href="${url}">Buka Booking Portal</a>`,
+			`<a href="${url}">Buka Booking Masuk</a>`,
 		].join("\n"),
 	);
 	try {
@@ -235,7 +235,7 @@ export async function notifyPortalDraft(
 			body: lines.slice(1).join(" · "),
 			entity_type: "client_booking",
 			entity_id: bookingId,
-			action_url: "/operations/portal",
+			action_url: "/operations/booking-masuk",
 		});
 	} catch (e) {
 		console.error("[portal/notify] draft in-app:", e);

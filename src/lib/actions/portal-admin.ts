@@ -427,6 +427,7 @@ async function acceptClaimed(
 		`Nominal ${formatRupiah(Number(s.amount))}${projectId ? ` · ${projectId}` : ""}`,
 	]);
 	revalidatePath("/operations/portal");
+	revalidatePath("/operations/booking-masuk");
 	return {
 		ok: true,
 		projectId,
@@ -479,6 +480,7 @@ export async function rejectPortalPayment(
 			`Halo ${s.person.name ?? ""}, bukti pembayaran untuk booking ${s.booking.public_code} belum bisa kami terima.\nAlasan: ${why}\n\nSilakan unggah ulang di portal: ${portalUrl(s.booking.public_code)}`,
 		);
 	revalidatePath("/operations/portal");
+	revalidatePath("/operations/booking-masuk");
 	return { ok: true };
 }
 
@@ -569,5 +571,6 @@ export async function resolvePortalRequest(
 		);
 	}
 	revalidatePath("/operations/portal");
+	revalidatePath("/operations/booking-masuk");
 	return { ok: true };
 }

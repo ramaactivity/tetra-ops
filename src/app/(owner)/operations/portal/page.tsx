@@ -1,77 +1,29 @@
-import { CalendarDays, Globe, Package, User } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
-import {
-	PortalRequestActions,
-	PortalReviewActions,
-} from "@/components/portal/admin-review-actions";
-import { EmptyState } from "@/components/ui/empty-state";
+import { BookingSummary, WebQueue } from "@/components/portal/web-queue";
 import { formatDateID, formatRupiah } from "@/lib/format";
-import { PRODUCT_LABELS } from "@/lib/portal/core";
+import { BOOKING_ANTREAN_COLS, keAntrean } from "@/lib/portal/antrean";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-type Booking = {
-	id: string;
-	public_code: string;
-	status: string;
-	service_type: string;
-	package_hours: number;
-	unit_count: number;
-	quoted_total: number;
-	event_date: string;
-	start_time: string | null;
-	venue_city: string | null;
-	detail: { nama_acara?: string; pemilik_nama?: string; venue_nama?: string };
-	expires_at: string;
-	created_at: string;
-	event: { project_id: string } | null;
-	members: Array<{
-		role: string;
-		person: { name: string | null; phone: string } | null;
-	}>;
-	promo: {
-		code: string;
-		label: string | null;
-		discount_idr: number;
-		whatsapp_match: boolean | null;
-		redeemed_at?: string | null;
-	} | null;
-};
-
 /**
- * Booking dari portal klien (DR-026). Fase 1: cek bukti DP transfer, terima
- * (event dibuat + DP dicatat) atau tolak. Draf belum DP tidak menahan slot.
+ * Semua booking dari halaman booking web (DR-026). Antrean yang perlu tindakan (bukti bayar, permintaan, draf)
+ * = WebQueue, komponen yang sama dengan di Booking Masuk (audit portal P1 #10). Di sini tambahan: yang berhenti
+ * sebelum kirim dan yang sudah resmi.
  */
 export default async function PortalBookingsPage() {
 	const supabase = await createClient();
 	const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
 	const quiet = new Date(Date.now() - 15 * 60_000).toISOString();
-	const [subsRes, bookingsRes, reqRes, leadsRes] = await Promise.all([
-		supabase
-			.from("payment_submissions")
-			.select(
-				"id, amount, kind, created_at, booking_id, bank:bank_accounts(bank_name)",
-			)
-			.eq("status", "menunggu")
-			.order("created_at"),
+	const [resmiRes, leadsRes] = await Promise.all([
 		supabase
 			.from("client_bookings")
-			.select(
-				"id, public_code, status, service_type, package_hours, unit_count, quoted_total, event_date, start_time, venue_city, detail, expires_at, created_at, promo, event:events(project_id), members:booking_members(role, person:portal_people!booking_members_person_id_fkey(name, phone))",
-			)
-			.in("status", ["draft", "menunggu_konfirmasi", "resmi"])
+			.select(BOOKING_ANTREAN_COLS)
+			.eq("status", "resmi")
 			.eq("is_demo", false) // Mode Demo: dicoba lewat /settings/demo
 			.order("event_date")
 			.limit(300),
-		supabase
-			.from("booking_requests")
-			.select(
-				"id, kind, new_date, new_start, reason, refund_estimate, created_at, booking_id",
-			)
-			.eq("status", "baru")
-			.order("created_at"),
 		supabase
 			.from("booking_leads")
 			.select(
@@ -90,19 +42,10 @@ export default async function PortalBookingsPage() {
 		updated_at: string;
 		person: { name: string | null; phone: string } | null;
 	}>;
-	const bookings = (bookingsRes.data ?? []) as unknown as Booking[];
-	const byId = new Map(bookings.map((b) => [b.id, b]));
-	// Bukti bayar & permintaan dari booking demo tidak masuk antrean admin.
-	const { data: demoRows } = await supabase
-		.from("client_bookings")
-		.select("id")
-		.eq("is_demo", true);
-	const demo = new Set((demoRows ?? []).map((d) => d.id as string));
-	const requests = (reqRes.data ?? []).filter((r) => !demo.has(r.booking_id));
-	const subs = (subsRes.data ?? []).filter((s) => !demo.has(s.booking_id));
-	const drafts = bookings.filter((b) => b.status === "draft");
-	const resmi = bookings.filter((b) => b.status === "resmi");
-	const error = subsRes.error ?? bookingsRes.error ?? reqRes.error;
+	const resmi = (resmiRes.data ?? []).map((b) =>
+		keAntrean(b as Record<string, unknown>),
+	);
+	const error = resmiRes.error ?? leadsRes.error;
 
 	return (
 		<Container size="lg" className="space-y-3 pb-6">
@@ -111,8 +54,8 @@ export default async function PortalBookingsPage() {
 					Booking Portal
 				</h1>
 				<p className="text-[13px] text-muted-foreground">
-					Booking yang dibuat klien sendiri di halaman booking. Cek bukti DP
-					lalu terima — event langsung dibuat dan DP tercatat.
+					Booking yang dibuat klien sendiri di halaman booking. Yang perlu dicek
+					juga tampil di Booking Masuk.
 				</p>
 			</div>
 
@@ -122,105 +65,7 @@ export default async function PortalBookingsPage() {
 				</p>
 			)}
 
-			<h2 className="pt-2 text-[15px] font-semibold">
-				Perlu dicek ({subs.length})
-			</h2>
-			{subs.length === 0 ? (
-				<EmptyState
-					icon={Globe}
-					title="Tidak ada bukti DP yang menunggu"
-					description="Bukti DP dari portal muncul di sini."
-				/>
-			) : (
-				<ul className="space-y-2">
-					{subs.map((s) => {
-						const b = byId.get(s.booking_id);
-						if (!b) return null;
-						const bank = (s.bank as unknown as { bank_name: string } | null)
-							?.bank_name;
-						return (
-							<li
-								key={s.id}
-								className="space-y-3 rounded-[16px] border border-border-subtle bg-card p-4 shadow-[var(--shadow-level-1)]"
-							>
-								<BookingSummary b={b} />
-								<p className="text-[13px]">
-									{s.kind === "dp" ? "DP" : "Pembayaran"}{" "}
-									<span data-nominal className="font-semibold tabular-nums">
-										{formatRupiah(Number(s.amount))}
-									</span>{" "}
-									ke {bank ?? "?"} · dari total{" "}
-									<span data-nominal className="tabular-nums">
-										{formatRupiah(Number(b.quoted_total))}
-									</span>{" "}
-									· diajukan {formatDateID(s.created_at)}
-								</p>
-								<PortalReviewActions
-									id={s.id}
-									kind={s.kind}
-									summary={`${b.detail.nama_acara ?? b.public_code} — ${s.kind === "dp" ? "DP" : "pembayaran"} ${formatRupiah(Number(s.amount))}`}
-								/>
-							</li>
-						);
-					})}
-				</ul>
-			)}
-
-			{requests.length > 0 && (
-				<>
-					<h2 className="pt-2 text-[15px] font-semibold">
-						Permintaan klien ({requests.length})
-					</h2>
-					<p className="text-[12.5px] text-muted-foreground">
-						Ubah tanggal atau batalkan event di halaman event seperti biasa
-						(refund juga manual), lalu tandai selesai di sini. Jadwal baru
-						disalin otomatis ke portal.
-					</p>
-					<ul className="space-y-2">
-						{requests.map((r) => {
-							const b = byId.get(r.booking_id);
-							return (
-								<li
-									key={r.id}
-									className="space-y-3 rounded-[16px] border border-border-subtle bg-card p-4"
-								>
-									{b && <BookingSummary b={b} />}
-									<p className="text-[13px]">
-										{r.kind === "batal" ? (
-											<>
-												<b>Minta batal</b> · perkiraan refund (kebijakan
-												website){" "}
-												<span data-nominal className="tabular-nums">
-													{formatRupiah(Number(r.refund_estimate ?? 0))}
-												</span>
-											</>
-										) : (
-											<>
-												<b>Minta pindah tanggal</b> ke{" "}
-												{formatDateID(r.new_date as string)}
-												{r.new_start
-													? ` jam ${String(r.new_start).slice(0, 5)}`
-													: ""}
-											</>
-										)}
-										{r.reason ? ` · "${r.reason}"` : ""} · diajukan{" "}
-										{formatDateID(r.created_at)}
-									</p>
-									{b?.event && (
-										<Link
-											href={`/operations/${b.event.project_id}`}
-											className="inline-block text-[13px] font-medium underline"
-										>
-											Buka event {b.event.project_id}
-										</Link>
-									)}
-									<PortalRequestActions id={r.id} />
-								</li>
-							);
-						})}
-					</ul>
-				</>
-			)}
+			<WebQueue />
 
 			{leads.length > 0 && (
 				<>
@@ -291,26 +136,6 @@ export default async function PortalBookingsPage() {
 			)}
 
 			<h2 className="pt-2 text-[15px] font-semibold">
-				Draf, belum DP ({drafts.length})
-			</h2>
-			<p className="text-[12.5px] text-muted-foreground">
-				Tidak menahan slot. Kedaluwarsa otomatis kalau tidak DP.
-			</p>
-			<ul className="space-y-2">
-				{drafts.map((b) => (
-					<li
-						key={b.id}
-						className="rounded-[16px] border border-border-subtle bg-card p-4"
-					>
-						<BookingSummary b={b} />
-						<p className="mt-1.5 text-[12.5px] text-muted-foreground">
-							Kedaluwarsa {formatDateID(b.expires_at)}
-						</p>
-					</li>
-				))}
-			</ul>
-
-			<h2 className="pt-2 text-[15px] font-semibold">
 				Sudah resmi ({resmi.length})
 			</h2>
 			<ul className="space-y-2">
@@ -332,60 +157,5 @@ export default async function PortalBookingsPage() {
 				))}
 			</ul>
 		</Container>
-	);
-}
-
-function BookingSummary({ b }: { b: Booking }) {
-	const pemesan = b.members.find((m) => m.role === "pemesan")?.person;
-	return (
-		<div>
-			<p className="truncate text-[15px] font-semibold">
-				{b.detail.nama_acara || "Acara tanpa nama"}{" "}
-				<span className="font-mono text-[12px] text-muted-foreground">
-					{b.public_code}
-				</span>
-			</p>
-			<div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-foreground/80">
-				<span className="inline-flex items-center gap-1.5">
-					<CalendarDays className="size-3.5 text-muted-foreground" />
-					{formatDateID(b.event_date)}
-					{b.start_time ? ` · ${b.start_time.slice(0, 5)}` : " · jam menyusul"}
-					{b.venue_city ? ` · ${b.venue_city}` : ""}
-				</span>
-				<span className="inline-flex items-center gap-1.5">
-					<Package className="size-3.5 text-muted-foreground" />
-					{PRODUCT_LABELS[b.service_type] ?? b.service_type} {b.package_hours}{" "}
-					jam
-					{b.unit_count > 1 ? ` · ${b.unit_count} unit` : ""}
-				</span>
-				<span className="inline-flex items-center gap-1.5">
-					<User className="size-3.5 text-muted-foreground" />
-					{pemesan ? `${pemesan.name ?? "-"} · ${pemesan.phone}` : "-"}
-				</span>
-			</div>
-			{b.promo && (
-				<p className="mt-1.5 text-[12.5px]">
-					<span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700">
-						Promo {b.promo.code}
-					</span>{" "}
-					{b.promo.label}
-					{b.promo.discount_idr > 0 && (
-						<>
-							{" "}
-							· potongan{" "}
-							<span data-nominal className="tabular-nums">
-								{formatRupiah(b.promo.discount_idr)}
-							</span>
-						</>
-					)}
-					{b.promo.redeemed_at ? " · sudah ditandai di Booth" : ""}
-					{b.promo.whatsapp_match === false && (
-						<span className="ml-1 text-amber-700">
-							· kode milik nomor lain (cek wajar/tidak)
-						</span>
-					)}
-				</p>
-			)}
-		</div>
 	);
 }
