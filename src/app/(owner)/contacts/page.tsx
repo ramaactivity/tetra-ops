@@ -1,97 +1,67 @@
-import { Briefcase, FileSpreadsheet, Handshake, Users } from "lucide-react";
+import { Archive } from "lucide-react";
 import Link from "next/link";
-import { type StatItem, StatRow } from "@/components/catalog/stat-tile";
-import {
-	type ContactRow,
-	ContactsExplorer,
-} from "@/components/contacts/contacts-explorer";
+import { KlienExplorer } from "@/components/contacts/klien-explorer";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { buttonVariants } from "@/components/ui/button";
+import { daftarKlien, type EventKontak } from "@/lib/contacts/klien";
+import { todayWIB } from "@/lib/dates";
+import { phoneTail } from "@/lib/leads/contacts";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function ContactsListPage({
-	searchParams,
-}: {
-	searchParams: Promise<{ type?: string }>;
-}) {
-	const { type } = await searchParams;
+export const dynamic = "force-dynamic";
+
+/**
+ * Kontak › Klien (audit kontak #5): diturunkan dari event, jadi klien baru
+ * otomatis masuk dan nomor yang diubah di Edit booking langsung terlihat.
+ * Tabel kontak lama (impor) tetap ada di /contacts/arsip.
+ */
+export default async function KlienPage() {
 	const supabase = await createClient();
-	const { data, error } = await supabase
-		.from("contacts")
-		.select("id, legacy_contact_id, type, name, phone, email, notes, is_active")
-		.eq("is_active", true)
-		.order("type", { ascending: true, nullsFirst: false })
-		.order("name", { ascending: true })
-		.limit(500);
-
-	if (error) {
-		return (
-			<div className="border-destructive bg-destructive/10 rounded-md border p-4">
-				<p className="text-destructive text-sm font-medium">
-					Gagal memuat contacts: {error.message}
-				</p>
-			</div>
-		);
-	}
-
-	const contacts = (data ?? []) as ContactRow[];
-	const counts = contacts.reduce<Record<string, number>>((acc, c) => {
-		const k = c.type ?? "other";
-		acc[k] = (acc[k] ?? 0) + 1;
-		return acc;
-	}, {});
-
-	const stats: StatItem[] = [
-		{
-			label: "Total Kontak",
-			value: String(contacts.length),
-			hint: "kontak aktif",
-			icon: Users,
-		},
-		{
-			label: "Booker",
-			value: String(counts.booker ?? 0),
-			hint: "pemesan",
-			icon: Briefcase,
-		},
-		{
-			label: "Client",
-			value: String(counts.client ?? 0),
-			hint: "klien akhir",
-			icon: Users,
-			accent: "info",
-		},
-		{
-			label: "Vendor",
-			value: String(counts.vendor ?? 0),
-			hint: "partner organizer",
-			icon: Handshake,
-			accent: "emerald",
-		},
-	];
+	const [events, { data: vendors, error: vErr }] = await Promise.all([
+		fetchAllRows<EventKontak>(
+			(from, to) =>
+				supabase
+					.from("events")
+					.select(
+						"project_id, event_title, event_date, status, channel, vendor_name, vendor_contact, client_name, client_org, client_wa, klien_wa, client_instagram",
+					)
+					.is("deleted_at", null)
+					.order("event_date")
+					.order("id")
+					.range(from, to),
+			"events",
+		),
+		supabase.from("contacts").select("phone").eq("type", "vendor"),
+	]);
+	if (vErr) throw new Error(`contacts: ${vErr.message}`);
+	const nomorVendor = new Set(
+		(vendors ?? [])
+			.map((v) => phoneTail(v.phone as string | null))
+			.filter((t): t is string => !!t),
+	);
+	const klien = daftarKlien(events, todayWIB(), nomorVendor);
+	const tanpaNomor = klien.filter((k) => !k.wa).length;
 
 	return (
 		<Container size="xl" className="space-y-3">
 			<SectionHeader
 				as="h1"
 				eyebrow="Kontak"
-				title="Daftar Kontak"
-				description="Master kontak: bookers, clients, PIC event, vendor. Diresolve otomatis saat import projects via Contact_ID legacy."
+				title="Klien"
+				description={`${klien.length} klien dari semua event, otomatis. Nomor & nama diubah lewat Edit booking acaranya.${tanpaNomor ? ` ${tanpaNomor} klien belum punya nomor sendiri (yang tercatat nomor WO/pemesan).` : ""}`}
 				actions={
 					<Link
-						href="/contacts/import"
-						className={buttonVariants({ variant: "default", size: "sm" })}
+						href="/contacts/arsip"
+						className={buttonVariants({ variant: "outline", size: "sm" })}
 					>
-						<FileSpreadsheet className="size-4" />
-						<span className="hidden sm:inline">Impor</span>
+						<Archive className="size-4" />
+						<span className="hidden sm:inline">Arsip impor</span>
 					</Link>
 				}
 			/>
-
-			<StatRow stats={stats} />
-
-			<ContactsExplorer contacts={contacts} initialType={type?.trim()} />
+			<KlienExplorer klien={klien} />
 		</Container>
 	);
 }

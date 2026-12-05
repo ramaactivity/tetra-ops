@@ -36,7 +36,7 @@ export default function ContactsImportPage() {
 					headerAliases: CONTACT_HEADER_ALIASES,
 					checkDuplicates: checkContactDuplicates,
 					commit: commitContactImport,
-					backHref: "/contacts",
+					backHref: "/contacts/arsip",
 					backLabel: "Kontak",
 					sampleCsv: SAMPLE_CONTACT_CSV,
 				}}

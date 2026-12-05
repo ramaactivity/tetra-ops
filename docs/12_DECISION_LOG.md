@@ -1986,3 +1986,14 @@ Rama: desain frame punya kolom sendiri di booking engine (bukan catatan crew), d
 6. **GET /api/bot/frame?kode=** (Bearer AVAILABILITY_API_TOKEN): 200 `{ok:true, kode, nama, ukuran, orientasi, preview_url, katalog_siap}` (hanya template aktif & tidak diarsip Booth; preview_url signed 6 jam) · 404 `{ok:false, katalog_siap}`. Kode dinormalkan ("4r 07" → 4R-07).
 7. **Tahap 4 (live):** kartu Antrean Desain menampilkan template yang dipilih / dirujuk (pratinjau + kode · nama + ukuran template), tanda kuning "Template 2R-07 → dibuat ukuran 4R" kalau ukuran template beda dengan pesanan, "Ubahan klien" tebal tepat di bawah template, dan brief berlabel baku (`BRIEF_LABEL`, urutan `BRIEF_KEYS`; kunci lain tetap tampil).
 8. **Referensi klien (Rama 5 Des):** poster, flyer, banner, key visual yang dikirim klien sebagai bahan desain custom = `design_files` kind `referensi` (tabel yang sama dengan unggahan klien di portal). Tim menempelkan referensi dari WA di kartu Antrean Desain ("Tambah referensi dari WA", beberapa file sekaligus, gambar/PDF, R2 `…/desain/<req>/tim/`), tampil sebagai pratinjau, bisa dihapus kalau salah tempel. Penerusan otomatis gambar dari bot = langkah berikut, perlu kontrak dengan sesi HERMES.
+
+## DR-089: Kontak › Klien diturunkan dari event (audit kontak #5, Rama 5 Des 2026)
+
+### Context
+Audit kontak: halaman /contacts membaca tabel `contacts` hasil impor lama — klien baru tidak pernah masuk (33 event baru tanpa kartu kontak), ada kartu dobel, 45 kontak tanpa jenis. Rama menyetujui rekomendasi: daftar klien diturunkan dari event, bukan tabel isian manual.
+
+### Decision
+1. /contacts = **Klien**: satu baris per orang, dihitung tiap kali halaman dibuka dari event yang tidak dihapus & tidak batal (`daftarKlien`, src/lib/contacts/klien.ts, murni + test). Kunci = nomor klien (`klien_wa`, kalau kosong `client_wa`, 9 digit terakhir). Nomor/nama diubah lewat Edit booking — tidak ada isian kedua yang bisa basi.
+2. **Nomor WO bukan klien.** Event lewat vendor tanpa `klien_wa` yang `client_wa`-nya nomor WO (sama dengan kontak vendornya di event mana pun, atau nomor kartu vendor) → klien dikelompokkan per nama, kolom WA "Belum ada", nomor WO tampil sebagai "pemesan". Mencegah satu nomor WO jadi "klien 13 acara". Data 5 Des: 175 klien dari 182 event; 38 event bernomor WO, 67 bernomor kosong/"-" (64 di antaranya event lama hasil migrasi).
+3. Kolom: Klien · WA klien · Acara (jumlah + berikutnya/terakhir, tautan ke event) · Lewat/pemesan · Instagram; filter Ada acara mendatang / Sudah lewat; cari nama/nomor/IG/WO.
+4. Tabel `contacts` **tidak dihapus**: tetap dipakai kartu vendor & impor legacy. Halaman lamanya pindah ke /contacts/arsip ("Arsip impor"); /vendors "Lihat kontak" dan /contacts/import mengarah ke sana.

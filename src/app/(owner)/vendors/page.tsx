@@ -359,7 +359,7 @@ export default async function VendorsListPage({
 				actions={
 					<div className="flex items-center gap-2">
 						<Link
-							href="/contacts?type=vendor"
+							href="/contacts/arsip?type=vendor"
 							className={buttonVariants({ variant: "outline", size: "sm" })}
 						>
 							<FileSpreadsheet className="size-4" />

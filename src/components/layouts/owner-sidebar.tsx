@@ -267,7 +267,7 @@ const NAV_SECTIONS: NavSection[] = [
 				label: "Kontak",
 				icon: Contact,
 				children: [
-					{ href: "/contacts", label: "Daftar Kontak", icon: Users },
+					{ href: "/contacts", label: "Klien", icon: Users },
 					{ href: "/vendors", label: "Vendor", icon: Handshake },
 					{ href: "/venues", label: "Venue", icon: Building2 },
 				],
