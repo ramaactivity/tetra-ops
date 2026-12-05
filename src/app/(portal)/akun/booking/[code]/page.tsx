@@ -398,6 +398,8 @@ export default async function BookingDetailPage({
 	// Klien undangan WO: jadwal & pembatalan diurus WO.
 	const canChange = active && days >= 0 && !(hasWo && b.role === "pemilik");
 	const to = (t: Tab) => (t === "ringkasan" ? base : `${base}?tab=${t}`);
+	// Sesudah acara: booking ulang dengan paket yang sama terpilih (wizard membaca ?paket=).
+	const pesanLagi = `/booking?paket=${encodeURIComponent(b.service_type)}`;
 	// Menu menyembunyikan Pembayaran, tapi ?tab=pembayaran tetap bisa diketik.
 	if (!seeMoney && tab === "pembayaran") redirect(to("ringkasan"));
 
@@ -484,22 +486,32 @@ export default async function BookingDetailPage({
 											title: "Galeri foto sudah siap",
 											body: `${photos} foto dari acaramu bisa dilihat dan diunduh.`,
 											cta: { label: "Lihat galeri", href: to("galeri") },
+											link: {
+												label: "Pesan Tetra lagi untuk acara berikutnya",
+												href: pesanLagi,
+											},
 											tone: "mint",
 											stage: 5,
 										}
-									: {
-											title:
-												days > 0
-													? `Sampai jumpa ${days} hari lagi!`
-													: days === 0
-														? "Hari ini acaramu!"
-														: "Terima kasih sudah memakai Tetra",
-											body: !designDone
-												? "Tim desain sedang menyiapkan frame-mu. Kami kabari lewat WhatsApp."
-												: "Semua sudah siap. Kalau ada perubahan, chat admin, ya.",
-											tone: "mint",
-											stage: days < 0 ? 5 : days === 0 || designDone ? 4 : 2,
-										};
+									: days < 0
+										? {
+												title: "Terima kasih sudah memakai Tetra",
+												body: "Ada acara berikutnya? Paket yang sama sudah kami pilihkan, tinggal pilih tanggal.",
+												cta: { label: "Pesan lagi", href: pesanLagi },
+												tone: "mint",
+												stage: 5,
+											}
+										: {
+												title:
+													days > 0
+														? `Sampai jumpa ${days} hari lagi!`
+														: "Hari ini acaramu!",
+												body: !designDone
+													? "Tim desain sedang menyiapkan frame-mu. Kami kabari lewat WhatsApp."
+													: "Semua sudah siap. Kalau ada perubahan, chat admin, ya.",
+												tone: "mint",
+												stage: days === 0 || designDone ? 4 : 2,
+											};
 
 	const payAlert =
 		canPay &&

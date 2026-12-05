@@ -143,6 +143,8 @@ export type NextStep = {
 	title: string;
 	body: string;
 	cta?: { label: string; href: string; external?: boolean };
+	/** Tautan teks kedua di bawah isi (mis. "Pesan lagi" di samping "Lihat galeri"). */
+	link?: { label: string; href: string };
 	tone: "butter" | "mint" | "sky" | "coral";
 	/** Indeks tahap aktif di garis status 0..5 (Booking → Galeri). */
 	stage: number;
@@ -205,6 +207,21 @@ export function NextStepCard({ s }: { s: NextStep }) {
 					>
 						{s.body}
 					</div>
+					{s.link && (
+						<a
+							href={s.link.href}
+							style={{
+								display: "inline-block",
+								marginTop: 8,
+								fontSize: 14,
+								fontWeight: 600,
+								color: INK,
+								textUnderlineOffset: 3,
+							}}
+						>
+							{s.link.label}
+						</a>
+					)}
 				</div>
 				{s.cta && (
 					<a
