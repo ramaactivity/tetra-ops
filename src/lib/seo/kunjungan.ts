@@ -13,8 +13,11 @@ export const SKEMA_KUNJUNGAN = z.object({
 	city: z.string().max(100).nullish(),
 	country: z.string().max(4).nullish(),
 	visitor: z.string().regex(/^[0-9a-f]{8,64}$/),
-	/** Kosong = kunjungan halaman. buka-form = tombol WA diklik (mini-form terbuka), klik-wa = WhatsApp dibuka. */
-	event: z.enum(["buka-form", "klik-wa"]).nullish(),
+	/**
+	 * Kosong = kunjungan halaman. buka-form = tombol WA diklik (mini-form terbuka), klik-wa = WhatsApp dibuka,
+	 * klik-booking = tombol "Booking online" ke booking.tetraphoto.com (DR-091 P2 #15).
+	 */
+	event: z.enum(["buka-form", "klik-wa", "klik-booking"]).nullish(),
 	label: z
 		.string()
 		.regex(/^[a-z0-9-]{1,40}$/)

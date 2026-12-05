@@ -55,6 +55,18 @@ test("skema: event & label dibatasi, path wajib diawali /", () => {
 		SKEMA_KUNJUNGAN.safeParse({ ...dasar, event: "klik-wa", label: "header" })
 			.success,
 	);
+	assert.ok(
+		SKEMA_KUNJUNGAN.safeParse({
+			...dasar,
+			event: "klik-booking",
+			label: "hero",
+		}).success,
+	);
+	// 'wizard' hanya dari /api/portal/langkah, tidak lewat jembatan website.
+	assert.equal(
+		SKEMA_KUNJUNGAN.safeParse({ ...dasar, event: "wizard" }).success,
+		false,
+	);
 	assert.equal(
 		SKEMA_KUNJUNGAN.safeParse({ ...dasar, event: "hapus" }).success,
 		false,
