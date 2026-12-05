@@ -274,6 +274,24 @@ function useBooking(p: Props) {
 			}),
 		[p.addons, s.adds, s.pkg, frameDb, s.city],
 	);
+	// Corong booking (DR-091 P2 #15): tiap layar dilaporkan sekali per kunjungan halaman → Website › Pengunjung.
+	const dilapor = useRef(new Set<Screen>());
+	useEffect(() => {
+		if (dilapor.current.has(s.screen)) return;
+		dilapor.current.add(s.screen);
+		const body = JSON.stringify({
+			langkah: s.screen,
+			ref: document.referrer || null,
+			utm: new URLSearchParams(location.search).get("utm_source"),
+		});
+		// sendBeacon tetap terkirim walau halaman ditutup; tanpa dukungan → fetch keepalive.
+		if (!navigator.sendBeacon?.("/api/portal/langkah", body))
+			fetch("/api/portal/langkah", {
+				method: "POST",
+				body,
+				keepalive: true,
+			}).catch(() => {});
+	}, [s.screen]);
 	// Mingle Polaroid: Layout Polaroid (khusus Mingle) ikut otomatis — itulah
 	// selisih harganya (Rama 4 Des 2026); lepas lagi saat ukuran/paket berganti.
 	const layoutPol = p.addons.find((a) => a.name === LAYOUT_POLAROID_MINGLE);

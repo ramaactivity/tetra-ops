@@ -1,9 +1,4 @@
-import {
-	Eye,
-	MessageCircle,
-	TrendingUp,
-	Users,
-} from "lucide-react";
+import { Eye, MessageCircle, TrendingUp, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -40,6 +35,10 @@ type Ringkas = {
 	wa_asal: Baris[];
 	wa_halaman: Baris[];
 	wa_sumber: Baris[];
+	booking: number;
+	booking_asal: Baris[];
+	corong: Baris[];
+	corong_sumber: Baris[];
 };
 
 const angka = (n: number) => new Intl.NumberFormat("id-ID").format(n);
@@ -77,6 +76,26 @@ const ASAL_WA: Record<string, string> = {
 	artikel: "Artikel",
 	lain: "Lainnya",
 };
+
+/** Layar wizard booking.tetraphoto.com, urut seperti dilalui klien (DR-091 P2 #15). */
+const LANGKAH: [string, string][] = [
+	["intro", "Buka halaman booking"],
+	["type", "Pilih jenis acara"],
+	["date", "Pilih tanggal"],
+	["city", "Pilih kota"],
+	["pkg", "Pilih paket"],
+	["dur", "Pilih durasi"],
+	["fmt", "Pilih ukuran cetak"],
+	["backdrop", "Pilih backdrop"],
+	["add", "Tambahan"],
+	["title", "Nama di cetakan"],
+	["design", "Desain frame"],
+	["contact", "Isi nama & nomor WA"],
+	["otp", "Verifikasi WA"],
+	["dash", "Kenalan dengan dashboard"],
+	["review", "Ringkasan"],
+	["done", "Booking terkirim"],
+];
 
 const NAMA_SUMBER: Record<string, string> = {
 	Langsung: "Langsung / tautan tanpa asal",
@@ -303,6 +322,10 @@ export default async function PengunjungPage({
 				</>
 			)}
 
+			{d.booking || d.corong.length ? (
+				<BookingOnline d={d} hari={hari} />
+			) : null}
+
 			<p className="text-muted-foreground max-w-3xl text-xs text-pretty">
 				{mulai ? `Tercatat sejak ${tglPendek(mulai)}. ` : ""}Tiap halaman yang
 				dibuka dihitung sekali. Pengunjung dikenali dengan kode acak yang
@@ -311,6 +334,45 @@ export default async function PengunjungPage({
 				jaringan internetnya.
 			</p>
 		</Container>
+	);
+}
+
+/** Tombol "Booking online" di website + sampai langkah mana orang berhenti di wizard. */
+function BookingOnline({ d, hari }: { d: Ringkas; hari: number }) {
+	const peta = new Map(d.corong.map((b) => [b.kunci, b.jumlah]));
+	const corong = LANGKAH.filter(([k]) => peta.has(k)).map(([k]) => ({
+		kunci: k,
+		jumlah: peta.get(k) ?? 0,
+	}));
+	const nama = new Map(LANGKAH);
+	const awal = Math.max(1, ...corong.map((b) => b.jumlah));
+	return (
+		<section className={cn(KARTU, "p-4 sm:p-6")}>
+			<h2 className="type-heading">Booking online</h2>
+			<p className="text-muted-foreground mt-1 text-sm text-pretty">
+				Tombol Booking online di website diklik {angka(d.booking)} kali dalam{" "}
+				{hari} hari. Di halaman booking, angka tiap langkah = orang yang sampai
+				ke sana; selisihnya = yang berhenti di langkah sebelumnya.
+			</p>
+			<div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))] lg:items-start">
+				<Daftar
+					judul="Sampai langkah mana"
+					baris={corong}
+					nama={(k) => nama.get(k) ?? k}
+					persenDari={awal}
+				/>
+				<Daftar
+					judul="Tombol Booking online yang diklik"
+					baris={d.booking_asal}
+					nama={(k) => ASAL_WA[k] ?? k}
+				/>
+				<Daftar
+					judul="Orang di halaman booking datang dari"
+					baris={d.corong_sumber}
+					nama={(k) => NAMA_SUMBER[k] ?? k}
+				/>
+			</div>
+		</section>
 	);
 }
 
@@ -358,13 +420,16 @@ function Daftar({
 	baris,
 	nama,
 	sub,
+	persenDari,
 }: {
 	judul: string;
 	baris: Baris[];
 	nama: (k: string) => string;
 	sub?: (b: Baris) => string;
+	/** Persen terhadap angka ini (corong: langkah pertama), bukan terhadap jumlah semua baris. */
+	persenDari?: number;
 }) {
-	const total = baris.reduce((s, b) => s + b.jumlah, 0) || 1;
+	const total = persenDari ?? (baris.reduce((s, b) => s + b.jumlah, 0) || 1);
 	const maks = Math.max(1, ...baris.map((b) => b.jumlah));
 	return (
 		<div>
