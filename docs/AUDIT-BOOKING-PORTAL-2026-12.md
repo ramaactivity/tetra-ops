@@ -296,10 +296,16 @@ Booth landing / ?promo= ──────────────────�
     cincin sage-deep; Geist Mono dibuang (angka Plus Jakarta tabular); dekorasi lingkaran & emoji halaman masuk dibuang.
     Diperiksa screenshot HP 390 + desktop 1230: pembuka, tanggal, lokasi, paket, dashboard (ringkasan/data/desain),
     daftar booking, undangan.
-    ⏳ Foto asli: repo tidak punya foto Tetra; contoh cetakan masih ikon (foto klien butuh izin). Menunggu Rama
-    menyediakan 3–4 foto berizin (strip 2×6, 4R, suasana booth).
+    ⏳ Foto asli: contoh cetakan masih ikon. 5 Des Rama: semua klien sudah setuju fotonya dipakai → tinggal cari
+    sumber foto (repo tidak punya; galeri/R2/Booth) dan pasang di PrintPreview.
     ⏳ Memecah `wizard.tsx`/`steps.tsx` belum dikerjakan (migrasi cukup lewat token & penggantian massal).
-18. Hero "Cek tanggal acaramu" (tanggal dulu), tombol "Tanya admin" mengambang, Snapbook satu kartu + varian.
+18. ✅ Tanggal dulu + Tanya admin + Snapbook satu kartu (c03ee7e3). Tombol utama pembuka = "Cek tanggal acaramu" →
+    lembar kalender ketersediaan (bottom sheet di HP, dialog di desktop; komponen `MonthCal` sama dengan langkah
+    tanggal) → "Booking tanggal ini" masuk wizard dengan tanggal terisi; "Belum tahu tanggalnya? Mulai booking" tetap
+    ada. "Masuk" pindah ke pojok kanan atas HP. Tombol "Tanya admin" melayang di HP (di atas bar bawah, hilang di
+    langkah OTP) + link panel kiri desktop → WA berisi ringkasan acara/tanggal/kota/paket. Lima tier Snapbook jadi
+    satu kartu + pilihan jumlah tamu (fieldset, satu tier lewat `pickAddon`). Kalender terkunci saat ketersediaan
+    dimuat dan menulis "belum bisa dicek, admin yang memastikan" kalau gagal (dulu diam = semua tampak kosong).
 19. Garis status ala "Pesanan saya" di dashboard klien.
 20. ✅ Diet bundle + kerapian teknis (7b0f9984, cbd05bca): `randomCode/newWaCode/newToken/sha256` pindah ke
     `src/lib/portal/crypto.ts` (hanya server); guard test menjaga `core.ts` bebas `node:crypto`. JS halaman booking di

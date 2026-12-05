@@ -4,15 +4,7 @@
  * Primitif booking v4: contoh cetakan (Print Preview), chip ikon, stepper,
  * baris error, tombol berlapis. Nilai px persis prototipe docs/design/booking-v4.
  */
-import {
-	Heart,
-	Laugh,
-	type LucideIcon,
-	Minus,
-	PartyPopper,
-	Plus,
-	Smile,
-} from "lucide-react";
+import { type LucideIcon, Minus, Plus } from "lucide-react";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -61,7 +53,7 @@ export type PvProps = {
 	rot?: string;
 };
 
-/** Contoh cetakan berisi ikon (bukan foto klien — alasan consent). */
+/** Contoh cetakan berisi foto booth asli Tetra (klien sudah setuju, 5 Des 2026; sumber galeri tetraphoto.com). */
 export function PrintPreview({
 	fmt,
 	title,
@@ -83,26 +75,20 @@ export function PrintPreview({
 		display: "flex",
 		flexDirection: "column",
 	};
-	const slot = (
-		h: number,
-		bg: string,
-		Icon: LucideIcon,
-		sz: number,
-		r: number,
-	) => (
-		<div
+	const slot = (h: number, bg: string, src: string, r: number) => (
+		// biome-ignore lint/performance/noImgElement: foto contoh kecil statis (≤30 KB), tanpa optimasi.
+		<img
+			src={src}
+			alt=""
 			style={{
 				height: h,
+				width: "100%",
 				flex: "none",
 				borderRadius: r,
 				background: bg,
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
+				objectFit: "cover",
 			}}
-		>
-			<Icon size={sz} strokeWidth={2} style={{ opacity: 0.45 }} />
-		</div>
+		/>
 	);
 	const caption = (k: number, tz: number, dz: number, gap: number) => (
 		<div
@@ -155,22 +141,22 @@ export function PrintPreview({
 		>
 			{fmt === "strip" && (
 				<div style={{ ...frame, width: 110, padding: 7, gap: 5 }}>
-					{slot(66, t.s1, Smile, 20, 3)}
-					{slot(66, t.s2, Laugh, 20, 3)}
-					{slot(66, t.s3, Heart, 20, 3)}
+					{slot(66, t.s1, "/portal/contoh/strip-1.webp", 3)}
+					{slot(66, t.s2, "/portal/contoh/strip-2.webp", 3)}
+					{slot(66, t.s3, "/portal/contoh/strip-3.webp", 3)}
 					{caption(5.5, 11.5, 6.5, 4)}
 				</div>
 			)}
 			{fmt === "4r" && (
 				<div style={{ ...frame, width: 220, padding: 9, gap: 6 }}>
-					{slot(126, t.s1, Smile, 30, 4)}
-					{slot(126, t.s2, PartyPopper, 30, 4)}
+					{slot(126, t.s1, "/portal/contoh/4r-1.webp", 4)}
+					{slot(126, t.s2, "/portal/contoh/4r-2.webp", 4)}
 					{caption(6, 14, 7.5, 3)}
 				</div>
 			)}
 			{fmt === "polaroid" && (
 				<div style={{ ...frame, width: 257, padding: "12px 12px 0" }}>
-					{slot(240, t.s1, Smile, 44, 3)}
+					{slot(240, t.s1, "/portal/contoh/polaroid.webp", 3)}
 					{caption(6, 17, 8, 3)}
 				</div>
 			)}
