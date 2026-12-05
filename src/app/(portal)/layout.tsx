@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { portalBase } from "@/lib/app-url";
 import "./portal.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -21,6 +22,16 @@ export const metadata: Metadata = {
 	},
 	description:
 		"Booking photobooth Tetra langsung: pilih paket, cek jadwal, bayar DP, dan pantau acaramu.",
+	// Pratinjau link di WA/IG (DR-091 P2 #13); tetap noindex.
+	metadataBase: new URL(portalBase()),
+	openGraph: {
+		title: "Booking Tetra Photobooth",
+		description:
+			"Cek tanggal kosong, pilih paket, bayar DP, dan pantau acaramu dari HP.",
+		siteName: "Tetra Photobooth",
+		locale: "id_ID",
+		type: "website",
+	},
 	robots: { index: false, follow: false },
 	manifest: null,
 };
