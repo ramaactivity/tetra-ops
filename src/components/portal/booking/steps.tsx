@@ -56,7 +56,7 @@ import {
 	THEMES,
 	TIMES,
 } from "./content";
-import type { Draft } from "./logic";
+import type { Draft, YMD } from "./logic";
 import {
 	B,
 	Dot,
@@ -145,7 +145,7 @@ function TypeStep({ x }: { x: Ctx }) {
 	return (
 		<div
 			style={{
-				padding: "20px 16px 140px",
+				padding: "20px 16px 168px",
 				display: "grid",
 				gridTemplateColumns: "repeat(2,minmax(0,1fr))",
 				gap: 10,
@@ -204,14 +204,171 @@ function TypeStep({ x }: { x: Ctx }) {
 
 // ── 1b Tanggal + jam ────────────────────────────────────────────────────────
 
-function DateStep({ x }: { x: Ctx }) {
+/** Kalender bulan + tanda penuh. Dipakai langkah tanggal & "Cek tanggal" di pembuka. */
+export function MonthCal({
+	x,
+	onPick,
+}: {
+	x: Ctx;
+	onPick: (d: YMD & { full: boolean }) => void;
+}) {
 	const s = x.s;
-	const ok = !!s.date && !s.date.full;
-	const calOpen = !(s.calShut && ok);
 	const { y, m } = s.cal;
 	const lead = (new Date(y, m, 1).getDay() + 6) % 7;
 	const nd = new Date(y, m + 1, 0).getDate();
 	const atMin = y < x.today.y || (y === x.today.y && m <= x.today.m);
+	// Tanggal penuh bulan ini belum termuat → jangan bisa dipilih (nanti terbaca "tersedia" padahal penuh).
+	const wait = !x.calReady && !x.calFailed;
+	return (
+		<>
+			<div
+				style={col(4, {
+					background: "#fcfcfa",
+					border: B,
+					borderRadius: 20,
+					padding: "8px 10px 12px",
+				})}
+			>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+					}}
+				>
+					<button
+						type="button"
+						aria-label="Bulan sebelumnya"
+						disabled={atMin}
+						onClick={() =>
+							x.set({ cal: m ? { y, m: m - 1 } : { y: y - 1, m: 11 } })
+						}
+						style={calNav(atMin ? 0.25 : 1)}
+					>
+						‹
+					</button>
+					<span style={{ fontSize: 16, fontWeight: 600 }}>
+						{x.monthName(m)} {y}
+					</span>
+					<button
+						type="button"
+						aria-label="Bulan berikutnya"
+						onClick={() =>
+							x.set({
+								cal: m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 },
+							})
+						}
+						style={calNav(1)}
+					>
+						›
+					</button>
+				</div>
+				<div
+					aria-hidden
+					style={{
+						display: "grid",
+						gridTemplateColumns: "repeat(7,minmax(0,1fr))",
+						textAlign: "center",
+						fontSize: 12,
+						fontWeight: 600,
+						color: "#5A6166",
+						height: 24,
+						alignItems: "center",
+					}}
+				>
+					{["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => (
+						<span key={d}>{d}</span>
+					))}
+				</div>
+				<div
+					style={{
+						display: "grid",
+						gridTemplateColumns: "repeat(7,minmax(0,1fr))",
+						gap: 3,
+					}}
+				>
+					{Array.from({ length: lead }, (_, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: sel kosong pengisi awal bulan.
+						<span key={`l${i}`} />
+					))}
+					{Array.from({ length: nd }, (_, i) => {
+						const d = i + 1;
+						const past = x.isPast(y, m, d);
+						const full = !past && x.isFull(y, m, d);
+						const sel = s.date?.y === y && s.date.m === m && s.date.d === d;
+						return (
+							<button
+								key={d}
+								type="button"
+								disabled={past || wait}
+								aria-pressed={sel}
+								aria-label={`${d} ${x.monthName(m)}${full ? ", penuh" : ""}`}
+								onClick={() => onPick({ y, m, d, full })}
+								style={{
+									height: 44,
+									padding: 0,
+									border: sel ? B : "1.5px solid transparent",
+									borderRadius: 999,
+									background: sel
+										? full
+											? "#F1D6C6"
+											: "#C3DACB"
+										: "transparent",
+									color: past ? "#C5CAC3" : full ? "#8A9095" : INK,
+									textDecoration: full ? "line-through" : "none",
+									...mono,
+									fontSize: 15,
+									fontWeight: sel ? 800 : 500,
+									transition: "background 120ms",
+								}}
+							>
+								{d}
+							</button>
+						);
+					})}
+				</div>
+			</div>
+			<div
+				style={{
+					display: "flex",
+					gap: 14,
+					fontSize: 12,
+					fontWeight: 600,
+					color: "#5A6166",
+					padding: "0 4px",
+				}}
+			>
+				<span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+					<span
+						style={{
+							width: 12,
+							height: 12,
+							borderRadius: 4,
+							background: "#C3DACB",
+							border: B,
+						}}
+					/>
+					Pilihanmu
+				</span>
+				<span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+					<span style={{ textDecoration: "line-through", ...mono }}>17</span>
+					Penuh
+				</span>
+			</div>
+			{x.calFailed && (
+				<span style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}>
+					Ketersediaan bulan ini belum bisa dicek. Tanggal tetap bisa dipilih,
+					admin yang memastikan.
+				</span>
+			)}
+		</>
+	);
+}
+
+function DateStep({ x }: { x: Ctx }) {
+	const s = x.s;
+	const ok = !!s.date && !s.date.full;
+	const calOpen = !(s.calShut && ok);
 	return (
 		<>
 			<div
@@ -258,147 +415,7 @@ function DateStep({ x }: { x: Ctx }) {
 						</button>
 					</div>
 				)}
-				{calOpen && (
-					<>
-						<div
-							style={col(4, {
-								background: "#fcfcfa",
-								border: B,
-								borderRadius: 20,
-								padding: "8px 10px 12px",
-							})}
-						>
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "space-between",
-								}}
-							>
-								<button
-									type="button"
-									aria-label="Bulan sebelumnya"
-									disabled={atMin}
-									onClick={() =>
-										x.set({ cal: m ? { y, m: m - 1 } : { y: y - 1, m: 11 } })
-									}
-									style={calNav(atMin ? 0.25 : 1)}
-								>
-									‹
-								</button>
-								<span style={{ fontSize: 16, fontWeight: 600 }}>
-									{x.monthName(m)} {y}
-								</span>
-								<button
-									type="button"
-									aria-label="Bulan berikutnya"
-									onClick={() =>
-										x.set({
-											cal: m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 },
-										})
-									}
-									style={calNav(1)}
-								>
-									›
-								</button>
-							</div>
-							<div
-								aria-hidden
-								style={{
-									display: "grid",
-									gridTemplateColumns: "repeat(7,minmax(0,1fr))",
-									textAlign: "center",
-									fontSize: 12,
-									fontWeight: 600,
-									color: "#5A6166",
-									height: 24,
-									alignItems: "center",
-								}}
-							>
-								{["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => (
-									<span key={d}>{d}</span>
-								))}
-							</div>
-							<div
-								style={{
-									display: "grid",
-									gridTemplateColumns: "repeat(7,minmax(0,1fr))",
-									gap: 3,
-								}}
-							>
-								{Array.from({ length: lead }, (_, i) => (
-									// biome-ignore lint/suspicious/noArrayIndexKey: sel kosong pengisi awal bulan.
-									<span key={`l${i}`} />
-								))}
-								{Array.from({ length: nd }, (_, i) => {
-									const d = i + 1;
-									const past = x.isPast(y, m, d);
-									const full = !past && x.isFull(y, m, d);
-									const sel =
-										s.date?.y === y && s.date.m === m && s.date.d === d;
-									return (
-										<button
-											key={d}
-											type="button"
-											disabled={past}
-											aria-pressed={sel}
-											aria-label={`${d} ${x.monthName(m)}${full ? ", penuh" : ""}`}
-											onClick={() => x.pickDate({ y, m, d, full })}
-											style={{
-												height: 44,
-												padding: 0,
-												border: sel ? B : "1.5px solid transparent",
-												borderRadius: 999,
-												background: sel
-													? full
-														? "#F1D6C6"
-														: "#C3DACB"
-													: "transparent",
-												color: past ? "#C5CAC3" : full ? "#8A9095" : INK,
-												textDecoration: full ? "line-through" : "none",
-												...mono,
-												fontSize: 15,
-												fontWeight: sel ? 800 : 500,
-												transition: "background 120ms",
-											}}
-										>
-											{d}
-										</button>
-									);
-								})}
-							</div>
-						</div>
-						<div
-							style={{
-								display: "flex",
-								gap: 14,
-								fontSize: 12,
-								fontWeight: 600,
-								color: "#5A6166",
-								padding: "0 4px",
-							}}
-						>
-							<span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-								<span
-									style={{
-										width: 12,
-										height: 12,
-										borderRadius: 4,
-										background: "#C3DACB",
-										border: B,
-									}}
-								/>
-								Pilihanmu
-							</span>
-							<span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-								<span style={{ textDecoration: "line-through", ...mono }}>
-									17
-								</span>
-								Penuh
-							</span>
-						</div>
-					</>
-				)}
+				{calOpen && <MonthCal x={x} onPick={x.pickDate} />}
 				{ok && !s.calShut && (
 					<Notice kind="ok" shadow>
 						<b>{x.dateLong}</b> masih tersedia!
@@ -1507,9 +1524,15 @@ function BackdropBlock({ x, standalone }: { x: Ctx; standalone?: boolean }) {
 // ── 3 Tambahan ──────────────────────────────────────────────────────────────
 
 function AddStep({ x }: { x: Ctx }) {
+	// Snapbook: tier jumlah tamu = satu kartu + pilih varian (DR-091 P3 #18), bukan 5 kartu.
+	const tiers = x.adds.filter((a) => a.addon_group === "guest_cam");
 	return (
 		<div style={col(10, { padding: "20px 16px 140px" })}>
 			{x.adds.map((a) => {
+				if (a.addon_group === "guest_cam")
+					return a.id === tiers[0].id ? (
+						<SnapbookCard key={a.id} x={x} tiers={tiers} />
+					) : null;
 				const n = x.s.adds[a.id] ?? 0;
 				const open = x.addOpen === a.id;
 				return (
@@ -1626,6 +1649,143 @@ function AddStep({ x }: { x: Ctx }) {
 					</div>
 				);
 			})}
+		</div>
+	);
+}
+
+/** Satu kartu Snapbook; jumlah tamu dipilih sebagai varian (satu tier saja, aturan pickAddon). */
+function SnapbookCard({ x, tiers }: { x: Ctx; tiers: Ctx["adds"] }) {
+	const on = tiers.find((t) => (x.s.adds[t.id] ?? 0) > 0) ?? null;
+	const open = x.addOpen === "snapbook";
+	const focus = (on ?? tiers[0]).id;
+	const label = (t: (typeof tiers)[number]) =>
+		t.max_guests ? `${t.max_guests} tamu` : "Tak terbatas";
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol "Apa ini?" setara untuk keyboard.
+		<div
+			onMouseEnter={() => x.setAddFocus(focus)}
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				gap: 12,
+				padding: 12,
+				border: B,
+				borderRadius: 18,
+				background: on ? "#D9E8DF" : "#FCFCFA",
+				boxShadow: on ? SEL : "none",
+				transition: "background 150ms,box-shadow 150ms",
+			}}
+		>
+			<div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+				<IconChip
+					icon={tiers[0].c.icon}
+					tint={tiers[0].c.tint}
+					size={44}
+					radius={12}
+					iconSize={21}
+				/>
+				<span style={col(2, { flex: 1, minWidth: 0 })}>
+					<span style={{ fontSize: 15, fontWeight: 600 }}>Snapbook</span>
+					<span style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}>
+						{tiers[0].c.benefit}
+					</span>
+					<span
+						style={{
+							display: "flex",
+							gap: "4px 10px",
+							alignItems: "center",
+							flexWrap: "wrap",
+							marginTop: 2,
+						}}
+					>
+						<span style={{ ...mono, fontSize: 12 }}>
+							{on
+								? on.priceLine
+								: `mulai ${x.rp(Math.min(...tiers.map((t) => t.price)))}`}
+						</span>
+						<button
+							type="button"
+							aria-expanded={open}
+							onClick={() => {
+								x.setAddOpen(open ? null : "snapbook");
+								x.setAddFocus(focus);
+							}}
+							style={{
+								...link,
+								whiteSpace: "nowrap",
+								padding: "4px 0",
+								fontSize: 12,
+								textUnderlineOffset: 2,
+							}}
+						>
+							{open ? "Tutup" : "Apa ini?"}
+						</button>
+					</span>
+				</span>
+			</div>
+			{open && (
+				<span
+					className="pop"
+					style={{
+						padding: "10px 12px",
+						border: "1.5px solid #E1E4DE",
+						borderRadius: 12,
+						background: "#fcfcfa",
+						fontSize: 13,
+						lineHeight: 1.5,
+					}}
+				>
+					{(on ?? tiers[0]).c.desc}
+				</span>
+			)}
+			<fieldset
+				aria-label="Jumlah tamu Snapbook"
+				style={{
+					border: 0,
+					margin: 0,
+					padding: 0,
+					minWidth: 0,
+					display: "grid",
+					gridTemplateColumns: "repeat(auto-fill,minmax(100px,1fr))",
+					gap: 8,
+				}}
+			>
+				{tiers.map((t) => {
+					const sel = on?.id === t.id;
+					return (
+						<button
+							key={t.id}
+							type="button"
+							aria-pressed={sel}
+							onClick={() => {
+								x.setAdd(t.id, sel ? 0 : 1);
+								x.setAddFocus(t.id);
+							}}
+							className="shrink"
+							style={{
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "flex-start",
+								gap: 2,
+								padding: "10px 10px",
+								border: B,
+								borderRadius: 14,
+								textAlign: "left",
+								...opt(sel),
+							}}
+						>
+							<span
+								style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}
+							>
+								{label(t)}
+							</span>
+							<span style={{ ...mono, fontSize: 12, color: "#5A6166" }}>
+								{x.rp(t.price)}
+							</span>
+						</button>
+					);
+				})}
+			</fieldset>
 		</div>
 	);
 }

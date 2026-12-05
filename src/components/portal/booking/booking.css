@@ -188,6 +188,43 @@
 	}
 }
 
+/* Lembar "Cek tanggal": HP = lembar bawah, desktop = dialog tengah. */
+.bk-sheet {
+	margin: auto 0 0;
+	width: 100%;
+	max-width: 100%;
+	max-height: 92dvh;
+	overflow-y: auto;
+	border: 0;
+	border-radius: 28px 28px 0 0;
+	padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+	background: #f2f3ef;
+	color: var(--ink);
+	box-shadow:
+		0 2px 6px rgb(35 45 40 / 0.05),
+		0 40px 80px -28px rgb(35 55 45 / 0.3);
+}
+.bk-sheet::backdrop {
+	background: rgb(35 39 43 / 0.4);
+}
+.bk-sheet[open] {
+	animation: bk-sheet-in 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes bk-sheet-in {
+	from {
+		transform: translateY(32px);
+		opacity: 0;
+	}
+}
+@media (min-width: 1024px) {
+	.bk-sheet {
+		margin: auto;
+		width: 440px;
+		border-radius: 28px;
+		padding: 22px 22px 24px;
+	}
+}
+
 /* ── Kerangka: HP (default) & desktop (≥1024px) ───────────────────────── */
 .bk-app {
 	height: 100dvh;
