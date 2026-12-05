@@ -292,7 +292,13 @@ Booth landing / ?promo= ──────────────────�
 17. Migrasi ke v4 "Lembut" (token dulu → struktur), ganti ilustrasi kosong dengan foto asli Tetra.
 18. Hero "Cek tanggal acaramu" (tanggal dulu), tombol "Tanya admin" mengambang, Snapbook satu kartu + varian.
 19. Garis status ala "Pesanan saya" di dashboard klien.
-20. Pecah polyfill kripto dari wizard (−±130 KB gz), `error.tsx`/`loading.tsx` portal, ganti textarea/kontrol native.
+20. ✅ Diet bundle + kerapian teknis (7b0f9984, cbd05bca): `randomCode/newWaCode/newToken/sha256` pindah ke
+    `src/lib/portal/crypto.ts` (hanya server); guard test menjaga `core.ts` bebas `node:crypto`. JS halaman booking di
+    produksi **439 → 308 KB gzip**, chunk kripto 130 KB hilang. `(portal)/error.tsx` (bahasa klien + kode gangguan) dan
+    `loading.tsx` (kerangka tenang). 6 textarea → `TextArea` portal (tumbuh mengikuti isi + hitungan karakter dari 80%);
+    `type=color` → pilihan warna (tebakan dari desain di depan, ketuk-di-gambar tetap ada); `type=range` → slider Radix.
+    Shortcut layar utama iOS kini "Tetra Photobooth". Ikon tab tetap logo "tetra." (itu merek Tetra, bukan khusus Ops).
+    ⏳ Sisa: memecah `wizard.tsx`/`steps.tsx` dikerjakan bersama migrasi v4 (#17).
 
 ---
 
