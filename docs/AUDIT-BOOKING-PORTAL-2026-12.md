@@ -305,7 +305,7 @@ Booth landing / ?promo= ──────────────────�
     ✅ Foto asli (7def3a32): 5 Des Rama — semua klien setuju fotonya dipakai. PrintPreview kini memakai potongan foto
     galeri tetraphoto.com (`public/portal/contoh/*.webp`, hanya area foto, tanpa nama/QR klien). Butuh foto lebih
     banyak/baru → ambil dari galeri klien di R2 Tetra Booth (izin Rama).
-    ⏳ Memecah `wizard.tsx`/`steps.tsx` belum dikerjakan (migrasi cukup lewat token & penggantian massal).
+    ✅ Memecah file (lihat #20).
 18. ✅ Tanggal dulu + Tanya admin + Snapbook satu kartu (c03ee7e3). Tombol utama pembuka = "Cek tanggal acaramu" →
     lembar kalender ketersediaan (bottom sheet di HP, dialog di desktop; komponen `MonthCal` sama dengan langkah
     tanggal) → "Booking tanggal ini" masuk wizard dengan tanggal terisi; "Belum tahu tanggalnya? Mulai booking" tetap
@@ -324,7 +324,11 @@ Booth landing / ?promo= ──────────────────�
     `loading.tsx` (kerangka tenang). 6 textarea → `TextArea` portal (tumbuh mengikuti isi + hitungan karakter dari 80%);
     `type=color` → pilihan warna (tebakan dari desain di depan, ketuk-di-gambar tetap ada); `type=range` → slider Radix.
     Shortcut layar utama iOS kini "Tetra Photobooth". Ikon tab tetap logo "tetra." (itu merek Tetra, bukan khusus Ops).
-    ⏳ Sisa: memecah `wizard.tsx`/`steps.tsx` (lihat #17).
+    ✅ `wizard.tsx` (3.278 baris) dan `steps.tsx` (3.463) dipecah tanpa mengubah kode: `use-booking.tsx` (state &
+    aksi), `intro.tsx`, `done.tsx`, `left-panel.tsx`, `steps-acara.tsx` (fase 1), `steps-paket.tsx` (fase 2–3),
+    `steps-data.tsx` (fase 4–5), `steps-kit.ts` (gaya bersama). Isi dibandingkan baris per baris dengan aslinya
+    (hanya beda pemenggalan formatter); diuji jalur pembuka → tambahan HP+desktop, layar judul/desain/kontak/
+    dashboard/verifikasi/cek.
     ✅ Reset data demo (`clearDemo`) tidak lagi diam saat gagal. Akar masalah: 2 event uji "bayar fee crew sekaligus"
     (30 Nov) bertanda demo punya jurnal (sudah dibalik, netto Rp0); FK jurnal menggagalkan seluruh hapus event,
     errornya ditelan → semua event demo lama tertinggal. Sekarang event demo berjurnal dibiarkan (jejak buku utuh),
