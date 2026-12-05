@@ -27,17 +27,50 @@ const day = (n: number) =>
 		.toISOString()
 		.slice(0, 10);
 
-/** Hapus semua data demo (event, booking, orang, vendor). */
+type Res = { error: { message: string } | null };
+/** Hasil Supabase yang gagal = berhenti dengan pesan yang jelas (dulu ditelan: event demo tertinggal tanpa kabar). */
+async function must<T extends Res>(
+	q: PromiseLike<T>,
+	what: string,
+): Promise<T> {
+	const r = await q;
+	if (r.error)
+		throw new Error(`Hapus data demo gagal (${what}): ${r.error.message}`);
+	return r;
+}
+
+/**
+ * Hapus semua data demo (event, booking, orang, vendor). Event bertanda demo
+ * yang punya jurnal (event uji bayar fee, 30 Nov) DIBIARKAN: jurnal tidak boleh
+ * kehilangan sumbernya, dan event itu sudah tersaring dari laporan.
+ */
 export async function clearDemo(): Promise<void> {
 	const a = createAdminClient();
-	const { data: evs } = await a.from("events").select("id").eq("is_demo", true);
-	const evIds = (evs ?? []).map((e) => e.id as string);
-	const { data: bks } = await a
-		.from("client_bookings")
-		.select("id")
-		.or(
-			`is_demo.eq.true${evIds.length ? `,event_id.in.(${evIds.join(",")})` : ""}`,
-		);
+	const { data: evs } = await must(
+		a.from("events").select("id").eq("is_demo", true),
+		"baca event",
+	);
+	const allIds = (evs ?? []).map((e) => e.id as string);
+	const { data: je } = allIds.length
+		? await must(
+				a
+					.from("journal_entries")
+					.select("source_event_id")
+					.in("source_event_id", allIds),
+				"cek jurnal",
+			)
+		: { data: [] };
+	const keep = new Set((je ?? []).map((j) => j.source_event_id as string));
+	const evIds = allIds.filter((id) => !keep.has(id));
+	const { data: bks } = await must(
+		a
+			.from("client_bookings")
+			.select("id")
+			.or(
+				`is_demo.eq.true${evIds.length ? `,event_id.in.(${evIds.join(",")})` : ""}`,
+			),
+		"baca booking",
+	);
 	const bIds = (bks ?? []).map((b) => b.id as string);
 	if (bIds.length) {
 		for (const t of [
@@ -46,8 +79,11 @@ export async function clearDemo(): Promise<void> {
 			"booking_requests",
 			"booking_members",
 		])
-			await a.from(t).delete().in("booking_id", bIds);
-		await a.from("client_bookings").delete().in("id", bIds);
+			await must(a.from(t).delete().in("booking_id", bIds), t);
+		await must(
+			a.from("client_bookings").delete().in("id", bIds),
+			"client_bookings",
+		);
 	}
 	if (evIds.length) {
 		for (const t of [
@@ -56,14 +92,14 @@ export async function clearDemo(): Promise<void> {
 			"event_bonuses",
 			"booth_webhook_outbox",
 		])
-			await a.from(t).delete().in("event_id", evIds);
-		await a.from("events").delete().in("id", evIds);
+			await must(a.from(t).delete().in("event_id", evIds), t);
+		await must(a.from("events").delete().in("id", evIds), "events");
 	}
 	const phones = Object.values(DEMO_PEOPLE).map((p) => p.phone);
-	const { data: ppl } = await a
-		.from("portal_people")
-		.select("id")
-		.in("phone", phones);
+	const { data: ppl } = await must(
+		a.from("portal_people").select("id").in("phone", phones),
+		"baca orang demo",
+	);
 	const pIds = (ppl ?? []).map((p) => p.id as string);
 	if (pIds.length) {
 		for (const t of [
@@ -73,14 +109,16 @@ export async function clearDemo(): Promise<void> {
 			"booking_members",
 			"booking_leads",
 		])
-			await a.from(t).delete().in("person_id", pIds);
-		await a.from("portal_people").delete().in("id", pIds);
+			await must(a.from(t).delete().in("person_id", pIds), t);
+		await must(
+			a.from("portal_people").delete().in("id", pIds),
+			"portal_people",
+		);
 	}
-	await a
-		.from("contacts")
-		.delete()
-		.eq("name", DEMO_VENDOR)
-		.eq("type", "vendor");
+	await must(
+		a.from("contacts").delete().eq("name", DEMO_VENDOR).eq("type", "vendor"),
+		"vendor demo",
+	);
 }
 
 /** Buat ulang data demo dari nol. */

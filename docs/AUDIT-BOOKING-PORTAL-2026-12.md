@@ -325,6 +325,11 @@ Booth landing / ?promo= ──────────────────�
     `type=color` → pilihan warna (tebakan dari desain di depan, ketuk-di-gambar tetap ada); `type=range` → slider Radix.
     Shortcut layar utama iOS kini "Tetra Photobooth". Ikon tab tetap logo "tetra." (itu merek Tetra, bukan khusus Ops).
     ⏳ Sisa: memecah `wizard.tsx`/`steps.tsx` (lihat #17).
+    ✅ Reset data demo (`clearDemo`) tidak lagi diam saat gagal. Akar masalah: 2 event uji "bayar fee crew sekaligus"
+    (30 Nov) bertanda demo punya jurnal (sudah dibalik, netto Rp0); FK jurnal menggagalkan seluruh hapus event,
+    errornya ditelan → semua event demo lama tertinggal. Sekarang event demo berjurnal dibiarkan (jejak buku utuh),
+    setiap langkah dicek dan gagal = toast berisi tabelnya. Diuji lewat tombol Reset: 4 event demo lama terganti,
+    2 event uji berjurnal tetap ada.
 
 ---
 
