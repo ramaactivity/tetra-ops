@@ -983,6 +983,9 @@ function Later({
 					borderRadius: 18,
 					background: "#fff",
 					overflow: "hidden",
+					// fieldset bawaan browser: min-width = isi terpanjang → kartu
+					// melebar 30px melewati layar HP (terpotong di kanan).
+					minWidth: 0,
 				}}
 			>
 				{items.map((it, i) => {
