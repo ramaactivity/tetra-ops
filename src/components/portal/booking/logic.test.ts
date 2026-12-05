@@ -6,6 +6,7 @@ import {
 	blankDraft,
 	type Draft,
 	dig,
+	fromIsoDate,
 	isMaps,
 	nextScreen,
 	prevScreen,
@@ -135,4 +136,14 @@ test("Guest Cam saja: lewati durasi/format/backdrop, tombol paket & add-on sesua
 			label: "Pilih jumlah tamu Guest Cam dulu.",
 		},
 	);
+});
+
+test("fromIsoDate: link ?tanggal= hanya menerima tanggal nyata setelah hari ini", () => {
+	const today = { y: 2026, m: 11, d: 5 }; // 5 Des 2026
+	assert.deepEqual(fromIsoDate("2027-01-13", today), { y: 2027, m: 0, d: 13 });
+	assert.equal(fromIsoDate("2026-12-05", today), null); // hari ini
+	assert.equal(fromIsoDate("2026-12-01", today), null); // lewat
+	assert.equal(fromIsoDate("2027-02-30", today), null); // tidak ada
+	assert.equal(fromIsoDate("13-01-2027", today), null);
+	assert.equal(fromIsoDate(null, today), null);
 });

@@ -79,6 +79,7 @@ import {
 	blankDraft,
 	type Draft,
 	dig,
+	fromIsoDate,
 	isMaps,
 	iso,
 	mapsQ,
@@ -232,6 +233,21 @@ function useBooking(p: Props) {
 	/** State terbaru untuk handler async/timer (hindari efek samping di updater). */
 	const sRef = useRef(s);
 	sRef.current = s;
+	const pkgPatch = (cat: string, x: Draft): Partial<Draft> =>
+		cat === "guest_cam"
+			? {
+					// Tanpa booth: durasi tetap (jam Print Station), tanpa cetak/backdrop.
+					pkg: cat,
+					dur:
+						p.products.find((c) => c.category === cat)?.options[0]?.hours ?? 4,
+					fmt: null,
+					units: 1,
+				}
+			: {
+					pkg: cat,
+					dur: x.pkg === cat ? x.dur : null,
+					fmt: x.pkg === cat ? x.fmt : null,
+				};
 
 	const set = useCallback(
 		(patch: Partial<Draft>) => setS((x) => ({ ...x, ...patch })),
@@ -404,11 +420,24 @@ function useBooking(p: Props) {
 	const bdName = BD_COLORS.find((c) => c[0] === s.bdColor)?.[1];
 
 	// ── Efek: mount, autosave, online, history ─────────────────────────────
+	// biome-ignore lint/correctness/useExhaustiveDependencies: sekali saat mount; parameter link dibaca sekali saja.
 	useEffect(() => {
 		setMounted(true);
-		// Link dari Hermes/CS: ?promo=KODE → isi otomatis.
-		const fromUrl = new URLSearchParams(window.location.search).get("promo");
-		if (fromUrl) setS((x) => ({ ...x, promo: fromUrl.trim().toUpperCase() }));
+		// Link dari Hermes/CS/website: ?promo=KODE, ?tanggal=YYYY-MM-DD, ?paket=<kategori> → isi otomatis.
+		const q = new URLSearchParams(window.location.search);
+		const promo = q.get("promo");
+		if (promo) setS((x) => ({ ...x, promo: promo.trim().toUpperCase() }));
+		const tgl = fromIsoDate(q.get("tanggal"), p.today);
+		if (tgl)
+			setS((x) => ({
+				...x,
+				date: { ...tgl, full: false },
+				cal: { y: tgl.y, m: tgl.m },
+				calShut: true,
+			}));
+		const paket = q.get("paket");
+		if (paket && p.products.some((c) => c.category === paket))
+			setS((x) => ({ ...x, ...pkgPatch(paket, x) }));
 		try {
 			const saved = JSON.parse(
 				localStorage.getItem(LS) ?? "null",
@@ -539,6 +568,13 @@ function useBooking(p: Props) {
 			})
 			.catch(() => {});
 	}, [slotKey, busyMap, s.date, s.time, s.pkg, s.dur, s.units, s.city]);
+
+	// Tanggal dari link (?tanggal=) belum dicek: begitu data bulannya masuk, tandai kalau ternyata penuh.
+	useEffect(() => {
+		const d = s.date;
+		if (d && !d.full && full[`${d.y}-${d.m}`]?.has(iso(d)))
+			setS((x) => ({ ...x, date: { ...d, full: true }, calShut: false }));
+	}, [s.date, full]);
 
 	const isFull = (y: number, m: number, d: number) =>
 		!!full[`${y}-${m}`]?.has(iso({ y, m, d }));
@@ -843,25 +879,7 @@ function useBooking(p: Props) {
 		loadingPkgs: false,
 		pkgs,
 		recLabel: rec[1],
-		pickPkg: (cat: string) =>
-			pick(
-				cat === "guest_cam"
-					? {
-							// Tanpa booth: durasi tetap (jam Print Station), tanpa cetak/backdrop.
-							pkg: cat,
-							dur:
-								p.products.find((x) => x.category === cat)?.options[0]?.hours ??
-								4,
-							fmt: null,
-							units: 1,
-						}
-					: {
-							pkg: cat,
-							dur: s.pkg === cat ? s.dur : null,
-							fmt: s.pkg === cat ? s.fmt : null,
-						},
-				false,
-			),
+		pickPkg: (cat: string) => pick(pkgPatch(cat, s), false),
 		pk,
 		hasFmt,
 		/** Mingle: tambahan harga ukuran Polaroid ("Rp500.000"), selain itu null. */

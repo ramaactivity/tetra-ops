@@ -366,3 +366,14 @@ export const rp = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
 export const iso = (d: YMD) =>
 	`${d.y}-${String(d.m + 1).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+
+/** "YYYY-MM-DD" dari link (?tanggal=) → YMD, hanya tanggal nyata setelah hari ini; selain itu null. */
+export function fromIsoDate(v: string | null, today: YMD): YMD | null {
+	const m = v && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim());
+	if (!m) return null;
+	const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+	const t = new Date(y, mo, d);
+	if (t.getFullYear() !== y || t.getMonth() !== mo || t.getDate() !== d)
+		return null;
+	return t > new Date(today.y, today.m, today.d) ? { y, m: mo, d } : null;
+}

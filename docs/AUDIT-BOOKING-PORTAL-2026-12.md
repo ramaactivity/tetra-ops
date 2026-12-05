@@ -278,12 +278,18 @@ Booth landing / ?promo= ──────────────────�
 12. ✅ Link dashboard di invoice, kuitansi, dan nota lunas yang tertaut acara: footer PDF + satu baris di pesan WA
     bawaan (8cf80729), hanya kalau penerima = nomor klien utama (401b0f62, masukan hermes-c4: WO/PIC dapat dashboard
     kosong). Quotation tidak (belum ada acara), render API merek lain tidak. ⏳ QR dilewati: PDF dibaca di
-    HP yang sama, QR tidak bisa dipindai dari layar sendiri. Pesan galeri & pengingat H-1 belum.
+    HP yang sama, QR tidak bisa dipindai dari layar sendiri. ❌ Pesan galeri sengaja tidak ditambah link dashboard
+    (5 Des): pesannya sudah membawa link galeri + ulasan Google (teks Rama hari itu); dashboard sesudah acara hanya
+    berisi galeri yang sama → link ketiga cuma memanjangkan pesan. Pengingat H-1 ke klien sebelum acara tidak ada
+    (H-1 yang ada = briefing crew). Bilang kalau tetap mau ditambah.
 13. ✅ Gambar OG 1200×630 palet Booth v4 + `og:*` lengkap, tetap noindex (a68d95f1). Terlihat di produksi.
 14. ✅ Website (repo website 39a333b): hero "Lihat Galeri" → "Booking Online"; semua tautan booking (header, menu HP,
     pricelist, hero) membawa `utm_source=website` dan dicatat. ⏳ Kartu paket & tab bar HP tidak diubah (tab bar
-    5 slot penuh; Booking online sudah ada di Menu). ⏳ Isi otomatis wizard `?paket=&tanggal=` belum: website belum
-    punya pemilih tanggal, wizard belum membaca parameter.
+    5 slot penuh; Booking online sudah ada di Menu). ✅ Wizard membaca `?tanggal=YYYY-MM-DD&paket=<kategori>`
+    (selain `?promo=`): tanggal terisi di kalender & lembar cek tanggal, paket terpilih; tanggal lewat/ngawur dan
+    paket tak dikenal diabaikan; kalau data bulan masuk dan tanggalnya penuh, kalender dibuka lagi bertanda penuh.
+    Bisa dipakai bot/CS sekarang, mis. `booking.tetraphoto.com/booking?tanggal=2027-01-13&paket=photobooth_classic`.
+    ⏳ Website belum punya pemilih tanggal, jadi belum mengirim parameter ini.
 15. ✅ Corong booking di Website › Pengunjung: `website_events` dapat `klik-booking` (dari website) dan `wizard`
     (tiap layar, `POST /api/portal/langkah`, publik + saring robot + 120/jam per pengunjung). Migrasi
     `20261205f_booking_corong.sql` sudah jalan (60ac57c0, 6590111e). Diuji ujung-ke-ujung di produksi, baris uji dihapus.
