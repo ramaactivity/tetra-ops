@@ -274,7 +274,21 @@
 		transform: none;
 	}
 }
+/* Kerangka loading: satu warna, denyut pelan */
+.tp .skel {
+	background: var(--neutral);
+	border-radius: 10px;
+	animation: tp-skel 1.6s ease-in-out infinite;
+}
+@keyframes tp-skel {
+	50% {
+		opacity: 0.55;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
+	.tp .skel {
+		animation: none;
+	}
 	.tp .enter {
 		animation: none;
 	}

@@ -31,7 +31,17 @@ import { type Detail, parseInstagram } from "@/lib/portal/core";
 import "./booking.css";
 import { GUESTS } from "./content";
 import { dig, waFmt } from "./logic";
-import { B, Cta, Dot, ErrLine, IconChip, INK, layered, mono } from "./ui";
+import {
+	B,
+	Cta,
+	Dot,
+	ErrLine,
+	IconChip,
+	INK,
+	layered,
+	mono,
+	TextArea,
+} from "./ui";
 
 export type BankInfo = {
 	id: string;
@@ -642,7 +652,7 @@ function Later({
 			sub: d.venue_alamat || (d.maps_url ? "Link Maps tersimpan" : "Opsional"),
 			body: (
 				<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-					<textarea
+					<TextArea
 						className="in"
 						rows={2}
 						aria-label="Alamat venue"
@@ -865,7 +875,7 @@ function Later({
 							: "Opsional",
 						body: (
 							<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-								<textarea
+								<TextArea
 									className="in"
 									rows={5}
 									aria-label="Grup foto pelaminan, satu per baris"
@@ -949,7 +959,7 @@ function Later({
 			tint: "#D6EEF8",
 			sub: d.catatan || "Opsional",
 			body: (
-				<textarea
+				<TextArea
 					className="in"
 					rows={3}
 					aria-label="Catatan untuk tim"

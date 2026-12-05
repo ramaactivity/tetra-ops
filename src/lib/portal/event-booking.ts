@@ -5,11 +5,8 @@ import "server-only";
  * menempel ke event (idempoten per event). Dipakai undangan dari Ops dan
  * dasbor rekanan (semua event vendor otomatis punya dashboard).
  */
-import {
-	nomorKlienUtama,
-	payerFromCommissionMode,
-	randomCode,
-} from "@/lib/portal/core";
+import { nomorKlienUtama, payerFromCommissionMode } from "@/lib/portal/core";
+import { randomCode } from "@/lib/portal/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { vendorSettings } from "@/lib/vendor-settings";
 

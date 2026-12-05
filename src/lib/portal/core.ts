@@ -2,7 +2,6 @@
  * Booking publik + portal klien — logika murni (tanpa I/O), dipakai server
  * action, halaman portal, dan test. Lihat docs/RENCANA-BOOKING-PORTAL.md.
  */
-import { createHash, randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
 import {
 	BACKDROP_CUSTOM_GROUP,
@@ -428,32 +427,10 @@ export function validDp(
 
 // ── Kode & token ────────────────────────────────────────────────────────────
 
-// Tanpa huruf/angka yang mirip (0/O, 1/I/L) supaya kode bisa dibaca & diketik.
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-export function randomCode(len: number): string {
-	let s = "";
-	for (let i = 0; i < len; i++) s += ALPHABET[randomInt(ALPHABET.length)];
-	return s;
-}
-
-/** Kode verifikasi WA yang dikirim klien sendiri: "TP-8F3K2Q". */
-export function newWaCode(): string {
-	return `TP-${randomCode(6)}`;
-}
-
 /** Ambil kode verifikasi dari isi pesan WA (dipakai endpoint bot). */
 export function extractWaCode(text: string): string | null {
 	const m = /\bTP-([A-Z0-9]{6})\b/i.exec(text);
 	return m ? `TP-${m[1].toUpperCase()}` : null;
-}
-
-export function newToken(): string {
-	return randomBytes(32).toString("base64url");
-}
-
-export function sha256(v: string): string {
-	return createHash("sha256").update(v).digest("hex");
 }
 
 // ── Detail acara (autosave) ─────────────────────────────────────────────────

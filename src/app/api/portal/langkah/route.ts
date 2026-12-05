@@ -2,7 +2,7 @@ import { z } from "zod";
 import { SEQ } from "@/components/portal/booking/logic";
 import { todayWIB } from "@/lib/dates";
 import { clientIp, rateLimit } from "@/lib/portal/auth";
-import { sha256 } from "@/lib/portal/core";
+import { sha256 } from "@/lib/portal/crypto";
 import {
 	hostPerujuk,
 	kelompokSumber,

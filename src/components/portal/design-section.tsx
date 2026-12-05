@@ -3,6 +3,7 @@
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TextArea } from "@/components/portal/booking/ui";
 import {
 	addDesignFile,
 	applyAutoTemplate,
@@ -353,7 +354,7 @@ function DesignCard({
 									<label className="label" htmlFor={`b-${r.id}-catatan`}>
 										Catatan untuk designer
 									</label>
-									<textarea
+									<TextArea
 										id={`b-${r.id}-catatan`}
 										className="input"
 										placeholder="Hal lain yang perlu diketahui designer"
@@ -529,7 +530,7 @@ function Review({
 
 	return (
 		<div style={{ display: "grid", gap: 10 }}>
-			<textarea
+			<TextArea
 				className="input"
 				aria-label="Komentar"
 				placeholder="Tulis komentar atau apa yang perlu diubah"

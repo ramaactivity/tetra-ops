@@ -34,6 +34,8 @@ export const metadata: Metadata = {
 	},
 	robots: { index: false, follow: false },
 	manifest: null,
+	// Root layout menamai shortcut "Tetra Ops" (aplikasi admin); klien yang menyimpan ke layar utama melihat ini.
+	appleWebApp: { title: "Tetra Photobooth" },
 };
 
 /** Halaman klien (booking + portal). Gaya Tetra Booth v2, bukan dashboard admin. */

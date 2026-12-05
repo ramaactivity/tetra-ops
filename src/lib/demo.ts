@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DEMO_PHONES } from "@/lib/demo-phones";
-import { randomCode } from "@/lib/portal/core";
+import { randomCode } from "@/lib/portal/crypto";
 import {
 	EVENT_BOOKING_SELECT,
 	type EventForBooking,

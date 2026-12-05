@@ -13,7 +13,7 @@ import {
 	startSession,
 	verifyNonceHash,
 } from "@/lib/portal/auth";
-import { newWaCode, sha256 } from "@/lib/portal/core";
+import { newWaCode, sha256 } from "@/lib/portal/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isLikelyWaPhone, toWaPhone } from "@/lib/whatsapp";
 

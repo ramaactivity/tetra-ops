@@ -2,7 +2,7 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { newToken, sha256 } from "@/lib/portal/core";
+import { newToken, sha256 } from "@/lib/portal/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**

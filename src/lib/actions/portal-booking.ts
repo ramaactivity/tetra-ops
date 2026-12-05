@@ -16,13 +16,13 @@ import {
 	PRODUCT_LABELS,
 	promoDiscount,
 	quoteSelection,
-	randomCode,
 	refundEstimate,
 	rescheduleError,
 	SelectionSchema,
 	validDp,
 	withRundownLine,
 } from "@/lib/portal/core";
+import { randomCode } from "@/lib/portal/crypto";
 import {
 	bookingAccess,
 	configNumber,

@@ -3,6 +3,7 @@
 import { CalendarClock, CircleX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TextArea } from "@/components/portal/booking/ui";
 import { requestChange } from "@/lib/actions/portal-booking";
 import { Calendar, TimeChips } from "./calendar";
 import { Err } from "./verify-phone";
@@ -153,7 +154,7 @@ export function ChangeRequest({
 				</div>
 			)}
 			{mode && !isDraft && (
-				<textarea
+				<TextArea
 					className="input"
 					placeholder={
 						mode === "batal"

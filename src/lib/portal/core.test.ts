@@ -13,7 +13,6 @@ import {
 	groupCatalog,
 	type LiveEvent,
 	missingForDp,
-	newWaCode,
 	nomorKlienUtama,
 	normPromo,
 	overlayEvent,
@@ -30,6 +29,7 @@ import {
 	validDp,
 	withRundownLine,
 } from "./core";
+import { newWaCode } from "./crypto";
 
 const pkg = (
 	category: string,
@@ -746,4 +746,10 @@ test("bisaBukaDashboard: hanya nomor klien utama (DR-087), WO/PIC tidak", async 
 		true,
 	);
 	assert.equal(bisaBukaDashboard(langsung, null), false);
+});
+
+test("core.ts bebas node:crypto (dipakai komponen klien; polyfill ±130 KB gz — audit P3 #20)", async () => {
+	const { readFileSync } = await import("node:fs");
+	const src = readFileSync(new URL("./core.ts", import.meta.url), "utf8");
+	assert.doesNotMatch(src, /from "(node:)?crypto"/);
 });

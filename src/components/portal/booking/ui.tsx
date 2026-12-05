@@ -13,7 +13,13 @@ import {
 	Plus,
 	Smile,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	type TextareaHTMLAttributes,
+	useLayoutEffect,
+	useRef,
+} from "react";
 import type { Fmt } from "./content";
 
 export const INK = "#1D1D1B";
@@ -250,6 +256,54 @@ export function Dot({
 }
 
 /** Pesan error: titik coral 8px + teks 13–14/600. */
+/**
+ * Kotak tulisan klien: tumbuh mengikuti isi (tanpa gagang resize) + hitungan karakter mendekati batas.
+ * Pengganti <textarea> polos di portal (audit P3 #20); gaya tetap dari className/style pemanggil.
+ */
+export function TextArea({
+	value,
+	maxLength,
+	style,
+	...rest
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value"> & {
+	value: string;
+}) {
+	const ref = useRef<HTMLTextAreaElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: ukur ulang tiap isi berubah
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		el.style.height = "auto";
+		el.style.height = `${el.scrollHeight + 2}px`;
+	}, [value]);
+	const dekat = maxLength != null && value.length >= maxLength * 0.8;
+	return (
+		<span style={{ display: "block" }}>
+			<textarea
+				ref={ref}
+				value={value}
+				maxLength={maxLength}
+				style={{ resize: "none", overflow: "hidden", ...style }}
+				{...rest}
+			/>
+			{dekat ? (
+				<span
+					style={{
+						display: "block",
+						textAlign: "right",
+						fontSize: 12,
+						marginTop: 4,
+						color: "#5F5E5A",
+						fontVariantNumeric: "tabular-nums",
+					}}
+				>
+					{value.length}/{maxLength}
+				</span>
+			) : null}
+		</span>
+	);
+}
+
 export function ErrLine({ text, size = 13 }: { text: string; size?: number }) {
 	return (
 		<span

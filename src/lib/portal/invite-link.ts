@@ -6,7 +6,7 @@ import "server-only";
  * Berlaku 14 hari, boleh dipakai ulang selama berlaku (HP lain).
  */
 import { portalBase } from "@/lib/app-url";
-import { newToken, sha256 } from "@/lib/portal/core";
+import { newToken, sha256 } from "@/lib/portal/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type InviteKind = "vendor" | "klien" | "anggota";

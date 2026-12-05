@@ -2,6 +2,7 @@
 
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Slider } from "radix-ui";
 import { useState } from "react";
 import { useFrame } from "@/components/design/use-frame";
 import {
@@ -11,6 +12,9 @@ import {
 import { DEFAULT_TOLERANCE } from "@/lib/design/chroma";
 import { toPngBlob } from "@/lib/design/process-frame";
 import { Err } from "./verify-phone";
+
+/** Warna kotak foto yang umum dipakai di Canva/Photoshop; tebakan otomatis dari desain ditaruh paling depan. */
+const WARNA_UMUM = ["#00ff00", "#0000ff", "#ff00ff", "#ffffff", "#000000"];
 
 const checker =
 	"repeating-conic-gradient(#efede8 0% 25%, #fff 0% 50%) 50% / 16px 16px";
@@ -195,26 +199,41 @@ export function OwnDesignUpload({
 				{f.key ? (
 					<div style={{ display: "grid", gap: 8 }}>
 						<div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-							<input
-								type="color"
-								value={f.key.color}
-								aria-label="Warna kotak foto"
-								onChange={(e) =>
-									f.setKey({
-										color: e.target.value,
-										tolerance: f.key?.tolerance ?? DEFAULT_TOLERANCE,
-									})
-								}
-								style={{
-									width: 40,
-									height: 40,
-									border: "1.5px solid var(--ink)",
-									borderRadius: 10,
-									padding: 2,
-									background: "#fff",
-								}}
-							/>
-							<span className="cap mono">{f.key.color}</span>
+							<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+								{[
+									...new Set([f.src.suggested.toLowerCase(), ...WARNA_UMUM]),
+								].map((c) => {
+									const on = f.key?.color.toLowerCase() === c.toLowerCase();
+									return (
+										<button
+											key={c}
+											type="button"
+											aria-pressed={on}
+											aria-label={
+												c === f.src?.suggested.toLowerCase()
+													? `Warna dari desain ${c}`
+													: c
+											}
+											onClick={() =>
+												f.setKey({
+													color: c,
+													tolerance: f.key?.tolerance ?? DEFAULT_TOLERANCE,
+												})
+											}
+											style={{
+												width: 36,
+												height: 36,
+												borderRadius: 999,
+												background: c,
+												border: "1.5px solid var(--ink)",
+												outline: on ? "3px solid var(--mint)" : "none",
+												outlineOffset: 2,
+												cursor: "pointer",
+											}}
+										/>
+									);
+								})}
+							</div>
 							<button
 								type="button"
 								className="chip"
@@ -224,21 +243,60 @@ export function OwnDesignUpload({
 								Otomatis
 							</button>
 						</div>
-						<label className="cap" style={{ display: "grid", gap: 4 }}>
-							Kepekaan warna: {f.key.tolerance}
-							<input
-								type="range"
+						<div className="cap" style={{ display: "grid", gap: 10 }}>
+							<span>Kepekaan warna: {f.key.tolerance}</span>
+							<Slider.Root
 								min={2}
 								max={40}
-								value={f.key.tolerance}
-								onChange={(e) =>
+								step={1}
+								value={[f.key.tolerance]}
+								onValueChange={([v]) =>
 									f.setKey({
 										color: f.key?.color ?? "#00ff00",
-										tolerance: Number(e.target.value),
+										tolerance: v,
 									})
 								}
-							/>
-						</label>
+								aria-label="Kepekaan warna"
+								style={{
+									position: "relative",
+									display: "flex",
+									alignItems: "center",
+									height: 28,
+									touchAction: "none",
+									userSelect: "none",
+								}}
+							>
+								<Slider.Track
+									style={{
+										position: "relative",
+										flex: 1,
+										height: 6,
+										borderRadius: 999,
+										background: "var(--neutral)",
+									}}
+								>
+									<Slider.Range
+										style={{
+											position: "absolute",
+											height: "100%",
+											borderRadius: 999,
+											background: "var(--ink)",
+										}}
+									/>
+								</Slider.Track>
+								<Slider.Thumb
+									style={{
+										display: "block",
+										width: 24,
+										height: 24,
+										borderRadius: 999,
+										background: "#fff",
+										border: "1.5px solid var(--ink)",
+										boxShadow: "0 1px 4px rgba(0,0,0,.15)",
+									}}
+								/>
+							</Slider.Root>
+						</div>
 					</div>
 				) : (
 					<div className="cap">
