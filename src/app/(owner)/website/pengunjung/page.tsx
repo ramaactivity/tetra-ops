@@ -351,8 +351,8 @@ function BookingOnline({ d, hari }: { d: Ringkas; hari: number }) {
 			<h2 className="type-heading">Booking online</h2>
 			<p className="text-muted-foreground mt-1 text-sm text-pretty">
 				Tombol Booking online di website diklik {angka(d.booking)} kali dalam{" "}
-				{hari} hari. Di halaman booking, angka tiap langkah = orang yang sampai
-				ke sana; selisihnya = yang berhenti di langkah sebelumnya.
+				{hari} hari. Angka tiap langkah adalah jumlah orang yang sampai ke sana,
+				jadi selisihnya adalah yang berhenti di langkah sebelumnya.
 			</p>
 			<div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))] lg:items-start">
 				<Daftar
