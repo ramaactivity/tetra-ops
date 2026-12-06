@@ -9,10 +9,14 @@ import { Combobox } from "@/components/ui/combobox";
 import { MoneyInput } from "@/components/ui/form-fields";
 import { toast } from "@/components/ui/toaster";
 import { saveEventTransport } from "@/lib/actions/event-transport";
+import type { TitipanMobil } from "@/lib/events/titipan-sewa";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Mode = "rental" | "online" | null;
+
+/** Nilai "Dibayar oleh" untuk sewa yang dipotong dari saldo titipan. */
+const TITIPAN = "titipan";
 
 const MODES: Array<{ value: Mode; label: string }> = [
 	{ value: null, label: "Belum diatur" },
@@ -29,6 +33,7 @@ export function EventTransportPlan({
 	projectId,
 	initial,
 	vehicles,
+	titipan = [],
 	owners = [],
 	lastPrices = [],
 	locked = false,
@@ -43,10 +48,14 @@ export function EventTransportPlan({
 		notaUrl: string | null;
 		/** Owner pembayar sewa (users.id) — jadi hutang ke owner itu. */
 		paidByOwnerId?: string | null;
+		/** Sewa dipotong dari saldo titipan di pemilik mobil. */
+		paidFromTitipan?: boolean;
 		/** Grup berbagi mobil (events.transport_share_group). */
 		shareGroup?: string | null;
 	};
 	vehicles: string[];
+	/** Mobil yang punya saldo titipan Tetra (mis. talangan servis). */
+	titipan?: TitipanMobil[];
 	/** Owner aktif — pilihan "Dibayar oleh". */
 	owners?: Array<{ id: string; name: string }>;
 	/** Harga sewa acara-acara sebelumnya, terbaru dulu — dasar saran harga. */
@@ -87,9 +96,17 @@ export function EventTransportPlan({
 		);
 	const perEvent = Math.ceil(cost / (shareIds.length + 1));
 	const [nota, setNota] = useState<string | null>(initial.notaUrl);
-	const [paidBy, setPaidBy] = useState<string | null>(
-		initial.paidByOwnerId ?? null,
+	const paidInit = initial.paidFromTitipan
+		? TITIPAN
+		: (initial.paidByOwnerId ?? null);
+	const [paidByRaw, setPaidBy] = useState<string | null>(paidInit);
+	const titipanMobil = titipan.find(
+		(t) => t.vehicle.toLowerCase() === vehicle.trim().toLowerCase(),
 	);
+	// Ganti ke mobil tanpa titipan → pilihan titipan gugur.
+	const paidBy = paidByRaw === TITIPAN && !titipanMobil ? null : paidByRaw;
+	const pakaiTitipan = paidBy === TITIPAN && titipanMobil !== undefined;
+	const sisaTitipan = titipanMobil ? titipanMobil.saldo - cost : 0;
 	const ownerName = (id: string | null | undefined) =>
 		owners.find((o) => o.id === id)?.name;
 	// Saran harga: harga terakhir mobil yang sama, kalau belum pernah →
@@ -115,7 +132,7 @@ export function EventTransportPlan({
 					sharedInit.map((e) => e.id),
 				) ||
 				nota !== initial.notaUrl ||
-				paidBy !== (initial.paidByOwnerId ?? null)));
+				paidBy !== paidInit));
 
 	function save(next: Mode = mode) {
 		startTransition(async () => {
@@ -126,7 +143,8 @@ export function EventTransportPlan({
 				vehicle,
 				rental_cost: cost > 0 ? cost : null,
 				nota_url: nota,
-				paid_by_owner_id: paidBy,
+				paid_by_owner_id: pakaiTitipan ? null : paidBy,
+				paid_from_titipan: pakaiTitipan,
 				// Dibayar owner = selalu jadi hutang Tetra ke owner itu (owner
 				// 15 Nov: pilihan "diganti langsung saat settle" bikin bingung).
 				reimburse_account: null,
@@ -160,7 +178,9 @@ export function EventTransportPlan({
 				{initial.mode === "rental" && initial.rentalCost ? (
 					<span className="tabular">· {formatRupiah(initial.rentalCost)}</span>
 				) : null}
-				{initial.mode === "rental" && ownerName(initial.paidByOwnerId) ? (
+				{initial.mode === "rental" && initial.paidFromTitipan ? (
+					<span>· dipotong dari saldo titipan</span>
+				) : initial.mode === "rental" && ownerName(initial.paidByOwnerId) ? (
 					<span>· dibayar {ownerName(initial.paidByOwnerId)}</span>
 				) : null}
 			</div>
@@ -173,7 +193,7 @@ export function EventTransportPlan({
 		setCost(totalInit);
 		setShareIds(sharedInit.map((e) => e.id));
 		setNota(initial.notaUrl);
-		setPaidBy(initial.paidByOwnerId ?? null);
+		setPaidBy(paidInit);
 		setEditing(false);
 	}
 
@@ -185,9 +205,11 @@ export function EventTransportPlan({
 						sharedInit.length
 							? `bagian dari ${formatRupiah(totalInit)}, dibagi bareng ${sharedInit.map((e) => e.name).join(", ")}`
 							: null,
-						ownerName(initial.paidByOwnerId)
-							? `dibayar ${ownerName(initial.paidByOwnerId)}`
-							: "pembayar belum dipilih",
+						initial.paidFromTitipan
+							? "dipotong dari saldo titipan"
+							: ownerName(initial.paidByOwnerId)
+								? `dibayar ${ownerName(initial.paidByOwnerId)}`
+								: "pembayar belum dipilih",
 						initial.notaUrl ? "ada nota" : null,
 					]
 						.filter(Boolean)
@@ -358,12 +380,30 @@ export function EventTransportPlan({
 						value={nota}
 						onChange={setNota}
 					/>
-					{owners.length > 0 && (
+					{(owners.length > 0 || titipanMobil) && (
 						<div className="space-y-1">
 							<span className="block text-[12px] font-medium text-muted-foreground">
 								Dibayar oleh
 							</span>
 							<div className="flex flex-wrap gap-1.5">
+								{titipanMobil ? (
+									<button
+										type="button"
+										aria-pressed={pakaiTitipan}
+										onClick={() => setPaidBy(pakaiTitipan ? null : TITIPAN)}
+										className={cn(
+											"h-8 rounded-full border px-3 text-[13px] font-medium transition-colors",
+											pakaiTitipan
+												? "border-[#059669] bg-[#059669] text-white"
+												: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+										)}
+									>
+										Saldo titipan{" "}
+										<span className="tabular" data-nominal>
+											{formatRupiah(titipanMobil.saldo)}
+										</span>
+									</button>
+								) : null}
 								{owners.map((o) => (
 									<button
 										key={o.id}
@@ -383,10 +423,47 @@ export function EventTransportPlan({
 							</div>
 						</div>
 					)}
-					<p className="text-[11.5px] leading-snug text-muted-foreground">
-						{!paidBy
-							? "Dibayar owner — pilih siapa supaya otomatis jadi hutang ke owner itu."
-							: `${ownerName(paidBy)} bayar dulu ke pemilik mobil — jadi hutang Tetra ke ${ownerName(paidBy)}, langsung muncul di kartu Hutang-piutang owner & bisa dilunasi kapan saja.`}{" "}
+					<p
+						className={cn(
+							"text-[11.5px] leading-snug",
+							pakaiTitipan && sisaTitipan < 0
+								? "text-destructive"
+								: "text-muted-foreground",
+						)}
+					>
+						{pakaiTitipan && titipanMobil ? (
+							sisaTitipan < 0 ? (
+								<>
+									Saldo titipan {titipanMobil.vehicle} cuma{" "}
+									<span className="tabular" data-nominal>
+										{formatRupiah(titipanMobil.saldo)}
+									</span>{" "}
+									— kurang untuk sewa ini. Pilih owner yang bayar.
+								</>
+							) : cost > 0 && sisaTitipan > 0 && sisaTitipan < cost ? (
+								<>
+									Sewa terakhir dari titipan: sisa{" "}
+									<span className="tabular" data-nominal>
+										{formatRupiah(sisaTitipan)}
+									</span>{" "}
+									dianggap lunas saat event ini di-settle. Tidak ada hutang ke
+									owner.
+								</>
+							) : (
+								<>
+									Tidak dibayar tunai — dipotong dari uang Tetra yang dititip di{" "}
+									{titipanMobil.vehicle}. Sisa setelah sewa ini{" "}
+									<span className="tabular" data-nominal>
+										{formatRupiah(Math.max(0, sisaTitipan))}
+									</span>
+									. Tidak ada hutang ke owner.
+								</>
+							)
+						) : !paidBy ? (
+							"Dibayar owner — pilih siapa supaya otomatis jadi hutang ke owner itu."
+						) : (
+							`${ownerName(paidBy)} bayar dulu ke pemilik mobil — jadi hutang Tetra ke ${ownerName(paidBy)}, langsung muncul di kartu Hutang-piutang owner & bisa dilunasi kapan saja.`
+						)}{" "}
 						Rekap crew otomatis terisi &ldquo;Sewa mobil&rdquo; — crew cukup isi
 						bensin, tol & parkir.
 					</p>
@@ -398,7 +475,9 @@ export function EventTransportPlan({
 					type="button"
 					size="sm"
 					onClick={() => save()}
-					disabled={pending || !vehicle.trim()}
+					disabled={
+						pending || !vehicle.trim() || (pakaiTitipan && sisaTitipan < 0)
+					}
 					className="w-full gap-2"
 				>
 					{pending ? <Loader2 className="size-4 animate-spin" /> : null}

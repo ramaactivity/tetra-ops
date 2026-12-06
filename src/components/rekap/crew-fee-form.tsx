@@ -830,13 +830,16 @@ export function CrewFeeForm({
 						{fieldExpenseBreakdown.cardPaidTotal > 0 && (
 							<PayerGroup
 								icon={CreditCard}
-								title="Kartu e-toll Tetra"
+								title="Dibayar dari saldo Tetra"
 								total={fieldExpenseBreakdown.cardPaidTotal}
 								items={fieldExpenseBreakdown.items.filter(
 									(it) => it.paidBy === "card",
 								)}
 							>
-								<p>Saldo kartu berkurang otomatis saat settle.</p>
+								<p>
+									Saldo kartu e-toll / titipan sewa mobil berkurang otomatis
+									saat settle.
+								</p>
 							</PayerGroup>
 						)}
 					</ul>

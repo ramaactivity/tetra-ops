@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { bagiRata } from "@/lib/events/transport-share";
-import { OWNER_PAYER_PREFIX } from "@/lib/finance/emoney";
+import {
+	encodePaidFromAccount,
+	OWNER_PAYER_PREFIX,
+} from "@/lib/finance/emoney";
 import { syncOwnerPaidQueue } from "@/lib/rekap/owner-paid-sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +26,12 @@ const Schema = z.object({
 	nota_url: z.string().trim().url().max(2000).nullish(),
 	/** Owner yang membayar sewa (users.id) → otomatis hutang ke owner itu. */
 	paid_by_owner_id: z.string().uuid().nullish(),
+	/**
+	 * Sewa dipotong dari saldo titipan di pemilik mobil ini
+	 * (transport_vehicles.saldo_coa) — bukan hutang ke owner. Menang atas
+	 * paid_by_owner_id.
+	 */
+	paid_from_titipan: z.boolean().nullish(),
 	/**
 	 * Diganti langsung saat settle dari rekening Tetra ini (kode 1-1xx) —
 	 * tanpa hutang. Kosong = jadi hutang dulu ke owner.
@@ -71,8 +80,18 @@ export async function saveEventTransport(
 			return { ok: false, error: "Pembayar sewa harus owner" };
 		paidBy = `${OWNER_PAYER_PREFIX}${d.paid_by_owner_id}`;
 	}
+	if (rental && d.paid_from_titipan) {
+		const { data: v } = await supabase
+			.from("transport_vehicles")
+			.select("id, saldo_coa")
+			.ilike("name", vehicle ?? "")
+			.maybeSingle();
+		if (!v?.saldo_coa)
+			return { ok: false, error: "Mobil ini tidak punya saldo titipan" };
+		paidBy = encodePaidFromAccount(v.id as string);
+	}
 	let reimburse: string | null = null;
-	if (paidBy && d.reimburse_account) {
+	if (paidBy?.startsWith(OWNER_PAYER_PREFIX) && d.reimburse_account) {
 		const { data: acct } = await supabase
 			.from("chart_of_accounts")
 			.select("account_type, is_active")

@@ -134,23 +134,39 @@ export default async function CrewRekapPage({
 		.map((it) => paidFromAccountId(it.rawPayer))
 		.filter((x): x is string => Boolean(x));
 	const admin = createAdminClient();
-	const [{ data: payerUsers }, { data: payerCards }] = await Promise.all([
-		payerIds.length
-			? admin.from("users").select("id, full_name, nickname").in("id", payerIds)
-			: Promise.resolve({ data: [] }),
-		cardIds.length
-			? admin.from("bank_accounts").select("id, account_name").in("id", cardIds)
-			: Promise.resolve({ data: [] }),
-	]);
+	const [{ data: payerUsers }, { data: payerCards }, { data: payerCars }] =
+		await Promise.all([
+			payerIds.length
+				? admin
+						.from("users")
+						.select("id, full_name, nickname")
+						.in("id", payerIds)
+				: Promise.resolve({ data: [] }),
+			cardIds.length
+				? admin
+						.from("bank_accounts")
+						.select("id, account_name")
+						.in("id", cardIds)
+				: Promise.resolve({ data: [] }),
+			// Sewa yang dipotong dari saldo titipan pemilik mobil (acct:<id mobil>).
+			cardIds.length
+				? admin.from("transport_vehicles").select("id, name").in("id", cardIds)
+				: Promise.resolve({ data: [] }),
+		]);
 	const namaOf = new Map(
 		(payerUsers ?? []).map((u) => [
 			u.id as string,
 			((u.nickname as string | null) || (u.full_name as string)) ?? "",
 		]),
 	);
-	const kartuOf = new Map(
-		(payerCards ?? []).map((c) => [c.id as string, c.account_name as string]),
-	);
+	const kartuOf = new Map([
+		...(payerCards ?? []).map(
+			(c) => [c.id as string, `Kartu ${c.account_name}`] as const,
+		),
+		...(payerCars ?? []).map(
+			(v) => [v.id as string, `Saldo titipan ${v.name}`] as const,
+		),
+	]);
 
 	// Load context (paket spec + bonuses + mappings + custom inventory pool)
 	const context = await getRekapContext(event.id as string);

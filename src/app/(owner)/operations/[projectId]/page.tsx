@@ -63,7 +63,12 @@ import { periksaEvent } from "@/lib/events/periksa";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
 import { toEventForWA, type WaEventRow } from "@/lib/events/wa-event";
-import { filterEmoneyAccounts, ownerIdOfPayer } from "@/lib/finance/emoney";
+import { loadTitipanMobil } from "@/lib/events/titipan-sewa";
+import {
+	filterEmoneyAccounts,
+	ownerIdOfPayer,
+	paidFromAccountId,
+} from "@/lib/finance/emoney";
 import {
 	CHANNEL_TYPE_LABELS,
 	type DesignStatus,
@@ -421,6 +426,7 @@ export default async function EventDetailPage({
 		{ data: rekapData },
 		assignableCrew,
 		sameDayEvents,
+		titipanMobil,
 	] = await Promise.all([
 		supabase
 			.from("inventory_items")
@@ -449,6 +455,8 @@ export default async function EventDetailPage({
 					.order("start_time")
 					.then((r) => r.data ?? [])
 			: Promise.resolve([]),
+		// Saldo titipan di pemilik mobil — pilihan "potong dari saldo titipan".
+		canManageCrew ? loadTitipanMobil(supabase, event.id) : Promise.resolve([]),
 	]);
 	const equipmentCount = equipmentCountRaw ?? 0;
 	const rekapSubmitted = !!rekapData;
@@ -817,6 +825,8 @@ export default async function EventDetailPage({
 									rentalCost: event.transport_rental_cost ?? null,
 									notaUrl: event.transport_nota_url ?? null,
 									paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
+									paidFromTitipan:
+										paidFromAccountId(event.transport_paid_by) !== null,
 									shareGroup: event.transport_share_group ?? null,
 								}}
 								owners={(ownerRows ?? []).map((o) => ({
@@ -825,6 +835,7 @@ export default async function EventDetailPage({
 										(o.nickname as string | null) || (o.full_name as string),
 								}))}
 								vehicles={(vehiclesData ?? []).map((v) => v.name as string)}
+								titipan={titipanMobil}
 								lastPrices={(lastRentals ?? []).map((r) => ({
 									vehicle: (r.transport_vehicle as string | null) ?? null,
 									cost: Number(r.transport_rental_cost),

@@ -2022,3 +2022,14 @@ Audit `docs/AUDIT-BOOKING-PORTAL-2026-12.md`: sejak 7 Okt wizard belum dipakai k
 3. **Katalog template ke klien tidak memakai nama internal** (sering nama klien lama): label = kode katalog (DR-088) atau "Template 3 · 4R" (angka di depan supaya tidak terbaca bot sebagai kode 4R-03) (`labelKlien`, `src/lib/design/template-name.ts`). Nama yang tercetak di gambar preview **dibiarkan** (Rama 5 Des: hanya contoh preview, yang penting fotonya terlihat).
 4. **Website boleh menambah CTA "Cek tanggal / Booking online"** sejajar WA di hero & tab bar (repo website, milestone M5).
 5. P0 keamanan (29362907, a217c8c1): tautan otomatis acara hanya untuk nomor terverifikasi WA; terima DP berklaim (anti-dobel) + cek ulang slot; 1 bukti DP menunggu per orang (WO 5) — **sengaja tanpa kedaluwarsa 48 jam** agar klien yang sudah transfer tidak kehilangan slot karena admin telat cek; undangan WA hanya akun terverifikasi WA + batas 60/hari total.
+
+## DR-092: Saldo titipan di pemilik mobil sewa (Rama 6 Des 2026)
+
+### Context
+5 Des 2026 Mobil Singgih mogok pulang event Shella & Alfian. Tetra menalangi servis Rp1.095.000 (BCA, part 895rb + jasa 200rb). Singgih mengganti lewat sewa: sewa berikutnya tidak dibayar tunai tapi memotong talangan. Dicatat sebagai biaya = untung Desember turun 1,095jt lalu sewa berikutnya tampak gratis (dua angka salah).
+
+### Decision
+1. Talangan = **aset 1-330 Titipan Sewa Mobil** (Dr 1-330 / Cr bank), bukan biaya. Saldo menempel ke mobil: `transport_vehicles.saldo_coa`. Mobil kedua yang dapat titipan wajib kode sendiri (1-331, …).
+2. **Bukan baris `bank_accounts`**: 27 pembaca tabel itu (pilihan rekening bayar klien, invoice, kas & bank) akan ikut menampilkannya.
+3. Kartu Transport event: "Dibayar oleh → Saldo titipan" → `events.transport_paid_by = 'acct:<transport_vehicles.id>'`. `paid_from_account_coa` jatuh ke `transport_vehicles.saldo_coa`, jadi settle yang ada mengkredit 1-330 (biaya sewa tetap masuk OpEx event, penjaga saldo tetap jalan). Tanpa hutang ke owner.
+4. Event 5 Des ikut dipotong (Rama). 4 sewa × 250rb; **sisa 95rb dianggap lunas = biaya Tetra** (Rama: compliment untuk Singgih). Aturan umum di RPC `lunaskan_sisa_titipan` dipanggil setelah settle: sisa > 0 dan < harga sewa event itu, tanpa sewa lain yang masih menunggu titipan → Dr 5-212 / Cr 1-330, sekali per event.

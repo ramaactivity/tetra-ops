@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-06 — saldo titipan sewa mobil (DR-092):** talangan servis Mobil Singgih Rp1.095.000 = aset 1-330
+> (jurnal 5 Des, bukti di arsip-nota). Kartu Transport → "Dibayar oleh: Saldo titipan"; event Shella & Alfian 5 Des sudah
+> memotong titipan (hutang 250rb ke Adit dihapus). Sisa < satu sewa dilunaskan otomatis setelah settle (RPC
+> `lunaskan_sisa_titipan`). Migration `20261206_titipan_sewa_mobil.sql` sudah dijalankan di produksi.
+
 > **Update 2026-12-06 — portal booking (booking.tetraphoto.com):** audit DR-091 selesai kecuali yang butuh Rama.
 > Status per temuan, keputusan, dan sisa ⏳ ada di `docs/AUDIT-BOOKING-PORTAL-2026-12.md` (baca itu, bukan dokumen ini,
 > untuk kerjaan portal). Sisa butuh Rama: ulasan Google asli untuk website, akun Sentry, akun QRIS Midtrans.

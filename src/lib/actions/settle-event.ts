@@ -120,6 +120,17 @@ export async function settleEvent(
 		};
 	}
 
+	// Sewa terakhir dari saldo titipan pemilik mobil: sisa yang tak cukup untuk
+	// satu sewa lagi dianggap lunas (aturannya di RPC). Gagal ≠ batal settle.
+	const { error: titipanErr } = await supabase.rpc("lunaskan_sisa_titipan", {
+		p_event_id: eventId,
+		p_actor_id: me.profile.id,
+	});
+	if (titipanErr)
+		console.error(
+			`[settle] lunaskan sisa titipan (${eventId}): ${titipanErr.message}`,
+		);
+
 	// Bekukan siapa dapat berapa. Settlement hanya menyimpan total per PERAN,
 	// jadi kalau fee di crew_assignments diubah setelah settle tidak ada jejak
 	// apa yang sebenarnya disepakati saat menutup event.

@@ -134,7 +134,8 @@ export function labelPembayar(
 	const owner = ownerIdOfPayer(raw);
 	if (owner) return `Ditransfer / dibayar ${nama(owner) ?? "owner"} (owner)`;
 	const acct = paidFromAccountId(raw);
-	if (acct) return `Kartu ${kartu(acct) ?? "perusahaan"}`;
+	// kartu() mengembalikan label utuh: "Kartu …" atau "Saldo titipan …".
+	if (acct) return kartu(acct) ?? "Saldo perusahaan";
 	if (raw === "owner") return "Owner (belum jelas siapa)";
 	const crew = raw === "crew" ? ujHolder : raw;
 	if (!crew) return "Belum dipilih";
