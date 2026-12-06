@@ -9,7 +9,10 @@ import {
 	ownerIdOfPayer,
 	paidFromAccountId,
 } from "@/lib/finance/emoney";
-import { REKAP_EXPENSE_CATEGORY } from "@/lib/finance/quick-record-categories";
+import {
+	kategoriBiayaLain,
+	REKAP_EXPENSE_CATEGORY,
+} from "@/lib/finance/quick-record-categories";
 
 export type RekapExpenseSource = {
 	transport_cost?: number | string | null;
@@ -112,7 +115,10 @@ export function rekapExpenseItems(r: RekapExpenseSource): RekapExpenseItem[] {
 /** Isian Catat untuk satu biaya (kategori, keterangan "<label> — <klien>", nota). */
 export function catatPrefill(it: RekapExpenseItem, clientName: string) {
 	return {
-		categoryId: REKAP_EXPENSE_CATEGORY[it.catatKey] ?? "operasional-lain",
+		categoryId:
+			it.catatKey === "misc"
+				? kategoriBiayaLain(it.label).id
+				: (REKAP_EXPENSE_CATEGORY[it.catatKey] ?? "operasional-lain"),
 		amount: Math.round(it.amount),
 		note: `${it.label} — ${clientName}`.slice(0, 300),
 		// Nota yang sudah di-upload crew ikut menempel ke jurnalnya.

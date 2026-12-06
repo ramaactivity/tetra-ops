@@ -457,6 +457,21 @@ export const REKAP_EXPENSE_CATEGORY: Record<string, string> = {
 	misc: "operasional-lain",
 };
 
+/**
+ * Item "Lain-lain" rekap → kategori beban, ditebak dari namanya dengan tebakan
+ * yang sama dengan kotak "Beli apa?" (kuota → Internet, gojek → Transport
+ * online, bensin → BBM, biaya admin → Admin bank). Tak dikenali → Konsumsi,
+ * kelompok lama settle. Dipakai settle (crew_rekap.lainnya_items[].coa) dan
+ * antrean biaya dibayar owner, supaya keduanya selalu sekelompok.
+ */
+export function kategoriBiayaLain(note: string): CatatCategory {
+	const s = suggestCategory(note);
+	const cat = s?.kind === "category" ? findCategory(s.categoryId) : undefined;
+	return cat?.entryType === "expense" && cat.coa.startsWith("5-")
+		? cat
+		: (findCategory("konsumsi") as CatatCategory);
+}
+
 // ── "Beli apa?" — tebak kategori dari nama barang/layanan ──────────────────
 // Owner sering bingung memilih pos beban (owner 18 Nov 2026). Kotak "Beli apa?"
 // di form Catat mengetik nama barang → kategori terpilih otomatis. Frasa yang

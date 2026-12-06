@@ -2033,3 +2033,14 @@ Audit `docs/AUDIT-BOOKING-PORTAL-2026-12.md`: sejak 7 Okt wizard belum dipakai k
 2. **Bukan baris `bank_accounts`**: 27 pembaca tabel itu (pilihan rekening bayar klien, invoice, kas & bank) akan ikut menampilkannya.
 3. Kartu Transport event: "Dibayar oleh → Saldo titipan" → `events.transport_paid_by = 'acct:<transport_vehicles.id>'`. `paid_from_account_coa` jatuh ke `transport_vehicles.saldo_coa`, jadi settle yang ada mengkredit 1-330 (biaya sewa tetap masuk OpEx event, penjaga saldo tetap jalan). Tanpa hutang ke owner.
 4. Event 5 Des ikut dipotong (Rama). 4 sewa × 250rb; **sisa 95rb dianggap lunas = biaya Tetra** (Rama: compliment untuk Singgih). Aturan umum di RPC `lunaskan_sisa_titipan` dipanggil setelah settle: sisa > 0 dan < harga sewa event itu, tanpa sewa lain yang masih menunggu titipan → Dr 5-212 / Cr 1-330, sekali per event.
+
+## DR-093: Item "Lain-lain" rekap masuk akun bebannya (Rama 6 Des 2026, "benerin… dan jangan terulang")
+
+### Context
+Settle menaruh semua item Lain-lain rekap yang ditalangi crew di Konsumsi (5-240) dan yang dibayar owner di Operasional lain (5-900). Event Shella & Alfian: bensin 100rb, kuota 15rb, biaya admin top up 2.500, makan 44rb salah kelompok. Isi Lain-lain sepanjang sejarah: kuota/pulsa, gojek antar mobil, biaya admin, makan-minum.
+
+### Decision
+1. Satu penebak: `kategoriBiayaLain(note)` (quick-record-categories.ts) = tebakan kotak "Beli apa?"; tak dikenali → Konsumsi.
+2. `settleEvent` menandai `crew_rekap.lainnya_items[].coa` sebelum RPC (item yang sudah bertanda tidak diubah). SQL tidak menebak — hanya membaca tanda (migration `20261206b_lainnya_coa.sql`): coa transport (5-210..5-214) → kelompok transport; selain Konsumsi → `misc_coa`, dan `_create_settlement_journal` memecah baris Konsumsi per akun itu. Tanpa tanda = Konsumsi (perilaku lama).
+3. Biaya Lain-lain yang dibayar owner → kategori antrean dari penebak yang sama (catatPrefill), bukan lagi Operasional lain.
+4. Data lama tidak diubah kecuali event Shella (datafix 6 Des). Total OpEx & untung tidak berubah — hanya akunnya.

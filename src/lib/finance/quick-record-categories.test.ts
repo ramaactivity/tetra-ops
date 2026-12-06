@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { suggestCategory } from "./quick-record-categories";
+import { kategoriBiayaLain, suggestCategory } from "./quick-record-categories";
 
 const cat = (t: string) => {
 	const s = suggestCategory(t);
@@ -47,4 +47,15 @@ test("Beli apa: kata kunci pendek harus kata utuh", () => {
 	assert.equal(cat("tol cikampek"), "toll");
 	assert.equal(cat("makan rapat owner"), "konsumsi-rapat");
 	assert.equal(cat("x"), null);
+});
+
+test("kategoriBiayaLain: item Lain-lain rekap ke akun bebannya (owner 6 Des)", () => {
+	const coa = (n: string) => kategoriBiayaLain(n).coa;
+	assert.equal(coa("Kuota internet"), "5-270");
+	assert.equal(coa("pulsa"), "5-270");
+	assert.equal(coa("Bensin"), "5-210");
+	assert.equal(coa("Gojek anter mobil"), "5-211");
+	assert.equal(coa("Biaya admin top up e-toll"), "5-600");
+	assert.equal(coa("Teh pucuk"), "5-240");
+	assert.equal(coa("tolong beliin es"), "5-240");
 });

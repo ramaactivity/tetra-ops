@@ -19,6 +19,9 @@
 > Shella & Alfian SUDAH di-settle 6 Des (untung 714.493 setelah makan owner 44rb; titipan Singgih 845.000; Flazz 76.900;
 > bonus Kuku 13.100 = sisa uang jalan, disengaja Rama). Bensin 100rb yang ditulis crew di Lain-lain dipindah ke kelompok
 > Transport (scripts/datafix_shella_bensin_kelompok_20261206.sql: rekap, jurnal settle 5-240→5-210, event_settlements).
+> DR-093: item Lain-lain rekap kini masuk akunnya saat settle (kuota → 5-270, admin → 5-600, gojek/bensin → transport,
+> sisanya Konsumsi): settleEvent menandai lainnya_items[].coa (kategoriBiayaLain), migration 20261206b_lainnya_coa.sql
+> (sudah dijalankan). Shella diselaraskan (scripts/datafix_shella_lainnya_coa_20261206.sql; makan owner 5-900 → 5-240).
 > Panel "Transport & sewa mobil" (EventTransportPlan, termasuk Saldo titipan) kini juga di halaman rekap owner
 > (#transport, sebelum settle); data panel satu loader `src/lib/events/transport-plan-props.ts` dipakai detail + rekap.
 

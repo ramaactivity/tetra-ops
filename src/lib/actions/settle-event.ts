@@ -12,6 +12,7 @@ import {
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { revalidateDashboard } from "@/lib/dashboard/stats";
 import { todayWIB } from "@/lib/dates";
+import { kategoriBiayaLain } from "@/lib/finance/quick-record-categories";
 import { syncOwnerPaidQueue } from "@/lib/rekap/owner-paid-sync";
 import {
 	type ReimbursementSync,
@@ -106,6 +107,10 @@ export async function settleEvent(
 			`[settle] talangan crew tidak bisa disamakan (${eventId}): ${reimbursement.blocked}`,
 		);
 	}
+	// Item "Lain-lain" → akun bebannya (kuota → Internet, bensin → Transport…);
+	// settle membaca .coa, tanpa itu semuanya jatuh ke Konsumsi (owner 6 Des).
+	const lainnyaErr = await tandaiAkunLainLain(supabase, eventId);
+	if (lainnyaErr) return { ok: false, error: lainnyaErr };
 	const { data, error } = await supabase.rpc("settle_event", {
 		p_event_id: eventId,
 		p_owner_user_id: me.authId,
@@ -405,4 +410,30 @@ function humanizeRpcError(msg: string): string {
 		return "Settlement ini sudah pernah di-reopen sebelumnya.";
 	}
 	return msg;
+}
+
+async function tandaiAkunLainLain(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	eventId: string,
+): Promise<string | null> {
+	const { data: rekap } = await supabase
+		.from("crew_rekap")
+		.select("id, lainnya_items")
+		.eq("event_id", eventId)
+		.maybeSingle();
+	const items = Array.isArray(rekap?.lainnya_items)
+		? (rekap.lainnya_items as Array<Record<string, unknown>>)
+		: [];
+	if (!rekap || items.every((it) => typeof it.coa === "string")) return null;
+	const { error } = await supabase
+		.from("crew_rekap")
+		.update({
+			lainnya_items: items.map((it) =>
+				typeof it.coa === "string"
+					? it
+					: { ...it, coa: kategoriBiayaLain(String(it.note ?? "")).coa },
+			),
+		})
+		.eq("id", rekap.id);
+	return error ? `Gagal menandai biaya lain-lain: ${error.message}` : null;
 }
