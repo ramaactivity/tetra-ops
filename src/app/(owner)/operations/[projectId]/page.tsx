@@ -62,13 +62,9 @@ import { penerimaKelengkapan } from "@/lib/events/penerima";
 import { periksaEvent } from "@/lib/events/periksa";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
+import { loadTransportPlanProps } from "@/lib/events/transport-plan-props";
 import { toEventForWA, type WaEventRow } from "@/lib/events/wa-event";
-import { loadTitipanMobil } from "@/lib/events/titipan-sewa";
-import {
-	filterEmoneyAccounts,
-	ownerIdOfPayer,
-	paidFromAccountId,
-} from "@/lib/finance/emoney";
+import { filterEmoneyAccounts } from "@/lib/finance/emoney";
 import {
 	CHANNEL_TYPE_LABELS,
 	type DesignStatus,
@@ -112,9 +108,6 @@ export default async function EventDetailPage({
 		{ data: templatesData },
 		{ data: eventTypesData },
 		driveStatus,
-		{ data: vehiclesData },
-		{ data: ownerRows },
-		{ data: lastRentals },
 	] = await Promise.all([
 		supabase
 			.from("events")
@@ -161,26 +154,6 @@ export default async function EventDetailPage({
 			.order("display_order", { ascending: true }),
 		supabase.from("event_types").select("code, label").eq("is_active", true),
 		getDriveStatus(),
-		supabase
-			.from("transport_vehicles")
-			.select("name")
-			.eq("is_active", true)
-			.order("name"),
-		// Pilihan "Dibayar oleh" sewa mobil.
-		supabase
-			.from("users")
-			.select("id, full_name, nickname")
-			.eq("role", "owner")
-			.eq("is_active", true)
-			.order("full_name"),
-		// Harga sewa terakhir — saran harga di rencana transport.
-		supabase
-			.from("events")
-			.select("transport_vehicle, transport_rental_cost")
-			.not("transport_rental_cost", "is", null)
-			.neq("project_id", projectId)
-			.order("event_date", { ascending: false })
-			.limit(200),
 	]);
 
 	if (error) {
@@ -425,8 +398,7 @@ export default async function EventDetailPage({
 		{ count: equipmentCountRaw },
 		{ data: rekapData },
 		assignableCrew,
-		sameDayEvents,
-		titipanMobil,
+		transportPlan,
 	] = await Promise.all([
 		supabase
 			.from("inventory_items")
@@ -441,22 +413,9 @@ export default async function EventDetailPage({
 		canManageCrew
 			? getAssignableCrew(supabase, event.id, event.event_date)
 			: Promise.resolve([]),
-		// Event lain di hari yang sama — pilihan berbagi mobil sewa.
 		canManageCrew
-			? supabase
-					.from("events")
-					.select(
-						"id, client_name, start_time, transport_share_group, transport_rental_cost",
-					)
-					.eq("event_date", event.event_date)
-					.neq("id", event.id)
-					.is("deleted_at", null)
-					.neq("status", "cancelled")
-					.order("start_time")
-					.then((r) => r.data ?? [])
-			: Promise.resolve([]),
-		// Saldo titipan di pemilik mobil — pilihan "potong dari saldo titipan".
-		canManageCrew ? loadTitipanMobil(supabase, event.id) : Promise.resolve([]),
+			? loadTransportPlanProps(supabase, event)
+			: Promise.resolve(null),
 	]);
 	const equipmentCount = equipmentCountRaw ?? 0;
 	const rekapSubmitted = !!rekapData;
@@ -814,44 +773,7 @@ export default async function EventDetailPage({
 				transportSlot={
 					canManageCrew ? (
 						<div className="mt-3 grid gap-3 *:mt-0 md:grid-cols-2 md:items-start">
-							<EventTransportPlan
-								eventId={event.id}
-								projectId={event.project_id}
-								initial={{
-									mode:
-										(event.transport_mode as "rental" | "online" | null) ??
-										null,
-									vehicle: event.transport_vehicle ?? null,
-									rentalCost: event.transport_rental_cost ?? null,
-									notaUrl: event.transport_nota_url ?? null,
-									paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
-									paidFromTitipan:
-										paidFromAccountId(event.transport_paid_by) !== null,
-									shareGroup: event.transport_share_group ?? null,
-								}}
-								owners={(ownerRows ?? []).map((o) => ({
-									id: o.id as string,
-									name:
-										(o.nickname as string | null) || (o.full_name as string),
-								}))}
-								vehicles={(vehiclesData ?? []).map((v) => v.name as string)}
-								titipan={titipanMobil}
-								lastPrices={(lastRentals ?? []).map((r) => ({
-									vehicle: (r.transport_vehicle as string | null) ?? null,
-									cost: Number(r.transport_rental_cost),
-								}))}
-								locked={event.status === "completed"}
-								sameDay={sameDayEvents.map((e) => ({
-									id: e.id as string,
-									name: (e.client_name as string | null) ?? "Event",
-									time: e.start_time ? String(e.start_time).slice(0, 5) : null,
-									group: (e.transport_share_group as string | null) ?? null,
-									cost:
-										e.transport_rental_cost == null
-											? null
-											: Number(e.transport_rental_cost),
-								}))}
-							/>
+							{transportPlan && <EventTransportPlan {...transportPlan} />}
 							{ujPanel && crewAssignments.length > 0 && (
 								<UangJalanPanel
 									eventId={event.id}

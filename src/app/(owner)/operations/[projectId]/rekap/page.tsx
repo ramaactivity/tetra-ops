@@ -1,6 +1,7 @@
 import {
 	Boxes,
 	Camera,
+	Car,
 	CheckSquare,
 	FileText,
 	History,
@@ -10,6 +11,7 @@ import {
 import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
+import { EventTransportPlan } from "@/components/operations/event-transport-plan";
 import { AddonSplitForm } from "@/components/rekap/addon-split-form";
 import { RekapApprovalPreview } from "@/components/rekap/approval-preview";
 import {
@@ -54,6 +56,7 @@ import {
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { fetchSalesCandidates } from "@/lib/events/booking-candidates";
 import { cetakPerUkuran } from "@/lib/events/spots";
+import { loadTransportPlanProps } from "@/lib/events/transport-plan-props";
 import {
 	filterEmoneyAccounts,
 	isOwnerPaid,
@@ -63,13 +66,13 @@ import {
 import { formatRupiah } from "@/lib/format";
 import { EXTEND_NAMES, extendAddonFor } from "@/lib/portal/core";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
+import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
 import {
 	potongFee,
 	potongPraSettle,
 	saldoUangJalan,
 } from "@/lib/rekap/uang-jalan";
-import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -184,7 +187,8 @@ export default async function EventRekapPage({
 			channel, vendor_name, vendor_commission_mode, vendor_commission_amount,
 			referrer_user_id, referrer_commission,
 			sales_user_id, direct_sales_commission, is_compliment, owner_pool_enabled,
-			transport_rental_cost, service_type`,
+			service_type, transport_mode, transport_vehicle, transport_rental_cost,
+			transport_nota_url, transport_paid_by, transport_share_group`,
 		)
 		.eq("project_id", projectId)
 		.maybeSingle();
@@ -255,6 +259,10 @@ export default async function EventRekapPage({
 		: null;
 
 	const isSettled = event.status === "completed";
+	// Atur sewa mobil & pembayarannya langsung dari rekap (owner 6 Des 2026).
+	const transportPlan = isSettled
+		? null
+		: await loadTransportPlanProps(supabase, event);
 	// Approved iff is_approved is actually true (or already settled). Don't trust
 	// status==='reviewed' alone: reopen_settlement sets is_approved=false but
 	// leaves status='reviewed', so a reopened+uncommitted rekap must NOT read as
@@ -1046,6 +1054,17 @@ export default async function EventRekapPage({
 						cetakTotal={rekap.cetak_total}
 						hppTotal={hppTotal}
 					/>
+				</RekapCard>
+			)}
+
+			{transportPlan && (
+				<RekapCard id="transport" className="scroll-mt-24">
+					<SectionHeader
+						icon={Car}
+						title="Transport & sewa mobil"
+						description="Mobil apa, harganya, dan dibayar pakai apa — termasuk potong saldo titipan pemilik mobil."
+					/>
+					<EventTransportPlan {...transportPlan} />
 				</RekapCard>
 			)}
 

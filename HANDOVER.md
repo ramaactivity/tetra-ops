@@ -11,6 +11,11 @@
 > biaya per sumber uang; rincian Fee crew per baris; catatan uang jalan batal dilipat. Koreksi data Adit 300rb (200rb uang
 > jalan + 100rb top-up e-toll) SUDAH dijalankan 6 Des (scripts/datafix_adit_uang_jalan_20261206.sql): hutang Adit 300rb,
 > Kuku sisa 13.100 dipotong fee, untung event 777.593, saldo catatan Flazz 148.900 (−72rb saat settle). Event belum di-settle.
+> Koreksi Yessi 2 Des (scripts/datafix_farhan_topup_flazz_20261206.sql, JE-20261202-004): tol 150rb Farhan dianggap top up
+> Flazz, terpakai 50rb → +100rb saldo kartu. RAMA RAGU LAGI (6 Des: "kayanya bener tolnya 150rb"); penentu = saldo fisik
+> Flazz (≈176.900 kalau koreksi benar, ≈76.900 kalau tol memang 150rb). Salah → reverse JE-20261202-004 saja.
+> Panel "Transport & sewa mobil" (EventTransportPlan, termasuk Saldo titipan) kini juga di halaman rekap owner
+> (#transport, sebelum settle); data panel satu loader `src/lib/events/transport-plan-props.ts` dipakai detail + rekap.
 
 > **Update 2026-12-06 — saldo titipan sewa mobil (DR-092):** talangan servis Mobil Singgih Rp1.095.000 = aset 1-330
 > (jurnal 5 Des, bukti di arsip-nota). Kartu Transport → "Dibayar oleh: Saldo titipan"; event Shella & Alfian 5 Des sudah

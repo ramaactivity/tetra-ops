@@ -67,7 +67,7 @@ export function cekKesiapan(i: KesiapanInput): Cek[] {
 						judul: "Crew pakai sewa mobil, biaya sewanya belum diisi",
 						detail:
 							"Kalau di-settle sekarang, biaya sewa tidak ikut dan untung event kelihatan lebih besar.",
-						href: `${eventHref}#crew`,
+						href: "#transport",
 						aksi: "Isi rencana transport",
 					},
 		);
