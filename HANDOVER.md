@@ -12,8 +12,10 @@
 > jalan + 100rb top-up e-toll) SUDAH dijalankan 6 Des (scripts/datafix_adit_uang_jalan_20261206.sql): hutang Adit 300rb,
 > Kuku sisa 13.100 dipotong fee, untung event 777.593, saldo catatan Flazz 148.900 (−72rb saat settle). Event belum di-settle.
 > Koreksi Yessi 2 Des (scripts/datafix_farhan_topup_flazz_20261206.sql, JE-20261202-004): tol 150rb Farhan dianggap top up
-> Flazz, terpakai 50rb → +100rb saldo kartu. RAMA RAGU LAGI (6 Des: "kayanya bener tolnya 150rb"); penentu = saldo fisik
-> Flazz (≈176.900 kalau koreksi benar, ≈76.900 kalau tol memang 150rb). Salah → reverse JE-20261202-004 saja.
+> Flazz, terpakai 50rb → +100rb saldo kartu. DIBATALKAN 6 Des (Rama: "tolnya emang 150 ribu") lewat JE-20261206-001
+> (scripts/datafix_batal_farhan_topup_flazz_20261206.sql). Saldo catatan Flazz kembali 148.900. Catatan: jurnal
+> entry_type 'adjustment' tidak ikut dihitung kartu untung di rekap (profit-preview hanya expense/revenue) — hanya GL &
+> laporan bulanan per event.
 > Panel "Transport & sewa mobil" (EventTransportPlan, termasuk Saldo titipan) kini juga di halaman rekap owner
 > (#transport, sebelum settle); data panel satu loader `src/lib/events/transport-plan-props.ts` dipakai detail + rekap.
 
