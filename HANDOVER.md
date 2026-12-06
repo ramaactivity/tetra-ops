@@ -16,6 +16,9 @@
 > (scripts/datafix_batal_farhan_topup_flazz_20261206.sql). Saldo catatan Flazz kembali 148.900. Catatan: jurnal
 > entry_type 'adjustment' tidak ikut dihitung kartu untung di rekap (profit-preview hanya expense/revenue) — hanya GL &
 > laporan bulanan per event.
+> Shella & Alfian SUDAH di-settle 6 Des (untung 714.493 setelah makan owner 44rb; titipan Singgih 845.000; Flazz 76.900;
+> bonus Kuku 13.100 = sisa uang jalan, disengaja Rama). Bensin 100rb yang ditulis crew di Lain-lain dipindah ke kelompok
+> Transport (scripts/datafix_shella_bensin_kelompok_20261206.sql: rekap, jurnal settle 5-240→5-210, event_settlements).
 > Panel "Transport & sewa mobil" (EventTransportPlan, termasuk Saldo titipan) kini juga di halaman rekap owner
 > (#transport, sebelum settle); data panel satu loader `src/lib/events/transport-plan-props.ts` dipakai detail + rekap.
 
