@@ -848,19 +848,35 @@ export async function getRekapContext(
 	if (crewErr) {
 		console.error("[getRekapContext] get_event_crew:", crewErr.message);
 	}
-	const crew = (
+	const crewList = (
 		(crewRows ?? []) as Array<{
 			user_id: string;
 			full_name: string | null;
 			role_in_event: string | null;
 		}>
-	)
-		.filter((r) => Boolean(r.user_id))
-		.map((r) => ({
-			user_id: r.user_id,
-			name: r.full_name?.trim() || "Crew",
-			role: r.role_in_event ?? "",
-		}));
+	).filter((r) => Boolean(r.user_id));
+	// Nama panggilan, sama seperti owner di bawah (owner 6 Des 2026: "Fahmi
+	// Kurniawan" vs owner "Fahmi" membingungkan; crew ini dipanggil Kuku).
+	// Admin client: RLS users hanya membuka baris sendiri untuk crew.
+	const { data: nickRows } = crewList.length
+		? await createAdminClient()
+				.from("users")
+				.select("id, nickname")
+				.in(
+					"id",
+					crewList.map((r) => r.user_id),
+				)
+		: { data: [] };
+	const nickOf = new Map(
+		(nickRows ?? []).map(
+			(u) => [u.id as string, (u.nickname as string | null)?.trim()] as const,
+		),
+	);
+	const crew = crewList.map((r) => ({
+		user_id: r.user_id,
+		name: nickOf.get(r.user_id) || r.full_name?.trim() || "Crew",
+		role: r.role_in_event ?? "",
+	}));
 
 	// Kartu e-money. Owner boleh membaca bank_accounts langsung (+ saldo);
 	// crew lewat RPC aman karena RLS bank_accounts owner-only — tanpa ini

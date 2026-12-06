@@ -30,8 +30,11 @@ export function KesiapanSettleCard({
 	biaya: Array<{
 		label: string;
 		amount: number;
+		/** "Dibayar pakai": Uang jalan Kuku · Kartu E-toll Flazz · Fahmi (owner) … */
 		payer: string;
 		notaUrl: string | null;
+		/** false = tap kartu / saldo titipan — tak ada struk yang ditunggu. */
+		perluNota?: boolean;
 	}>;
 	/** Tombol tagihkan extend — tampil di baris "extend" yang belum ditagih. */
 	extendAksi?: ReactNode;
@@ -42,6 +45,16 @@ export function KesiapanSettleCard({
 	const order = { perlu: 0, cek: 1, ok: 2 } as const;
 	const sorted = [...cek].sort((a, b) => order[a.level] - order[b.level]);
 	const totalBiaya = biaya.reduce((t, b) => t + b.amount, 0);
+	// Dikelompokkan per "dibayar pakai" — pola laporan pengeluaran: owner
+	// membaca siapa keluar uang berapa, lalu rinciannya.
+	const kelompok = [
+		...biaya
+			.reduce(
+				(m, b) => m.set(b.payer, [...(m.get(b.payer) ?? []), b]),
+				new Map<string, typeof biaya>(),
+			)
+			.entries(),
+	];
 	return (
 		<RekapCard className="space-y-3">
 			<SectionHeader
@@ -90,47 +103,66 @@ export function KesiapanSettleCard({
 			</ul>
 			{biaya.length > 0 ? (
 				<div className="rounded-xl bg-secondary/60 p-3">
-					<div className="flex items-baseline justify-between gap-2">
-						<p className="text-[12.5px] font-semibold text-foreground">
+					<div className="flex items-baseline justify-between gap-2 border-b border-border-subtle pb-2">
+						<p className="text-[13px] font-semibold text-foreground">
 							Biaya lapangan dari rekap
 						</p>
 						<p
-							className="tabular text-[12.5px] font-semibold text-foreground"
+							className="tabular text-[13px] font-semibold text-foreground"
 							data-nominal
 						>
 							{formatRupiah(totalBiaya)}
 						</p>
 					</div>
-					<ul className="mt-1.5 space-y-1">
-						{biaya.map((b) => (
-							<li
-								key={`${b.label}-${b.amount}`}
-								className="flex items-baseline justify-between gap-3 text-[12.5px]"
-							>
-								<span className="min-w-0 truncate text-foreground">
-									{b.label}
-									<span className="text-muted-foreground"> · {b.payer}</span>
-									{b.notaUrl ? (
-										<a
-											href={b.notaUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="ml-1.5 text-muted-foreground underline underline-offset-2 hover:text-foreground"
+					<div className="divide-y divide-border-subtle">
+						{kelompok.map(([payer, items]) => (
+							<section key={payer} className="py-2.5 last:pb-0">
+								<div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+									<h4 className="min-w-0 font-medium text-foreground">
+										{payer}
+									</h4>
+									<span
+										className="tabular shrink-0 font-medium text-foreground"
+										data-nominal
+									>
+										{formatRupiah(items.reduce((t, b) => t + b.amount, 0))}
+									</span>
+								</div>
+								<ul className="mt-1 space-y-0.5">
+									{items.map((b) => (
+										<li
+											key={`${b.label}-${b.amount}`}
+											className="flex items-baseline justify-between gap-3 text-[12.5px] text-muted-foreground"
 										>
-											Nota
-										</a>
-									) : (
-										<span className="ml-1.5 text-amber-700 dark:text-amber-300">
-											tanpa nota
-										</span>
-									)}
-								</span>
-								<span className="tabular shrink-0" data-nominal>
-									{formatRupiah(b.amount)}
-								</span>
-							</li>
+											<span className="min-w-0">
+												{b.label}
+												{b.notaUrl ? (
+													<a
+														href={b.notaUrl}
+														target="_blank"
+														rel="noopener noreferrer"
+														className="ml-2 underline underline-offset-2 hover:text-foreground"
+													>
+														Nota
+													</a>
+												) : b.perluNota ? (
+													<span className="ml-2 text-amber-700 dark:text-amber-300">
+														tanpa nota
+													</span>
+												) : null}
+											</span>
+											{/* Satu biaya saja → angkanya sudah di judul kelompok. */}
+											{items.length > 1 ? (
+												<span className="tabular shrink-0" data-nominal>
+													{formatRupiah(b.amount)}
+												</span>
+											) : null}
+										</li>
+									))}
+								</ul>
+							</section>
 						))}
-					</ul>
+					</div>
 				</div>
 			) : null}
 		</RekapCard>

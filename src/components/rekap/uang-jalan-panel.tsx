@@ -362,24 +362,26 @@ export function UangJalanPanel({
 
 			{belumDicatat > 0 && mode === null && (
 				<div className="rounded-xl bg-amber-500/12 px-3.5 py-2.5 text-[13px] text-amber-900 dark:text-amber-200">
-					{nameOf(reportHolder)} melapor menerima uang jalan{" "}
+					{nameOf(reportHolder)} lapor terima{" "}
 					<b className="tabular" data-nominal>
 						{formatRupiah(report?.terima ?? 0)}
-					</b>{" "}
-					({report?.metode === "transfer" ? "transfer" : "tunai"}), tapi baru{" "}
+					</b>
+					, yang tercatat baru{" "}
 					<span className="tabular" data-nominal>
 						{formatRupiah(given(reportHolder as string))}
-					</span>{" "}
-					yang tercatat — laporannya belum menyebut owner pemberi, atau saldo
-					rekening tidak cukup.{" "}
+					</span>
+					. Selisih{" "}
+					<b className="tabular" data-nominal>
+						{formatRupiah(belumDicatat)}
+					</b>{" "}
+					belum tercatat.{" "}
 					<button
 						type="button"
 						className="font-semibold underline"
 						onClick={() => openBeri(reportHolder as string)}
 					>
 						Catat sekarang
-					</button>{" "}
-					supaya ikut terpotong saat bayar fee.
+					</button>
 				</div>
 			)}
 
@@ -767,7 +769,15 @@ export function UangJalanPanel({
 			) : (
 				<div className="space-y-3">
 					{holders.map((u) => {
-						const rows = ledger.filter((l) => l.user_id === u);
+						// Catatan batal tidak ikut daftar utama (owner 6 Des 2026: baris
+						// dicoret di tengah angka yang berlaku membingungkan) — dilipat
+						// di bawah sebagai riwayat.
+						const rows = ledger.filter(
+							(l) => l.user_id === u && !l.is_reversed,
+						);
+						const batal = ledger.filter(
+							(l) => l.user_id === u && l.is_reversed,
+						);
 						const sisa = sisaDiCrew(u);
 						const bukti = report?.holder === u ? report.bukti : null;
 						const kembaliBukti =
@@ -806,7 +816,7 @@ export function UangJalanPanel({
 									{rows.map((l) => (
 										<li
 											key={l.id}
-											className={`flex items-start justify-between gap-3 ${l.is_reversed ? "text-muted-foreground line-through opacity-60" : ""}`}
+											className="flex items-start justify-between gap-3"
 										>
 											<span className="min-w-0">
 												{KIND[l.kind]}
@@ -911,10 +921,12 @@ export function UangJalanPanel({
 									className={`mt-2 flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2 font-semibold ${sisa < 0 ? "text-amber-700" : ""}`}
 								>
 									<span>
-										{sisa < 0 ? "Kurang, ditalangi crew" : "Sisa di crew"}
+										{sisa < 0
+											? `Kurang — ${nameOf(u)} pakai uang pribadi`
+											: `Sisa di ${nameOf(u)}`}
 										<span className="block text-[12px] font-normal text-muted-foreground @lg:ml-2 @lg:inline">
 											{sisa < 0
-												? "dibayar bersama fee"
+												? "diganti bersama fee"
 												: sisa === 0
 													? "habis terpakai"
 													: report?.holder === u && report.sisa === "kembalikan"
@@ -929,6 +941,37 @@ export function UangJalanPanel({
 										{formatRupiah(Math.abs(sisa))}
 									</span>
 								</div>
+								{batal.length > 0 && (
+									<details className="mt-2 text-[12px] text-muted-foreground">
+										<summary className="cursor-pointer hover:text-foreground">
+											{batal.length} catatan dibatalkan
+										</summary>
+										<ul className="mt-1 space-y-0.5">
+											{batal.map((l) => (
+												<li
+													key={l.id}
+													className="flex justify-between gap-3 pr-8"
+												>
+													<span>
+														{KIND[l.kind]}
+														{l.owner_id ? ` dari ${ownerName(l.owner_id)}` : ""}{" "}
+														·{" "}
+														{new Date(l.created_at).toLocaleDateString(
+															"id-ID",
+															{
+																day: "numeric",
+																month: "short",
+															},
+														)}
+													</span>
+													<span className="tabular line-through" data-nominal>
+														{formatRupiah(l.amount)}
+													</span>
+												</li>
+											))}
+										</ul>
+									</details>
+								)}
 							</div>
 						);
 					})}

@@ -150,7 +150,10 @@ type AssignmentJoin = {
 	is_paid: boolean | null;
 	paid_via_account: string | null;
 	paid_at: string | null;
-	user: { full_name: string } | { full_name: string }[] | null;
+	user:
+		| { full_name: string; nickname?: string | null }
+		| { full_name: string; nickname?: string | null }[]
+		| null;
 };
 
 export default async function EventRekapPage({
@@ -213,7 +216,7 @@ export default async function EventRekapPage({
 				.select(
 					`id, user_id, role_in_event, fee_amount, bonus_amount, reimbursement_amount,
 					payment_notes, payment_proof_url, payment_proof_urls, payment_proof_labels, payment_admin_fee, fee_gabungan, is_paid, paid_via_account, paid_at,
-					user:users!crew_assignments_user_id_fkey(full_name)`,
+					user:users!crew_assignments_user_id_fkey(full_name, nickname)`,
 				)
 				.eq("event_id", event.id),
 			supabase
@@ -307,6 +310,7 @@ export default async function EventRekapPage({
 			assignment_id: aj.id,
 			user_id: aj.user_id ?? null,
 			user_full_name: u?.full_name ?? "—",
+			user_nickname: u?.nickname?.trim() || null,
 			role_in_event: aj.role_in_event,
 			fee_amount: Number(aj.fee_amount ?? 0),
 			bonus_amount: Number(aj.bonus_amount ?? 0),
@@ -782,6 +786,34 @@ export default async function EventRekapPage({
 
 	// Kesiapan settle (owner 24 Nov 2026): yang bikin angka settle salah
 	// tampil di atas, lengkap dengan biaya lapangan sebelum rekap disetujui.
+	// Nama saldo Tetra yang membayar: kartu e-toll (bank_accounts) atau saldo
+	// titipan di pemilik mobil sewa (transport_vehicles, DR-092).
+	const { data: titipanCars } = await supabase
+		.from("transport_vehicles")
+		.select("id, name")
+		.not("saldo_coa", "is", null);
+	const saldoName = new Map<string, string>([
+		...context.cards.map((c) => [c.id, `Kartu ${c.name}`] as const),
+		...(titipanCars ?? []).map(
+			(v) => [v.id as string, `Saldo titipan ${v.name}`] as const,
+		),
+	]);
+	// Satu bahasa "dibayar pakai" (owner 6 Des 2026): nama panggilan, owner
+	// ditandai "(owner)", uang jalan disebut uang jalan — bukan nama lengkap.
+	const labelPembayar = (
+		it: NonNullable<typeof fieldExpenseBreakdown>["items"][number],
+	) => {
+		if (it.paidBy === "card")
+			return (
+				saldoName.get(paidFromAccountId(it.rawPayer) ?? "") ?? "Saldo Tetra"
+			);
+		if (it.paidBy === "owner")
+			return it.ownerId ? `${it.payerName} (owner)` : "Owner (belum dipilih)";
+		if (!it.payerUserId || !it.payerName) return "Crew (belum dipilih)";
+		return (uangJalanDiberi[it.payerUserId] ?? 0) > 0
+			? `Uang jalan ${it.payerName}`
+			: `Uang pribadi ${it.payerName}`;
+	};
 	const biayaKesiapan = (fieldExpenseBreakdown?.items ?? [])
 		.filter((it) => it.amount > 0)
 		.map((it) => {
@@ -789,19 +821,16 @@ export default async function EventRekapPage({
 			const notaUrl = lainnya
 				? (rekap?.lainnya_items?.[Number(lainnya[1])]?.nota_url ?? null)
 				: (rekap?.expense_nota_urls?.[it.key] ?? null);
+			// Tap kartu e-toll tak keluar struk; sewa dari saldo titipan tak
+			// dibayar tunai — dua-duanya tidak dihitung kurang nota.
+			const perluNota = it.paidBy !== "card";
 			return {
 				label: it.label,
 				amount: it.amount,
-				payer:
-					it.payerName ??
-					(it.paidBy === "owner"
-						? "dibayar owner"
-						: it.paidBy === "card"
-							? "kartu perusahaan"
-							: "crew"),
+				payer: labelPembayar(it),
 				notaUrl,
-				// Tap kartu e-toll tidak keluar struk — tidak dihitung kurang nota.
-				nota: Boolean(notaUrl) || it.paidBy === "card",
+				perluNota,
+				nota: Boolean(notaUrl) || !perluNota,
 			};
 		});
 	// Extend hari H: laporan crew vs add-on Tambahan Durasi yang sudah ditagih.

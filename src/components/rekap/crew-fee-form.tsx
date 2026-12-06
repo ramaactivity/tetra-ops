@@ -60,6 +60,8 @@ export type CrewAssignmentRow = {
 	/** users.id — dipakai mencocokkan siapa yang submit rekap (saran reimburse). */
 	user_id?: string | null;
 	user_full_name: string;
+	/** Nama panggilan (users.nickname) — nama yang sama dipakai di rincian biaya. */
+	user_nickname?: string | null;
 	role_in_event: "lead" | "asisten" | "crew_c";
 	fee_amount: number;
 	bonus_amount: number;
@@ -615,7 +617,9 @@ export function CrewFeeForm({
 								items={ujItems}
 							>
 								{ujHolders.map((h) => {
-									const first = h.name.split(" ")[0];
+									// Nama panggilan dari konteks rekap — jangan dipotong: kata
+									// pertama nama lengkap bisa sama dengan nama owner.
+									const first = h.name;
 									const row = rows.find(
 										(r) => r.user_id === h.id && !r.is_paid,
 									);
@@ -710,7 +714,7 @@ export function CrewFeeForm({
 						{crewOnlyTotal > 0 && (
 							<PayerGroup
 								icon={HandCoins}
-								title="Ditalangi crew"
+								title="Uang pribadi crew"
 								total={crewOnlyTotal}
 								items={fieldExpenseBreakdown.items
 									.filter((it) => it.paidBy === "crew" && !pakaiUj(it))
@@ -769,7 +773,7 @@ export function CrewFeeForm({
 						{fieldExpenseBreakdown.ownerPaidTotal > 0 && (
 							<PayerGroup
 								icon={UserRound}
-								title="Dibayar owner"
+								title="Uang pribadi owner"
 								total={fieldExpenseBreakdown.ownerPaidTotal}
 							>
 								<ul className="space-y-1">
@@ -778,28 +782,29 @@ export function CrewFeeForm({
 										.map((it) => (
 											<li
 												key={`${it.label}|${it.amount}`}
-												className="flex flex-wrap items-center gap-x-1.5 gap-y-1"
+												className="flex items-baseline justify-between gap-3"
 											>
-												<span className="text-foreground/80">
-													{it.label} <Money v={it.amount} />
+												<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+													<span>{it.label}</span>
+													{it.ownerId ? (
+														<span>· {it.payerName}</span>
+													) : it.catatRecorded ? (
+														<span>· sudah dicatat</span>
+													) : it.catatPrefill ? (
+														<button
+															type="button"
+															onClick={() => {
+																const detail = it.catatPrefill;
+																if (detail) emitCatatPrefill(detail);
+															}}
+															className={PILL}
+															title="Isi ke kartu Pemasukan / pengeluaran lain di halaman ini"
+														>
+															Catat ke pembukuan
+														</button>
+													) : null}
 												</span>
-												{it.ownerId ? (
-													<span>· hutang ke {it.payerName}</span>
-												) : it.catatRecorded ? (
-													<span>· sudah dicatat</span>
-												) : it.catatPrefill ? (
-													<button
-														type="button"
-														onClick={() => {
-															const detail = it.catatPrefill;
-															if (detail) emitCatatPrefill(detail);
-														}}
-														className={PILL}
-														title="Isi ke kartu Pemasukan / pengeluaran lain di halaman ini"
-													>
-														Catat ke pembukuan
-													</button>
-												) : null}
+												<Money v={it.amount} />
 											</li>
 										))}
 								</ul>
@@ -861,6 +866,10 @@ export function CrewFeeForm({
 										{row.user_full_name}
 									</p>
 									<p className="text-xs text-muted-foreground">
+										{row.user_nickname &&
+										row.user_nickname !== row.user_full_name
+											? `${row.user_nickname} · `
+											: null}
 										{ROLE_LABEL[row.role_in_event]}
 										{row.is_paid && (
 											<span className="ml-2 inline-flex items-center rounded-full bg-surface-3 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-foreground">
@@ -2065,15 +2074,22 @@ function PayerGroup({
 					<Money v={total} />
 				</div>
 				{items && items.length > 0 && (
-					<p className="text-foreground/80">
-						{items.map((it, i) => (
-							<span key={`${it.label}|${it.amount}`}>
-								{i > 0 && <span className="text-muted-foreground"> · </span>}
-								{it.label} <Money v={it.amount} />
-								{it.note}
-							</span>
+					// Satu biaya satu baris, angka rata kanan (owner 6 Des 2026: deretan
+					// "A Rp · B Rp · …" dalam satu paragraf susah dibaca).
+					<ul className="space-y-0.5 pb-1">
+						{items.map((it) => (
+							<li
+								key={`${it.label}|${it.amount}`}
+								className="flex items-baseline justify-between gap-3"
+							>
+								<span className="min-w-0">
+									{it.label}
+									{it.note}
+								</span>
+								<Money v={it.amount} />
+							</li>
 						))}
-					</p>
+					</ul>
 				)}
 				{children}
 			</div>

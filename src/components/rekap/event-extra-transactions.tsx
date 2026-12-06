@@ -506,7 +506,7 @@ export function EventExtraTransactions({
 					{queuedExpenses.map((q) => {
 						const out = q.direction === "keluar";
 						const sumber = q.ownerId
-							? `Ditalangi ${owners.find((o) => o.id === q.ownerId)?.name ?? "owner"}`
+							? `Uang pribadi ${owners.find((o) => o.id === q.ownerId)?.name ?? "owner"} (owner)`
 							: q.accountCode === "1-320"
 								? "Pakai uang jalan crew"
 								: cashAccounts.find((a) => a.code === q.accountCode)?.name;

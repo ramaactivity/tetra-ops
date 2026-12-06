@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-06 — rekap owner lebih kebaca:** nama crew = nama panggilan (getRekapContext; owner sudah), label
+> pembayar seragam (Uang jalan Kuku · Kartu E-toll Flazz · Saldo titipan … · Fahmi (owner)); Kesiapan settle mengelompokkan
+> biaya per sumber uang; rincian Fee crew per baris; catatan uang jalan batal dilipat. Koreksi data Adit 300rb (200rb uang
+> jalan + 100rb top-up e-toll) MENUNGGU persetujuan Rama — rencana dry-run ada di chat 6 Des.
+
 > **Update 2026-12-06 — saldo titipan sewa mobil (DR-092):** talangan servis Mobil Singgih Rp1.095.000 = aset 1-330
 > (jurnal 5 Des, bukti di arsip-nota). Kartu Transport → "Dibayar oleh: Saldo titipan"; event Shella & Alfian 5 Des sudah
 > memotong titipan (hutang 250rb ke Adit dihapus). Sisa < satu sewa dilunaskan otomatis setelah settle (RPC
