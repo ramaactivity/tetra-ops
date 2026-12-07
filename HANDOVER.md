@@ -61,6 +61,16 @@
 > Sisa audit 6 hukum HERMES (docs HERMES AUDIT-6-HUKUM-BOOKING-WEB-2026-12-07.md): venue "Boleh menyusul" vs missingForDp,
 > done.tsx "Lengkapi 3 data", nama pengirim di form DP, copy "Gratis".
 >
+> **Update 2026-12-07 (larut) — rapikan katalog dari keluhan HP Rama (add5ed26):** logo gepeng di iPhone = `width:
+> max-content` di img dalam kolom flex (Safari pakai lebar asli 900px) → width auto + aspect-ratio 900/454; galeri pakai
+> `Logo` yang sama (emulasi WebKit Playwright TIDAK memunculkan bug ini — cek akhirnya di iPhone asli). Contoh berisi
+> foto: `FOKUS` di fill-preview.ts = kotak wajah per foto (Vision macOS); pilihFoto pilih rombongan yang muat di bentuk
+> slot, `potong()` crop di tengah wajah (garis wajah ±40% dari atas, zoom ≤1,3×). Foto baru di `_contoh` wajib didaftarkan
+> di FOKUS (tanpa itu jatuh ke crop tengah biasa). Data: 51 frame dibersihkan (sisa background di slot 4R-01..10,
+> 4R-44..67, 2R-30/43, PL-17; bayangan mockup kanan-bawah 2R-51..62; placeholder biru PL-04/05/06/07/14; 2R-77 oval
+> ketiga) → preview_path baru, file asli di R2 `templates/_asli/<kode>.png`; 173 contoh dibuat ulang (2R-10 tetap manual).
+> Sisa: 4R-64 ada coretan ungu dekat QR (dari desainnya, dibiarkan); PDF bot di VPS masih lama (perlu sesi HERMES).
+>
 > **Update 2026-12-07 (malam) — sisa katalog dibereskan (3374d0b7):** template baru otomatis dibuatkan contoh berisi
 > foto (src/lib/design/fill-preview.ts via after() di createDesignTemplate; slot = area transparan; foto dari R2
 > `templates/_contoh/<sesi>_<n>.jpg`, daftar sesi & tema di file itu; tema dari kode katalog → kategori → kata di nama;
