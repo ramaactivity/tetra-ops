@@ -6,6 +6,17 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 (3) — booking v5 M1 LIVE (a8dcf38a, 9dfc09f7):** layar Ukuran cetak = satu alas bergaris cm (cetakan
+> terpilih skala asli di pojok 0, ukuran lain garis putus-putus di bawahnya, angka cm di sumbu; pil bersegmen; "Lihat N contoh
+> desain" membuka lembar bawah). Backdrop jadi layar sendiri untuk semua booth; layar info desain & dashboard dihapus dari
+> urutan (SEQ). Thumbnail cetakan di kepala HP disembunyikan di layar ukuran. "Gratis" → "Sudah termasuk"; warna kain tampil
+> bahasa Indonesia (BD_COLORS[3]) tapi nama DB tetap dikirim (backdrop_warna "Emerald Green"); contoh nama di Nama di cetakan
+> tinggal placeholder; seluruh teks kartu tambahan bisa diketuk. Polaroid 7,6 × 10,2 cm (asumsi dari kanvas). Teks centang
+> izin foto diperjelas (promosi, Instagram) — tapi `detail.izin_portofolio` TIDAK ditampilkan di admin dan TIDAK ikut ke event
+> saat booking dikonversi (bookingFormData) → keputusan Rama. NEXT: v5.1 sistem ukuran & huruf HP (audit + usulan ala
+> Atapura Ops di docs/design/booking-v5-alur-hp.md bagian v5.1) MENUNGGU ACC, lalu M2 (cek data dari chat + form DP di layar
+> sukses) dan M3 (kartu Booking Masuk untuk link). Booking demo MR9EZP & 2MECBW (nomor demo, is_demo) dibiarkan.
+>
 > **Update 2026-12-07 (2) — link booking terisi per nomor WA (DR-094) + rapikan portal:** POST /api/bot/booking-link →
 > /booking?t= (48 jam, sekali pakai, tanpa OTP; migrasi 20261207_portal_booking_links SUDAH diterapkan). Kontrak dikirim ke
 > sesi HERMES. NEXT: kartu Booking Masuk (status link, admin edit isian & kirim ulang/cabut, penanda nyangkut). Portal:
