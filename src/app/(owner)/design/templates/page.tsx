@@ -3,6 +3,7 @@ import {
 	TemplateStudio,
 } from "@/components/design/template-studio";
 import { Container } from "@/components/layout/container";
+import { portalBase } from "@/lib/app-url";
 import { signedUrls } from "@/lib/portal/design-server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,10 +32,13 @@ export default async function DesignTemplatesPage() {
 				.not("template_id", "is", null),
 			supabase
 				.from("system_config")
-				.select("value")
-				.eq("key", "design.katalog_kode_lengkap")
-				.maybeSingle(),
+				.select("key, value")
+				.in("key", [
+					"design.katalog_kode_lengkap",
+					"design.katalog_link_token",
+				]),
 		]);
+	const cfg = new Map((katalog ?? []).map((r) => [r.key as string, r.value]));
 	const rows = data ?? [];
 	const urls = await signedUrls(
 		rows
@@ -86,7 +90,12 @@ export default async function DesignTemplatesPage() {
 				boothReady={Boolean(boothUrl && process.env.TETRA_BOOTH_API_TOKEN)}
 				boothAdminUrl={boothUrl ? `${boothUrl}/admin/templates` : null}
 				lastSynced={lastSynced}
-				katalogLengkap={katalog?.value === true}
+				katalogLengkap={cfg.get("design.katalog_kode_lengkap") === true}
+				katalogUrl={
+					typeof cfg.get("design.katalog_link_token") === "string"
+						? `${portalBase()}/katalog/${cfg.get("design.katalog_link_token")}`
+						: null
+				}
 			/>
 		</Container>
 	);

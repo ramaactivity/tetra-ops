@@ -15,6 +15,8 @@ const PUBLIC_PATHS = [
 	"/akun",
 	// Daftar rekanan mandiri (DR-050).
 	"/rekanan",
+	// Galeri katalog frame, link rahasia (token di system_config).
+	"/katalog",
 ];
 
 const BOOKING_HOST = "booking.tetraphoto.com";
@@ -94,7 +96,8 @@ export async function updateSession(request: NextRequest) {
 		path.startsWith("/booking/") ||
 		path === "/akun" ||
 		path.startsWith("/akun/") ||
-		path.startsWith("/rekanan/");
+		path.startsWith("/rekanan/") ||
+		path.startsWith("/katalog/");
 	if (host === BOOKING_HOST) {
 		if (path === "/booking") {
 			const url = request.nextUrl.clone();

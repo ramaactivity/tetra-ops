@@ -101,12 +101,15 @@ export function TemplateStudio({
 	boothAdminUrl,
 	lastSynced,
 	katalogLengkap,
+	katalogUrl,
 }: {
 	templates: StudioTemplate[];
 	boothReady: boolean;
 	boothAdminUrl: string | null;
 	lastSynced: string | null;
 	katalogLengkap: boolean;
+	/** Galeri katalog untuk klien (/katalog/<token>); null = token belum diatur. */
+	katalogUrl: string | null;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -272,6 +275,39 @@ export function TemplateStudio({
 						}
 					/>
 				</div>
+				{katalogUrl && (
+					<div className="border-border-subtle mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
+						<div className="min-w-0 flex-1">
+							<p className="text-[13.5px] font-semibold">
+								Link galeri katalog untuk klien
+							</p>
+							<p className="type-caption text-muted-foreground">
+								Tidak muncul di website. Kirim ke klien kalau perlu.
+							</p>
+						</div>
+						<a
+							href={katalogUrl}
+							target="_blank"
+							rel="noopener"
+							className="border-border-default hover:bg-secondary inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium"
+						>
+							<ExternalLink className="size-4" aria-hidden />
+							Buka
+						</a>
+						<button
+							type="button"
+							onClick={() =>
+								navigator.clipboard
+									.writeText(katalogUrl)
+									.then(() => toast.success("Link katalog tersalin"))
+									.catch(() => toast.error("Gagal menyalin"))
+							}
+							className="bg-foreground text-background inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium"
+						>
+							Salin link
+						</button>
+					</div>
+				)}
 			</section>
 
 			<dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
