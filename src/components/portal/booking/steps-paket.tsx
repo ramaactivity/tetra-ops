@@ -1,13 +1,19 @@
 "use client";
 
-/** Layar wizard fase 2–3 — paket, durasi, format + backdrop, tambahan. */
-import { Plus } from "lucide-react";
-import { type CSSProperties, Fragment } from "react";
-import { noBackdrop } from "@/lib/portal/core";
+/** Layar wizard fase 2–3 — paket, durasi, ukuran cetak, backdrop, tambahan. */
+import { Plus, X } from "lucide-react";
+import {
+	type CSSProperties,
+	Fragment,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	BACKDROPS,
 	BD_COLORS,
-	FMT_SCALE,
+	FMT_CM,
+	FMT_DB,
 	FMTD,
 	FMTS,
 	type Fmt,
@@ -254,266 +260,400 @@ export function DurStep({ x }: { x: Ctx }) {
 
 export function FmtStep({ x }: { x: Ctx }) {
 	const s = x.s;
+	const sel = s.fmt && s.fmt !== "later" ? s.fmt : null;
+	const [sheet, setSheet] = useState(false);
+	const label = sel ? FMTS.find((f) => f[0] === sel)?.[1] : "";
+	const n = sel ? x.templates.filter((t) => t.frame === FMT_DB[sel]).length : 0;
 	return (
-		<>
-			<div style={col(10, { padding: "20px 16px 0" })}>
-				<div className="only-m">
-					<div
-						style={col(10, {
-							border: B,
-							borderRadius: 18,
-							background: "#fcfcfa",
-							padding: "14px 14px 12px",
-							marginBottom: 4,
-						})}
-					>
-						<span style={{ fontSize: 13, fontWeight: 600 }}>
-							Bandingkan ukuran asli
-						</span>
-						<div
-							style={{
-								position: "relative",
-								display: "flex",
-								alignItems: "flex-end",
-								justifyContent: "center",
-								gap: 14,
-								paddingLeft: 24,
-							}}
-						>
-							<Ruler h={330 * 0.42} bottom={24} size={10} />
-							<span
-								aria-hidden
-								style={{
-									position: "absolute",
-									left: 24,
-									right: 0,
-									bottom: 24,
-									borderTop: B,
-								}}
-							/>
-							{FMTS.map(([k], i) => (
-								<div
-									key={k}
-									className="drop"
-									style={
-										{
-											"--i": i,
-											opacity: x.fmtOp(k),
-											transition: "opacity 200ms",
-											display: "flex",
-											flexDirection: "column",
-											alignItems: "center",
-											gap: 8,
-										} as CSSProperties
-									}
-								>
-									<PrintPreview
-										{...x.pv}
-										fmt={k}
-										zoom={0.42 * FMT_SCALE[k]}
-										rot="0deg"
-									/>
-									<span
-										style={{
-											...mono,
-											fontSize: 11,
-											lineHeight: "16px",
-											whiteSpace: "nowrap",
-										}}
-									>
-										{FMTD[k][0]}
-									</span>
-								</div>
-							))}
-						</div>
-					</div>
-				</div>
-				<div
-					style={{
-						display: "grid",
-						gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-						gap: 10,
-					}}
-				>
-					{FMTS.map(([k, label]) => (
+		<div style={col(10, { padding: "16px 16px 140px" })}>
+			<div className="only-m">
+				<SizeStage x={x} cm={16} />
+			</div>
+			{/* Kontrol bersegmen ala iOS (Jakob): ganti ukuran = cetakan di alas ikut berubah. */}
+			<fieldset
+				aria-label="Ukuran cetak"
+				style={{
+					minWidth: 0,
+					margin: "4px 0 0",
+					border: 0,
+					display: "grid",
+					gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+					gap: 4,
+					padding: 4,
+					borderRadius: 999,
+					background: "#E7EAE4",
+				}}
+			>
+				{FMTS.map(([k, l]) => {
+					const on = s.fmt === k;
+					return (
 						<button
 							key={k}
 							type="button"
+							aria-pressed={on}
 							className="shrink"
-							aria-pressed={s.fmt === k}
 							onClick={() => x.set({ fmt: k })}
-							style={
-								{
-									"--s": ".96",
-									display: "flex",
-									flexDirection: "column",
-									padding: 0,
-									border: B,
-									borderRadius: 18,
-									overflow: "hidden",
-									...opt(s.fmt === k),
-								} as CSSProperties
-							}
+							style={{
+								height: 48,
+								border: 0,
+								borderRadius: 999,
+								background: on ? "#FCFCFA" : "transparent",
+								boxShadow: on
+									? "0 1px 2px rgb(35 45 40 / 0.08), 0 4px 12px -4px rgb(35 45 40 / 0.2)"
+									: "none",
+								fontSize: 15,
+								fontWeight: on ? 700 : 600,
+								transition: "background 150ms, box-shadow 150ms",
+							}}
 						>
-							<span
-								style={{
-									height: 156,
-									width: "100%",
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "center",
-									borderBottom: B,
-									background: "#F7E7DD",
-								}}
-							>
-								<PrintPreview {...x.pv} fmt={k} zoom={0.38} rot="0deg" />
-							</span>
-							<span
-								style={{
-									padding: "12px 6px",
-									fontSize: 15,
-									fontWeight: 600,
-									textAlign: "center",
-									width: "100%",
-								}}
-							>
-								{label}
-							</span>
+							{l}
 						</button>
-					))}
-				</div>
-				{s.fmt && s.fmt !== "later" && (
-					<div
-						className="pop"
-						style={{
-							padding: "12px 14px",
-							border: B,
-							borderRadius: 16,
-							background: "#FCFCFA",
-							fontSize: 14,
-							lineHeight: 1.5,
-						}}
-					>
-						<b>
-							{FMTS.find((f) => f[0] === s.fmt)?.[1]} · {FMTD[s.fmt as Fmt][0]}
-						</b>{" "}
-						· {FMTD[s.fmt as Fmt][1]}
-					</div>
+					);
+				})}
+			</fieldset>
+			<p
+				aria-live="polite"
+				style={{
+					margin: "4px 0 0",
+					minHeight: 21,
+					textAlign: "center",
+					fontSize: 14,
+					lineHeight: 1.45,
+					color: "#3D4347",
+				}}
+			>
+				{sel ? (
+					<>
+						<b style={{ ...mono, color: INK }}>{FMTD[sel][0]}</b> ·{" "}
+						{FMTD[sel][1]}
+					</>
+				) : s.fmt === "later" ? (
+					"Oke, ukurannya diputuskan nanti bersama tim."
+				) : (
+					"Ketuk ukuran untuk melihat cetakannya di alas."
 				)}
+			</p>
+			{sel && n > 0 && (
 				<button
 					type="button"
-					aria-pressed={s.fmt === "later"}
-					onClick={() => x.set({ fmt: "later" })}
-					style={{
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						height: 56,
-						border: B,
-						borderRadius: 999,
-						...opt(s.fmt === "later"),
-						fontSize: 15,
-						fontWeight: 600,
-					}}
+					onClick={() => setSheet(true)}
+					style={{ ...link, alignSelf: "center", minHeight: 44, fontSize: 14 }}
 				>
-					Belum tahu, nanti saja
+					Lihat {n} contoh desain {label}
 				</button>
-				<span style={{ fontSize: 13, color: "#5A6166", textAlign: "center" }}>
-					{x.polaroidExtra
-						? `Strip 2R dan 4R harga sama. Polaroid tambah ${x.polaroidExtra} (Layout Polaroid).`
-						: "Harga tidak berubah. Harga mengikuti durasi."}
-				</span>
-			</div>
-			{noBackdrop(s.pkg) ? (
-				<div style={{ height: 140 }} />
-			) : (
-				<BackdropBlock x={x} />
 			)}
-		</>
-	);
-}
-
-/** Penggaris 15 cm di kiri perbandingan ukuran: garis bertanda + label tegak (tidak tertutup cetakan). */
-export function Ruler({
-	h,
-	bottom,
-	size,
-}: {
-	/** Tinggi 15 cm dalam px (330 × zoom). */
-	h: number;
-	bottom: number;
-	size: number;
-}) {
-	return (
-		<span
-			aria-hidden
-			style={{
-				position: "absolute",
-				left: 0,
-				bottom,
-				height: h,
-				display: "flex",
-				gap: 3,
-			}}
-		>
-			<span
+			<button
+				type="button"
+				aria-pressed={s.fmt === "later"}
+				onClick={() => x.pick({ fmt: "later" })}
 				style={{
-					writingMode: "vertical-rl",
-					transform: "rotate(180deg)",
-					textAlign: "center",
-					...mono,
-					fontSize: size,
+					...link,
+					alignSelf: "center",
+					minHeight: 44,
+					fontSize: 14,
 					color: "#5A6166",
 				}}
 			>
-				15 cm
-			</span>
-			<span
-				style={{
-					width: 5,
-					borderTop: RULE,
-					borderBottom: RULE,
-					borderLeft: RULE,
-				}}
-			/>
-		</span>
+				Belum tahu, nanti saja
+			</button>
+			{sel && (
+				<TemplateSheet
+					x={x}
+					fmt={sel}
+					open={sheet}
+					onClose={() => setSheet(false)}
+				/>
+			)}
+		</div>
 	);
 }
-const RULE = "1px solid #9AA19D";
 
-export function BackdropBlock({
-	x,
-	standalone,
-}: {
-	x: Ctx;
-	standalone?: boolean;
-}) {
+/** Alas potong bergaris cm (lebar × tinggi). Pojok kiri bawah = titik 0, semua cetakan bertumpu di sana. */
+const MAT: [number, number] = [12, 15.5];
+const AX = 22;
+const cmTxt = (v: number) => String(v).replace(".", ",");
+
+/**
+ * Panggung ukuran cetak: cetakan terpilih digambar skala asli di pojok alas
+ * bergaris cm, dua ukuran lain jadi garis putus-putus dari pojok yang sama.
+ * Angka cm terbaca langsung di sumbu (Jakob: kebiasaan meja potong/kertas milimeter).
+ */
+export function SizeStage({ x, cm }: { x: Ctx; cm: number }) {
 	const s = x.s;
-	const bdName = BD_COLORS.find((c) => c[0] === s.bdColor)?.[1];
+	const sel = s.fmt && s.fmt !== "later" ? s.fmt : null;
+	const [mw, mh] = [MAT[0] * cm, MAT[1] * cm];
+	const e = sel ? FMT_CM[sel] : null;
+	// Angka sumbu: kelipatan 5 + ukuran terpilih; angka 5-an yang terlalu dekat dibuang supaya tidak bertumpuk.
+	const ticks = (base: number[], v?: number) =>
+		[...base.filter((b) => v === undefined || Math.abs(b - v) >= 1.2), v]
+			.filter((t): t is number => t !== undefined)
+			.map((t) => ({ t, on: t === v }));
+	const desc = sel
+		? `${FMTS.find((f) => f[0] === sel)?.[1]} ${FMTD[sel][0]}, dibandingkan dengan ukuran lain di alas bergaris sentimeter`
+		: "Perbandingan ukuran Strip 2R, 4R, dan Polaroid di alas bergaris sentimeter";
+	const num = (on: boolean): CSSProperties => ({
+		position: "absolute",
+		...mono,
+		fontSize: 10,
+		lineHeight: "12px",
+		color: on ? INK : "#7A8185",
+		fontWeight: on ? 700 : 500,
+		whiteSpace: "nowrap",
+	});
 	return (
-		<div style={col(10, { padding: "22px 16px 140px" })}>
-			{!standalone && (
-				<div
-					style={col(2, {
-						padding: "14px 4px 2px",
-						borderTop: "1px solid #E1E4DE",
-					})}
+		<div
+			role="img"
+			aria-label={desc}
+			style={{
+				position: "relative",
+				width: AX + mw,
+				height: mh + AX,
+				margin: "0 auto",
+				flex: "none",
+			}}
+		>
+			<span
+				aria-hidden
+				style={{
+					position: "absolute",
+					left: AX,
+					top: 0,
+					width: mw,
+					height: mh,
+					borderRadius: "0 12px 0 0",
+					borderLeft: "1.5px solid #8C958F",
+					borderBottom: "1.5px solid #8C958F",
+					backgroundColor: "#E3EDE6",
+					backgroundImage: `linear-gradient(to right, rgb(60 112 91 / 0.3) 1px, transparent 1px), linear-gradient(to top, rgb(60 112 91 / 0.3) 1px, transparent 1px), linear-gradient(to right, rgb(60 112 91 / 0.12) 1px, transparent 1px), linear-gradient(to top, rgb(60 112 91 / 0.12) 1px, transparent 1px)`,
+					backgroundSize: `${cm * 5}px ${cm * 5}px, ${cm * 5}px ${cm * 5}px, ${cm}px ${cm}px, ${cm}px ${cm}px`,
+					backgroundPosition: "left bottom",
+				}}
+			/>
+			{ticks([5, 10, 15], e?.[1]).map(({ t, on }) => (
+				<span
+					key={`y${t}`}
+					style={{
+						...num(on),
+						right: mw + 5,
+						bottom: AX + t * cm - 6,
+					}}
 				>
-					<span style={{ fontSize: 17, fontWeight: 600 }}>Backdrop</span>
-					<span style={{ fontSize: 13, color: "#3D4347" }}>
-						Latar di belakang booth. Pakai punya siapa?
-					</span>
+					{cmTxt(t)}
+				</span>
+			))}
+			{ticks([0, 5, 10], e?.[0]).map(({ t, on }) => (
+				<span
+					key={`x${t}`}
+					style={{
+						...num(on),
+						left: AX + t * cm,
+						top: mh + 5,
+						transform: "translateX(-50%)",
+					}}
+				>
+					{cmTxt(t)}
+				</span>
+			))}
+			<span
+				style={{
+					...num(false),
+					left: AX + mw,
+					top: mh + 5,
+					transform: "translateX(-100%)",
+				}}
+			>
+				cm
+			</span>
+			{/* Garis ukuran lain di BAWAH cetakan: yang seluruhnya tertutup cetakan terpilih tidak ditampilkan. */}
+			{FMTS.filter(
+				([k]) =>
+					k !== sel && !(e && FMT_CM[k][0] <= e[0] && FMT_CM[k][1] <= e[1]),
+			).map(([k]) => {
+				const [w, h] = FMT_CM[k];
+				return (
+					<Fragment key={k}>
+						<span
+							aria-hidden
+							style={{
+								position: "absolute",
+								left: AX,
+								bottom: AX,
+								width: w * cm,
+								height: h * cm,
+								borderTop: "1.5px dashed rgb(35 39 43 / 0.55)",
+								borderRight: "1.5px dashed rgb(35 39 43 / 0.55)",
+								pointerEvents: "none",
+							}}
+						/>
+						<span
+							aria-hidden
+							style={{
+								position: "absolute",
+								left: AX + w * cm + 4,
+								bottom: AX + h * cm - 19,
+								padding: "1px 6px",
+								borderRadius: 999,
+								background: "#FCFCFA",
+								border: "1px solid #D5DAD3",
+								fontSize: 10,
+								lineHeight: "14px",
+								fontWeight: 600,
+								whiteSpace: "nowrap",
+							}}
+						>
+							{k === "strip" ? "2R" : k === "4r" ? "4R" : "Polaroid"}
+						</span>
+					</Fragment>
+				);
+			})}
+			{sel && (
+				<div
+					key={sel}
+					className="bk-print-in"
+					style={{ position: "absolute", left: AX, bottom: AX, lineHeight: 0 }}
+				>
+					<PrintPreview
+						{...x.pv}
+						fmt={sel}
+						zoom={(FMT_CM[sel][1] * cm) / 330}
+						rot="0deg"
+					/>
 				</div>
 			)}
+		</div>
+	);
+}
+
+/** Lembar contoh desain per ukuran — tetap di halaman, geser kiri-kanan (Jakob), bukan tab baru. */
+function TemplateSheet({
+	x,
+	fmt,
+	open,
+	onClose,
+}: {
+	x: Ctx;
+	fmt: Fmt;
+	open: boolean;
+	onClose: () => void;
+}) {
+	const ref = useRef<HTMLDialogElement>(null);
+	useEffect(() => {
+		const d = ref.current;
+		if (!d) return;
+		if (open && !d.open) d.showModal();
+		if (!open && d.open) d.close();
+	}, [open]);
+	const label = FMTS.find((f) => f[0] === fmt)?.[1];
+	const list = x.templates.filter((t) => t.frame === FMT_DB[fmt]);
+	return (
+		<dialog
+			ref={ref}
+			className="bk-sheet"
+			aria-labelledby="contoh-desain"
+			onClose={onClose}
+		>
+			<div style={col(12)}>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: 12,
+					}}
+				>
+					<h2
+						id="contoh-desain"
+						style={{ margin: 0, fontSize: 20, fontWeight: 600 }}
+					>
+						Contoh desain {label}
+					</h2>
+					<button
+						type="button"
+						className="ico shrink"
+						aria-label="Tutup"
+						onClick={onClose}
+						style={{
+							flex: "none",
+							width: 44,
+							height: 44,
+							border: 0,
+							borderRadius: 999,
+							background: "#EEF0EB",
+						}}
+					>
+						<X size={18} strokeWidth={2} aria-hidden />
+					</button>
+				</div>
+				<p style={{ ...sub13, margin: 0 }}>
+					Desain final dipilih setelah DP: dari katalog ini, atau dibuatkan
+					custom oleh tim Tetra.
+				</p>
+				<div
+					className="noscroll"
+					style={{
+						display: "flex",
+						gap: 12,
+						overflowX: "auto",
+						scrollSnapType: "x mandatory",
+						margin: "0 -16px",
+						padding: "4px 16px 8px",
+					}}
+				>
+					{open &&
+						list.map((t) => (
+							<figure
+								key={t.id}
+								style={{
+									flex: "none",
+									margin: 0,
+									scrollSnapAlign: "center",
+									display: "flex",
+									flexDirection: "column",
+									alignItems: "center",
+									gap: 8,
+								}}
+							>
+								{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
+								<img
+									src={t.url ?? ""}
+									alt={t.name}
+									decoding="async"
+									style={{
+										height: "min(52dvh, 400px)",
+										width: "auto",
+										aspectRatio: t.ratio,
+										objectFit: "contain",
+										display: "block",
+										borderRadius: 2,
+										boxShadow: "0 1px 3px rgb(20 24 20 / 0.14)",
+										background: "#fcfcfa",
+									}}
+								/>
+								<figcaption
+									style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}
+								>
+									{t.name}
+								</figcaption>
+							</figure>
+						))}
+				</div>
+			</div>
+		</dialog>
+	);
+}
+
+export function BackdropStep({ x }: { x: Ctx }) {
+	const s = x.s;
+	const bdName = BD_COLORS.find((c) => c[0] === s.bdColor)?.[3];
+	return (
+		<div style={col(10, { padding: "20px 16px 140px" })}>
 			{BACKDROPS.map((b) => (
 				<Fragment key={b.k}>
 					<button
 						type="button"
 						className="shrink"
 						aria-pressed={s.backdrop === b.k}
-						onClick={() =>
-							x.pick({ backdrop: b.k }, !!standalone && b.k !== "tetra")
-						}
+						onClick={() => x.pick({ backdrop: b.k }, b.k !== "tetra")}
 						style={{
 							display: "flex",
 							alignItems: "center",
@@ -564,7 +704,7 @@ export function BackdropBlock({
 									gap: 10,
 								}}
 							>
-								{BD_COLORS.map(([k, label, hex]) => {
+								{BD_COLORS.map(([k, , hex, label]) => {
 									const sel = s.bdColor === k;
 									return (
 										<button
@@ -647,7 +787,7 @@ export function AddStep({ x }: { x: Ctx }) {
 				const n = x.s.adds[a.id] ?? 0;
 				const open = x.addOpen === a.id;
 				return (
-					// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol "Apa ini?" setara untuk keyboard.
+					// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol teks kartu setara untuk keyboard.
 					<div
 						key={a.id}
 						onMouseEnter={() => x.setAddFocus(a.id)}
@@ -671,40 +811,58 @@ export function AddStep({ x }: { x: Ctx }) {
 							iconSize={21}
 						/>
 						<span style={col(2, { flex: 1, minWidth: 0 })}>
-							<span style={{ fontSize: 15, fontWeight: 600 }}>{a.c.name}</span>
-							<span
-								style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}
-							>
-								{a.c.benefit}
-							</span>
-							<span
+							{/* Seluruh teks kartu = satu target ketuk untuk penjelasan (Fitts), bukan tautan kecil. */}
+							<button
+								type="button"
+								aria-expanded={open}
+								onClick={() => {
+									x.setAddOpen(open ? null : a.id);
+									x.setAddFocus(a.id);
+								}}
 								style={{
 									display: "flex",
-									gap: "4px 10px",
-									alignItems: "center",
-									flexWrap: "wrap",
-									marginTop: 2,
+									flexDirection: "column",
+									alignItems: "flex-start",
+									gap: 2,
+									minHeight: 44,
+									width: "100%",
+									padding: 0,
+									border: 0,
+									background: "transparent",
+									color: "inherit",
+									textAlign: "left",
 								}}
 							>
-								<span style={{ ...mono, fontSize: 12 }}>{a.priceLine}</span>
-								<button
-									type="button"
-									aria-expanded={open}
-									onClick={() => {
-										x.setAddOpen(open ? null : a.id);
-										x.setAddFocus(a.id);
-									}}
+								<span style={{ fontSize: 15, fontWeight: 600 }}>
+									{a.c.name}
+								</span>
+								<span
+									style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}
+								>
+									{a.c.benefit}
+								</span>
+								<span
 									style={{
-										...link,
-										whiteSpace: "nowrap",
-										padding: "4px 0",
-										fontSize: 12,
-										textUnderlineOffset: 2,
+										display: "flex",
+										gap: "4px 10px",
+										alignItems: "center",
+										flexWrap: "wrap",
+										marginTop: 2,
 									}}
 								>
-									{open ? "Tutup" : "Apa ini?"}
-								</button>
-							</span>
+									<span style={{ ...mono, fontSize: 12 }}>{a.priceLine}</span>
+									<span
+										style={{
+											fontSize: 12,
+											fontWeight: 600,
+											textDecoration: "underline",
+											textUnderlineOffset: 2,
+										}}
+									>
+										{open ? "Tutup" : "Apa ini?"}
+									</span>
+								</span>
+							</button>
 							{open && (
 								<span
 									className="pop"
@@ -772,7 +930,7 @@ function SnapbookCard({ x, tiers }: { x: Ctx; tiers: Ctx["adds"] }) {
 	const label = (t: (typeof tiers)[number]) =>
 		t.max_guests ? `${t.max_guests} tamu` : "Tak terbatas";
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol "Apa ini?" setara untuk keyboard.
+		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol teks kartu setara untuk keyboard.
 		<div
 			onMouseEnter={() => x.setAddFocus(focus)}
 			style={{

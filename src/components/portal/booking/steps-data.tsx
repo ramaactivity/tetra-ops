@@ -1,47 +1,32 @@
 "use client";
 
-/** Layar wizard fase 4–5 — nama cetakan, desain, dashboard, kontak, verifikasi, cek & kirim. */
+/** Layar wizard fase 4 — nama cetakan, kontak, verifikasi, cek & kirim. */
 import {
 	AtSign,
 	Calendar as CalIcon,
 	CirclePlus,
 	House,
 	Image as ImageIco,
-	Images,
 	Info,
-	LayoutTemplate,
-	ListChecks,
-	LockKeyhole,
 	Mail,
 	MapPin,
 	MessageCircle,
 	Package,
-	Palette,
+	Ruler,
 	ShieldCheck,
 	Sparkles,
 	Store,
 	Type,
 	User,
-	Wallet,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
-import { parseInstagram } from "@/lib/portal/core";
-import { FMTS, PRIVACY_URL, REFUND_URL, TERMS_URL, THEMES } from "./content";
+import { noBackdrop, parseInstagram } from "@/lib/portal/core";
+import { FMTS, PRIVACY_URL, REFUND_URL, TERMS_URL } from "./content";
 import type { Draft } from "./logic";
 import { Label, Numbered } from "./steps-acara";
 import { col, inputStyle, link, sub13 } from "./steps-kit";
-import {
-	B,
-	Dot,
-	ErrLine,
-	IconChip,
-	INK,
-	mono,
-	opt,
-	PrintPreview,
-	SOFT,
-} from "./ui";
+import { B, Dot, ErrLine, IconChip, INK, mono, opt, PrintPreview } from "./ui";
 import type { Ctx } from "./use-booking";
 
 // ── 4a Nama di cetakan ──────────────────────────────────────────────────────
@@ -92,37 +77,6 @@ export function TitleStep({ x }: { x: Ctx }) {
 				</span>
 			</div>
 			{err && <ErrLine text={err} size={14} />}
-			<div
-				style={{
-					display: "flex",
-					flexWrap: "wrap",
-					gap: 8,
-					alignItems: "center",
-				}}
-			>
-				<span style={{ fontSize: 13, fontWeight: 600, color: "#5A6166" }}>
-					Contoh:
-				</span>
-				{(x.ev?.ideas ?? ["Rina & Dimas", "The Wedding of R & D"]).map((t) => (
-					<button
-						key={t}
-						type="button"
-						onClick={() => x.set({ title: t })}
-						style={{
-							height: 38,
-							padding: "0 14px",
-							border: "1.5px solid #E1E4DE",
-							borderRadius: 999,
-							background: "#fcfcfa",
-							fontSize: 13,
-							fontWeight: 600,
-							whiteSpace: "nowrap",
-						}}
-					>
-						{t}
-					</button>
-				))}
-			</div>
 			<div className="only-m">
 				<div
 					style={{
@@ -229,417 +183,6 @@ export function TitleStep({ x }: { x: Ctx }) {
 						</Dot>
 						<span style={col(2)}>
 							<span style={{ fontSize: 14, fontWeight: 600 }}>{r.t}</span>
-							<span style={sub13}>{r.s}</span>
-						</span>
-					</div>
-				))}
-			</div>
-		</div>
-	);
-}
-
-// ── 4b Intip desain ─────────────────────────────────────────────────────────
-
-/** Template asli: yang ukurannya cocok dengan format pilihan klien tampil duluan. */
-export function sortTemplates(x: Ctx) {
-	const want =
-		x.s.fmt === "strip"
-			? "2R"
-			: x.s.fmt === "4r"
-				? "4R"
-				: x.s.fmt === "polaroid"
-					? "polaroid"
-					: null;
-	return [...x.templates].sort(
-		(a, b) => Number(b.frame === want) - Number(a.frame === want),
-	);
-}
-
-export function DesignStep({ x }: { x: Ctx }) {
-	return (
-		<div style={col(14, { padding: "20px 16px 140px" })}>
-			<div className="only-m">
-				<div style={col(8)}>
-					<span style={{ fontSize: 13, fontWeight: 600 }}>
-						Intip katalog template
-					</span>
-					<div
-						className="noscroll"
-						style={{
-							display: "flex",
-							gap: 10,
-							overflowX: "auto",
-							margin: "0 -16px",
-							padding: "2px 16px 8px",
-						}}
-					>
-						{x.templates.length > 0
-							? sortTemplates(x).map((t) => (
-									<a
-										key={t.id}
-										href={t.url ?? "#"}
-										target="_blank"
-										rel="noopener noreferrer"
-										style={{
-											flex: "none",
-											display: "flex",
-											flexDirection: "column",
-											alignItems: "center",
-											// Alas kartu: frame utuh di dalam, sudut membulat hanya di kartu.
-											padding: "8px 8px 0",
-											border: B,
-											borderRadius: 16,
-											background: "#fcfcfa",
-											textDecoration: "none",
-										}}
-									>
-										{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
-										<img
-											src={t.url ?? ""}
-											loading="lazy"
-											decoding="async"
-											alt={t.name}
-											style={{
-												// Tinggi tetap, lebar ikut rasio kanvas: kartu mengikuti frame.
-												height: 180,
-												width: "auto",
-												aspectRatio: t.ratio,
-												objectFit: "contain",
-												display: "block",
-												borderRadius: 2,
-												boxShadow: "0 1px 3px rgba(20,24,20,0.14)",
-											}}
-										/>
-										<span
-											style={{
-												padding: "8px 6px",
-												fontSize: 12,
-												fontWeight: 600,
-												textAlign: "center",
-												lineHeight: 1.25,
-											}}
-										>
-											{t.name}
-											<span
-												style={{
-													display: "block",
-													...mono,
-													fontSize: 10,
-													fontWeight: 600,
-													color: "#5A6166",
-												}}
-											>
-												{t.frame}
-											</span>
-										</span>
-									</a>
-								))
-							: THEMES.map(([k, l]) => (
-									<button
-										key={k}
-										type="button"
-										aria-pressed={x.s.theme === k}
-										onClick={() => x.set({ theme: k })}
-										style={{
-											flex: "none",
-											width: 112,
-											display: "flex",
-											flexDirection: "column",
-											padding: 0,
-											border: B,
-											borderRadius: 16,
-											overflow: "hidden",
-											...opt(x.s.theme === k),
-										}}
-									>
-										<span
-											style={{
-												height: 150,
-												width: "100%",
-												display: "flex",
-												alignItems: "center",
-												justifyContent: "center",
-												background: "#F2F3EF",
-												borderBottom: B,
-											}}
-										>
-											<PrintPreview
-												{...x.pv}
-												fmt={x.pvTitleFmt}
-												theme={k}
-												zoom={0.38}
-												rot="0deg"
-											/>
-										</span>
-										<span
-											style={{
-												padding: "9px 6px",
-												fontSize: 13,
-												fontWeight: 600,
-												textAlign: "center",
-												width: "100%",
-											}}
-										>
-											{l}
-										</span>
-									</button>
-								))}
-					</div>
-				</div>
-			</div>
-			<div style={col(10)}>
-				<InfoCard
-					icon={LayoutTemplate}
-					tint="#F7E7DD"
-					t="Pilih dari katalog"
-					s="Template siap pakai. Tinggal pilih, nama dan tanggalmu otomatis masuk."
-				/>
-				<InfoCard
-					icon={Palette}
-					tint="#F7E7DD"
-					t="Desain custom"
-					s="Ceritakan tema, warna, atau kirim referensi. Tim desain Tetra yang membuatkan."
-				/>
-			</div>
-			<div
-				style={{
-					display: "flex",
-					gap: 12,
-					alignItems: "center",
-					padding: "12px 14px",
-					border: B,
-					borderRadius: 16,
-					background: "#EFE3BF",
-				}}
-			>
-				<LockKeyhole size={20} strokeWidth={2} style={{ flex: "none" }} />
-				<span style={{ fontSize: 13, lineHeight: 1.45 }}>
-					<b>Terbuka setelah DP.</b> Diatur dari dashboard booking kamu.
-				</span>
-			</div>
-		</div>
-	);
-}
-
-function InfoCard({
-	icon,
-	tint,
-	t,
-	s,
-}: {
-	icon: typeof Palette;
-	tint: string;
-	t: string;
-	s: string;
-}) {
-	return (
-		<div
-			style={{
-				display: "flex",
-				gap: 14,
-				alignItems: "flex-start",
-				padding: 14,
-				border: B,
-				borderRadius: 18,
-				background: "#fcfcfa",
-			}}
-		>
-			<IconChip icon={icon} tint={tint} />
-			<span style={col(3)}>
-				<span style={{ fontSize: 15, fontWeight: 600 }}>{t}</span>
-				<span style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}>
-					{s}
-				</span>
-			</span>
-		</div>
-	);
-}
-
-// ── 4e Intip dashboard ──────────────────────────────────────────────────────
-
-export const DASH_TILES = [
-	{
-		icon: Palette,
-		badge: "Setelah DP",
-		t: "Pilih desain frame",
-		bg: "#F7E7DD",
-	},
-	{ icon: ListChecks, badge: "0/3", t: "Lengkapi data", bg: "#FCFCFA" },
-	{ icon: Wallet, badge: "DP", t: "Pembayaran", bg: "#EFE3BF" },
-	{ icon: Images, badge: "H+1", t: "Galeri foto acara", bg: "#EEF0EB" },
-];
-
-export function DashStep({ x }: { x: Ctx }) {
-	const list = [
-		{
-			icon: Palette,
-			tint: "#F7E7DD",
-			t: "Desain frame",
-			s: "Pilih template atau ajukan desain custom, lalu setujui hasilnya.",
-			badge: "Setelah DP",
-			badgeBg: "#EFE3BF",
-		},
-		{
-			icon: ListChecks,
-			tint: "#D9E8DF",
-			t: "Lengkapi data acara",
-			s: "Venue, PIC hari H, rundown. Isi bertahap, tersimpan otomatis.",
-			badge: "Langsung",
-			badgeBg: "#D9E8DF",
-		},
-		{
-			icon: Wallet,
-			tint: "#F7E7DD",
-			t: "DP & pelunasan",
-			s: "Lihat tagihan dan unggah bukti transfer.",
-			badge: "Langsung",
-			badgeBg: "#D9E8DF",
-		},
-		{
-			icon: Images,
-			tint: "#EEF0EB",
-			t: "Galeri foto acara",
-			s: "Semua foto booth bisa dilihat dan diunduh setelah acara.",
-			badge: "Setelah acara",
-			badgeBg: "#FCFCFA",
-		},
-	];
-	return (
-		<div style={col(14, { padding: "20px 16px 140px" })}>
-			<div className="only-m">
-				<div
-					style={{
-						border: B,
-						borderRadius: 20,
-						background: "#fcfcfa",
-						overflow: "hidden",
-						boxShadow: SOFT,
-					}}
-				>
-					<div
-						style={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-							padding: "12px 14px",
-							background: "#F7E7DD",
-							borderBottom: B,
-						}}
-					>
-						<span style={col(1)}>
-							<span style={{ fontSize: 11, fontWeight: 600, color: "#3D4347" }}>
-								DASHBOARD BOOKING
-							</span>
-							<span style={{ fontSize: 15, fontWeight: 600 }}>
-								{x.dashTitle}
-							</span>
-						</span>
-						<span
-							style={{
-								flex: "none",
-								...mono,
-								fontSize: 11,
-								padding: "3px 8px",
-								border: B,
-								borderRadius: 999,
-								background: "#fcfcfa",
-								whiteSpace: "nowrap",
-							}}
-						>
-							{x.dashCountdown}
-						</span>
-					</div>
-					<div
-						style={{
-							display: "grid",
-							gridTemplateColumns: "repeat(2,minmax(0,1fr))",
-							gap: 8,
-							padding: 10,
-						}}
-					>
-						{DASH_TILES.map((t) => (
-							<div
-								key={t.t}
-								style={col(8, {
-									padding: 10,
-									border: B,
-									borderRadius: 12,
-									background: t.bg,
-								})}
-							>
-								<span
-									style={{
-										display: "flex",
-										justifyContent: "space-between",
-										alignItems: "center",
-									}}
-								>
-									<t.icon size={18} strokeWidth={2} />
-									<span style={{ fontSize: 10, fontWeight: 600 }}>
-										{t.badge}
-									</span>
-								</span>
-								<span
-									style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25 }}
-								>
-									{t.t}
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
-			</div>
-			<div
-				style={col(0, {
-					border: B,
-					borderRadius: 18,
-					background: "#fcfcfa",
-					padding: "4px 14px",
-				})}
-			>
-				{list.map((r, i) => (
-					<div
-						key={r.t}
-						style={{
-							display: "flex",
-							gap: 12,
-							alignItems: "flex-start",
-							padding: "12px 0",
-							borderBottom: i < list.length - 1 ? "1px solid #E1E4DE" : "0",
-						}}
-					>
-						<IconChip
-							icon={r.icon}
-							tint={r.tint}
-							size={38}
-							radius={11}
-							iconSize={18}
-						/>
-						<span style={col(2, { flex: 1 })}>
-							<span
-								style={{
-									display: "flex",
-									justifyContent: "space-between",
-									gap: 8,
-									alignItems: "center",
-								}}
-							>
-								<span style={{ fontSize: 15, fontWeight: 600 }}>{r.t}</span>
-								<span
-									style={{
-										flex: "none",
-										fontSize: 11,
-										fontWeight: 600,
-										padding: "2px 8px",
-										border: B,
-										borderRadius: 999,
-										background: r.badgeBg,
-										whiteSpace: "nowrap",
-									}}
-								>
-									{r.badge}
-								</span>
-							</span>
 							<span style={sub13}>{r.s}</span>
 						</span>
 					</div>
@@ -1515,13 +1058,27 @@ export function ReviewStep({ x }: { x: Ctx }) {
 				(s.mapsUrl ? " · Maps ✓" : ""),
 			to: "city",
 		},
-		{ icon: x.pk?.c.icon ?? Package, k: "Paket", v: x.pkgLine, to: "pkg" },
-		{
-			icon: ImageIco,
-			k: "Backdrop",
-			v: x.bdLine,
-			to: x.hasFmt ? "fmt" : "backdrop",
-		},
+		{ icon: x.pk?.c.icon ?? Package, k: "Paket", v: x.pkgBase, to: "pkg" },
+		...(x.hasFmt
+			? [
+					{
+						icon: Ruler,
+						k: "Ukuran cetak",
+						v: x.fmtTxt || "—",
+						to: "fmt" as const,
+					},
+				]
+			: []),
+		...(noBackdrop(s.pkg) || s.pkg === "guest_cam"
+			? []
+			: [
+					{
+						icon: ImageIco,
+						k: "Backdrop",
+						v: x.bdLine,
+						to: "backdrop" as const,
+					},
+				]),
 		{ icon: CirclePlus, k: "Tambahan", v: x.addLine || "Tidak ada", to: "add" },
 		{ icon: Type, k: "Nama di cetakan", v: s.title || "—", to: "title" },
 		{

@@ -398,7 +398,10 @@ export function useBooking(p: Props) {
 			: s.fmt
 				? FMTS.find((f) => f[0] === s.fmt)?.[1]
 				: "";
-	const bdName = BD_COLORS.find((c) => c[0] === s.bdColor)?.[1];
+	const bdc = BD_COLORS.find((c) => c[0] === s.bdColor);
+	/** bdName = nama di DB (dikirim ke server), bdShow = nama yang dibaca klien. */
+	const bdName = bdc?.[1];
+	const bdShow = bdc?.[3];
 
 	// ── Efek: mount, autosave, online, history ─────────────────────────────
 	// biome-ignore lint/correctness/useExhaustiveDependencies: sekali saat mount; parameter link dibaca sekali saja.
@@ -853,12 +856,13 @@ export function useBooking(p: Props) {
 		go(screen, -1);
 	};
 
-	const pkgLine = pk
-		? `${pk.c.name} · ${s.dur} jam${s.units > 1 ? ` · ${s.units} booth` : ""}${hasFmt && fmtTxt ? ` · ${fmtTxt}` : ""}`
+	const pkgBase = pk
+		? `${pk.c.name} · ${s.dur} jam${s.units > 1 ? ` · ${s.units} booth` : ""}`
 		: "—";
+	const pkgLine = pk && hasFmt && fmtTxt ? `${pkgBase} · ${fmtTxt}` : pkgBase;
 	const bdLine = s.backdrop
 		? s.backdrop === "tetra"
-			? `Kain Tetra · ${bdName ?? "warna belum dipilih"}`
+			? `Kain Tetra · ${bdShow ?? "warna belum dipilih"}`
 			: (BACKDROPS.find((x) => x.k === s.backdrop)?.label ?? "")
 		: "—";
 	const addLine = adds
@@ -962,6 +966,8 @@ export function useBooking(p: Props) {
 				? `${Math.round((new Date(s.date.y, s.date.m, s.date.d).getTime() - new Date(p.today.y, p.today.m, p.today.d).getTime()) / 864e5)} hari lagi`
 				: "H-?",
 		pkgLine,
+		pkgBase,
+		fmtTxt,
 		bdLine,
 		addLine,
 		editTo,

@@ -1,14 +1,13 @@
 "use client";
 
 /** Panel kiri desktop (≥1024px): konteks per langkah, ringkasan, tiket. */
-import { Calendar, LockKeyhole } from "lucide-react";
-import type { CSSProperties } from "react";
+import { Calendar } from "lucide-react";
 import "./booking.css";
-import { FMT_SCALE, FMTD, FMTS, PHASES, THEMES } from "./content";
+import { FMTS, PHASES } from "./content";
 import { Logo } from "./intro";
 import { dig, rp, type Screen, waFmt } from "./logic";
-import { DASH_TILES, Ruler, sortTemplates } from "./steps";
-import { B, Dot, IconChip, INK, mono, PrintPreview, SEL, SOFT } from "./ui";
+import { SizeStage } from "./steps";
+import { B, Dot, IconChip, INK, mono, PrintPreview, SOFT } from "./ui";
 import type { Ctx } from "./use-booking";
 // ── Panel kiri desktop ──────────────────────────────────────────────────────
 
@@ -16,9 +15,6 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 	const s = x.s;
 	const [t, h] = questions(x);
 	const sc = s.screen;
-	// Satu baris contoh (Miller/Hick): kolom ikut bentuk frame yang tampil duluan.
-	const firstRatio = sortTemplates(x)[0]?.ratio;
-	const tplCols = firstRatio === "1 / 3" ? 6 : firstRatio === "3 / 2" ? 3 : 4;
 	const stagePrint = ![
 		"pkg",
 		"dur",
@@ -27,8 +23,6 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 		"contact",
 		"otp",
 		"title",
-		"design",
-		"dash",
 	].includes(sc);
 	const fp = x.pk ?? x.pkgs[0];
 	const fa = x.adds.find((a) => a.id === x.addFocus) ?? x.adds[0];
@@ -245,79 +239,7 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						</div>
 					</Card>
 				)}
-				{sc === "fmt" && (
-					<div
-						style={{
-							width: "100%",
-							display: "flex",
-							flexDirection: "column",
-							gap: 16,
-						}}
-					>
-						<div
-							style={{
-								position: "relative",
-								display: "flex",
-								alignItems: "flex-end",
-								justifyContent: "center",
-								gap: 16,
-								height: 226,
-								borderBottom: B,
-								padding: "0 0 12px 30px",
-							}}
-						>
-							<Ruler h={330 * 0.6} bottom={12} size={12} />
-							{FMTS.map(([k], i) => (
-								<div
-									key={k}
-									className="drop"
-									style={
-										{
-											"--i": i,
-											opacity: x.fmtOp(k),
-											transition: "opacity 200ms",
-										} as CSSProperties
-									}
-								>
-									<PrintPreview
-										{...x.pv}
-										fmt={k}
-										zoom={0.6 * FMT_SCALE[k]}
-										rot="0deg"
-									/>
-								</div>
-							))}
-						</div>
-						<div
-							style={{
-								display: "grid",
-								gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-								gap: 14,
-							}}
-						>
-							{FMTS.map(([k, label]) => (
-								<div
-									key={k}
-									style={{
-										display: "flex",
-										flexDirection: "column",
-										gap: 4,
-										opacity: x.fmtOp(k),
-										transition: "opacity 200ms",
-									}}
-								>
-									<span style={{ fontSize: 15, fontWeight: 600 }}>{label}</span>
-									<span style={{ ...mono, fontSize: 12 }}>{FMTD[k][0]}</span>
-									<span
-										style={{ fontSize: 13, lineHeight: 1.45, color: "#3D4347" }}
-									>
-										{FMTD[k][1]}
-									</span>
-								</div>
-							))}
-						</div>
-					</div>
-				)}
+				{sc === "fmt" && <SizeStage x={x} cm={24} />}
 				{sc === "title" && (
 					<div
 						style={{
@@ -359,255 +281,6 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 									{l}
 								</button>
 							))}
-						</div>
-					</div>
-				)}
-				{sc === "design" && (
-					<div
-						style={{
-							width: "100%",
-							display: "flex",
-							flexDirection: "column",
-							gap: 14,
-						}}
-					>
-						<div
-							style={{
-								display: "grid",
-								gridTemplateColumns: x.templates.length
-									? `repeat(${tplCols},minmax(0,1fr))`
-									: "repeat(3,minmax(0,1fr))",
-								gap: 12,
-							}}
-						>
-							{x.templates.length > 0
-								? sortTemplates(x)
-										.slice(0, tplCols)
-										.map((t) => (
-											<a
-												key={t.id}
-												href={t.url ?? "#"}
-												target="_blank"
-												rel="noopener noreferrer"
-												style={{
-													display: "flex",
-													flexDirection: "column",
-													alignItems: "center",
-													gap: 6,
-													padding: "8px 6px",
-													border: B,
-													borderRadius: 16,
-													background: "#fcfcfa",
-													textDecoration: "none",
-												}}
-											>
-												{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
-												<img
-													src={t.url ?? ""}
-													loading="lazy"
-													decoding="async"
-													alt={t.name}
-													style={{
-														width: "100%",
-														aspectRatio: t.ratio,
-														objectFit: "contain",
-														// Seperti foto cetak: sudut nyaris siku, tidak memotong desain.
-														borderRadius: 2,
-														boxShadow: "0 1px 3px rgba(20,24,20,0.14)",
-													}}
-												/>
-												<span
-													style={{
-														fontSize: 12,
-														fontWeight: 600,
-														textAlign: "center",
-														lineHeight: 1.2,
-													}}
-												>
-													{t.name}
-												</span>
-											</a>
-										))
-								: THEMES.map(([k, l]) => (
-										<button
-											key={k}
-											type="button"
-											aria-pressed={s.theme === k}
-											onClick={() => x.set({ theme: k })}
-											style={{
-												display: "flex",
-												flexDirection: "column",
-												alignItems: "center",
-												gap: 6,
-												padding: "10px 6px 8px",
-												border: B,
-												borderRadius: 16,
-												background: s.theme === k ? "#FCFCFA" : "transparent",
-												boxShadow: s.theme === k ? SEL : "none",
-												transition: "background 150ms",
-											}}
-										>
-											<PrintPreview
-												{...x.pv}
-												fmt={x.pvTitleFmt}
-												theme={k}
-												zoom={0.38}
-												rot="0deg"
-											/>
-											<span style={{ fontSize: 13, fontWeight: 600 }}>{l}</span>
-										</button>
-									))}
-						</div>
-						<span
-							style={{
-								display: "flex",
-								gap: 8,
-								alignItems: "center",
-								justifyContent: "center",
-								fontSize: 13,
-								fontWeight: 600,
-							}}
-						>
-							<LockKeyhole size={16} strokeWidth={2} />
-							{x.templates.length > 0
-								? "Katalog template Tetra. Pilihan final setelah DP."
-								: "Contoh katalog. Pilihan final setelah DP."}
-						</span>
-					</div>
-				)}
-				{sc === "dash" && (
-					<div
-						className="pop"
-						style={{
-							width: "100%",
-							border: B,
-							borderRadius: 22,
-							background: "#fcfcfa",
-							overflow: "hidden",
-							boxShadow: SOFT,
-						}}
-					>
-						<div
-							style={{
-								display: "flex",
-								justifyContent: "space-between",
-								alignItems: "center",
-								padding: "16px 20px",
-								background: "#F7E7DD",
-								borderBottom: B,
-							}}
-						>
-							<span
-								style={{ display: "flex", flexDirection: "column", gap: 2 }}
-							>
-								<span
-									style={{
-										fontSize: 11,
-										fontWeight: 600,
-										letterSpacing: ".06em",
-									}}
-								>
-									DASHBOARD BOOKING
-								</span>
-								<span
-									style={{
-										fontSize: 20,
-										fontWeight: 600,
-										letterSpacing: "-.02em",
-									}}
-								>
-									{x.dashTitle}
-								</span>
-							</span>
-							<span
-								style={{
-									...mono,
-									fontSize: 12,
-									padding: "4px 10px",
-									border: B,
-									borderRadius: 999,
-									background: "#fcfcfa",
-									whiteSpace: "nowrap",
-								}}
-							>
-								{x.dashCountdown}
-							</span>
-						</div>
-						<div
-							style={{
-								display: "grid",
-								gridTemplateColumns: "repeat(2,minmax(0,1fr))",
-								gap: 10,
-								padding: 14,
-							}}
-						>
-							{DASH_TILES.map((tl) => (
-								<div
-									key={tl.t}
-									style={{
-										display: "flex",
-										flexDirection: "column",
-										gap: 14,
-										padding: 14,
-										border: B,
-										borderRadius: 14,
-										background: tl.bg,
-										minHeight: 104,
-									}}
-								>
-									<span
-										style={{
-											display: "flex",
-											justifyContent: "space-between",
-											alignItems: "center",
-										}}
-									>
-										<IconChip
-											icon={tl.icon}
-											tint="#fcfcfa"
-											size={34}
-											radius={10}
-											iconSize={17}
-										/>
-										<span
-											style={{
-												fontSize: 11,
-												fontWeight: 600,
-												padding: "2px 8px",
-												border: B,
-												borderRadius: 999,
-												background: "#fcfcfa",
-											}}
-										>
-											{tl.badge}
-										</span>
-									</span>
-									<span style={{ fontSize: 15, fontWeight: 600 }}>{tl.t}</span>
-								</div>
-							))}
-						</div>
-						<div
-							style={{
-								display: "flex",
-								gap: 10,
-								alignItems: "center",
-								margin: "0 14px 14px",
-								padding: "12px 14px",
-								border: "1.5px solid #E1E4DE",
-								borderRadius: 12,
-								fontSize: 13,
-							}}
-						>
-							<span
-								style={{
-									width: 10,
-									height: 10,
-									borderRadius: 5,
-									background: "#3C705B",
-									border: B,
-								}}
-							/>
-							Status: Draf · tanggal terkunci setelah DP
 						</div>
 					</div>
 				)}
@@ -979,15 +652,12 @@ export function questions(x: Ctx): [string, string] {
 		],
 		pkg: ["Mau booth yang mana?", "Ketuk paket untuk lihat penjelasannya."],
 		dur: [pk ? `Berapa jam ${pk.c.name}?` : "Berapa jam?", ""],
-		fmt: x.polaroidExtra
-			? [
-					"Hasil cetak",
-					`Bandingkan ukurannya. Polaroid tambah ${x.polaroidExtra}.`,
-				]
-			: [
-					"Hasil cetak & backdrop",
-					"Bandingkan ukurannya. Harga tidak berubah.",
-				],
+		fmt: [
+			"Mau cetak ukuran apa?",
+			x.polaroidExtra
+				? `Strip 2R dan 4R harga sama. Polaroid tambah ${x.polaroidExtra}.`
+				: "Harga sama untuk semua ukuran.",
+		],
 		backdrop: [
 			"Backdrop-nya pakai punya siapa?",
 			"Backdrop = latar di belakang booth.",
@@ -1002,14 +672,6 @@ export function questions(x: Ctx): [string, string] {
 		title: [
 			"Nama apa yang tercetak di frame?",
 			"Ini yang tercetak di frame foto.",
-		],
-		design: [
-			"Desain frame-nya kamu pilih nanti",
-			"Dari katalog template atau custom. Ketuk template untuk intip.",
-		],
-		dash: [
-			first ? `${first}, ini dashboard kamu nanti` : "Ini dashboard kamu nanti",
-			"Setelah kirim booking, semua diatur dari sini.",
 		],
 		contact: [
 			first ? `Hai ${first}! Tinggal data kontak` : "Kenalan dulu, ya",

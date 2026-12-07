@@ -46,9 +46,9 @@ test("link Maps: hanya link Google Maps yang diterima", () => {
 	assert.ok(!isMaps("Gedung Kirana Bogor"));
 });
 
-test("urutan: paket bercetak lewat format, tanpa cetak lewat backdrop, OTP dilewati kalau sudah terverifikasi", () => {
+test("urutan: format hanya untuk paket bercetak, backdrop layar sendiri, OTP dilewati kalau sudah terverifikasi", () => {
 	const s = base({ wa: "812 3456 7890", waVerified: "81234567890" });
-	assert.ok(seq(s, true).includes("fmt") && !seq(s, true).includes("backdrop"));
+	assert.ok(seq(s, true).includes("fmt") && seq(s, true).includes("backdrop"));
 	assert.ok(
 		seq(s, false).includes("backdrop") && !seq(s, false).includes("fmt"),
 	);
@@ -56,7 +56,7 @@ test("urutan: paket bercetak lewat format, tanpa cetak lewat backdrop, OTP dilew
 	assert.ok(seq(base({ wa: "812 3456 7890" }), true).includes("otp"));
 	assert.equal(
 		nextScreen({ ...s, screen: "contact" }, true, false).screen,
-		"dash",
+		"review",
 	);
 	assert.equal(prevScreen({ ...s, screen: "type" }, true, false), "intro");
 });
@@ -67,6 +67,18 @@ test("mode edit: ganti paket lanjut ke durasi lalu format, sisanya balik ke ring
 	assert.equal(
 		nextScreen({ ...s, screen: "dur", dur: 2 }, true, true).screen,
 		"fmt",
+	);
+	assert.equal(
+		nextScreen({ ...s, screen: "fmt", dur: 2, fmt: "4r" }, true, true).screen,
+		"backdrop",
+	);
+	assert.equal(
+		nextScreen(
+			{ ...s, screen: "fmt", dur: 2, fmt: "4r", backdrop: "client" },
+			true,
+			true,
+		).screen,
+		"review",
 	);
 	assert.deepEqual(nextScreen({ ...s, screen: "title" }, true, true), {
 		screen: "review",
@@ -165,5 +177,9 @@ test("firstGap: link terisi lompat ke data pertama yang kosong, tambahan selalu 
 		dur: 3,
 	});
 	assert.equal(firstGap(lengkap, true), "fmt");
-	assert.equal(firstGap({ ...lengkap, fmt: "strip" }, true), "add");
+	assert.equal(firstGap({ ...lengkap, fmt: "strip" }, true), "backdrop");
+	assert.equal(
+		firstGap({ ...lengkap, fmt: "strip", backdrop: "tetra" }, true),
+		"add",
+	);
 });

@@ -155,7 +155,7 @@ export function PrintPreview({
 				</div>
 			)}
 			{fmt === "polaroid" && (
-				<div style={{ ...frame, width: 257, padding: "12px 12px 0" }}>
+				<div style={{ ...frame, width: 246, padding: "12px 12px 0" }}>
 					{slot(240, t.s1, "/portal/contoh/polaroid.webp", 3)}
 					{caption(6, 17, 8, 3)}
 				</div>

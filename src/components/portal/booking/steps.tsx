@@ -6,17 +6,10 @@
  * di desktop konten serupa ada di panel kiri (wizard.tsx).
  */
 import { CityStep, DateStep, TypeStep } from "./steps-acara";
-import {
-	ContactStep,
-	DashStep,
-	DesignStep,
-	OtpStep,
-	ReviewStep,
-	TitleStep,
-} from "./steps-data";
+import { ContactStep, OtpStep, ReviewStep, TitleStep } from "./steps-data";
 import {
 	AddStep,
-	BackdropBlock,
+	BackdropStep,
 	DurStep,
 	FmtStep,
 	PkgStep,
@@ -24,8 +17,7 @@ import {
 import type { Ctx } from "./use-booking";
 
 export { MonthCal } from "./steps-acara";
-export { DASH_TILES, sortTemplates } from "./steps-data";
-export { Ruler } from "./steps-paket";
+export { SizeStage } from "./steps-paket";
 
 export function Steps({ x }: { x: Ctx }) {
 	const s = x.s;
@@ -43,19 +35,15 @@ export function Steps({ x }: { x: Ctx }) {
 		case "fmt":
 			return <FmtStep x={x} />;
 		case "backdrop":
-			return <BackdropBlock x={x} standalone />;
+			return <BackdropStep x={x} />;
 		case "add":
 			return <AddStep x={x} />;
 		case "title":
 			return <TitleStep x={x} />;
-		case "design":
-			return <DesignStep x={x} />;
 		case "contact":
 			return <ContactStep x={x} />;
 		case "otp":
 			return <OtpStep x={x} />;
-		case "dash":
-			return <DashStep x={x} />;
 		case "review":
 			return <ReviewStep x={x} />;
 		default:

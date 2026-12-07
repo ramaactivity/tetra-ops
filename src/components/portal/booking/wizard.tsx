@@ -15,7 +15,7 @@ import { Intro } from "./intro";
 import { LeftPanel, questions } from "./left-panel";
 import { PHASE } from "./logic";
 import { Steps } from "./steps";
-import { B, Cta, INK, mono, PrintPreview } from "./ui";
+import { B, Cta, INK, PrintPreview } from "./ui";
 import { type Ctx, type Props, useBooking } from "./use-booking";
 
 export type { Ctx } from "./use-booking";
@@ -207,18 +207,21 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 						</p>
 					)}
 				</div>
-				<div
-					style={{
-						flex: "none",
-						width: 100,
-						display: "flex",
-						justifyContent: "center",
-					}}
-				>
-					<div key={x.pvKey} className={x.bumpCls}>
-						<PrintPreview {...x.pv} zoom={0.34} rot="4deg" />
+				{/* Layar ukuran cetak sudah punya panggungnya sendiri: jangan tampil dobel. */}
+				{x.s.screen !== "fmt" && (
+					<div
+						style={{
+							flex: "none",
+							width: 100,
+							display: "flex",
+							justifyContent: "center",
+						}}
+					>
+						<div key={x.pvKey} className={x.bumpCls}>
+							<PrintPreview {...x.pv} zoom={0.34} rot="4deg" />
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 		</div>
 	);

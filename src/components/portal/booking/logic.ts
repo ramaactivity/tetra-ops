@@ -17,10 +17,8 @@ export type Screen =
 	| "backdrop"
 	| "add"
 	| "title"
-	| "design"
 	| "contact"
 	| "otp"
-	| "dash"
 	| "review"
 	| "done";
 
@@ -34,10 +32,8 @@ export const SEQ: Screen[] = [
 	"backdrop",
 	"add",
 	"title",
-	"design",
 	"contact",
 	"otp",
-	"dash",
 	"review",
 ];
 
@@ -51,10 +47,8 @@ export const PHASE: Partial<Record<Screen, number>> = {
 	backdrop: 1,
 	add: 2,
 	title: 3,
-	design: 3,
 	contact: 3,
 	otp: 3,
-	dash: 3,
 	review: 3,
 };
 
@@ -190,7 +184,7 @@ export function verified(s: Draft): boolean {
 	return !!s.waVerified && s.waVerified === dig(s.wa);
 }
 
-/** Urutan layar aktif: format hanya untuk paket bercetak, backdrop saja untuk yang tidak, OTP kalau belum terverifikasi. */
+/** Urutan layar aktif: format hanya untuk paket bercetak, backdrop untuk semua booth (kecuali Mingle/Guest Cam), OTP kalau belum terverifikasi. */
 export function seq(s: Draft, hasFmt: boolean | null): Screen[] {
 	// Guest Cam saja: tanpa durasi/format/backdrop booth. Mingle: tanpa backdrop.
 	const noBooth = s.pkg === "guest_cam";
@@ -200,7 +194,6 @@ export function seq(s: Draft, hasFmt: boolean | null): Screen[] {
 			!(noBooth && (x === "dur" || x === "fmt" || x === "backdrop")) &&
 			!(noBd && x === "backdrop") &&
 			(x !== "fmt" || hasFmt === null || hasFmt) &&
-			(x !== "backdrop" || hasFmt === null || !hasFmt) &&
 			(x !== "otp" || !verified(s) || s.screen === "otp"),
 	);
 }
@@ -234,8 +227,7 @@ export function nextScreen(
 		if (s.screen === "dur" && hasFmt && !s.fmt)
 			return { screen: "fmt", editing };
 		if (
-			s.screen === "dur" &&
-			hasFmt === false &&
+			(s.screen === "dur" || s.screen === "fmt") &&
 			!s.backdrop &&
 			!noBackdrop(s.pkg)
 		)
@@ -331,15 +323,7 @@ export function bar(
 				? on(`Lanjut · ${rp(ctx.durPrice * s.units)}`)
 				: off("Pilih durasi dulu");
 		case "fmt":
-			return !s.fmt
-				? off("Pilih format cetak")
-				: noBackdrop(s.pkg)
-					? on("Lanjut")
-					: !s.backdrop
-						? off("Pilih backdrop")
-						: s.backdrop === "tetra" && !s.bdColor
-							? off("Pilih warna backdrop")
-							: on("Lanjut");
+			return s.fmt ? on("Lanjut") : off("Pilih ukuran cetak dulu");
 		case "backdrop":
 			return !s.backdrop
 				? hide
@@ -352,8 +336,6 @@ export function bar(
 				: on(ctx.addSum ? `Lanjut · +${rp(ctx.addSum)}` : "Lewati");
 		case "title":
 			return v.title ? on("Lanjut") : off("Isi nama di cetakan dulu");
-		case "design":
-			return on("Oke, lanjut");
 		case "contact":
 			return !v.name
 				? off("Isi nama kamu dulu")
@@ -368,8 +350,6 @@ export function bar(
 								: on("Kirim kode verifikasi");
 		case "otp":
 			return ctx.otpOk ? on("Lanjut") : on("Buka WhatsApp");
-		case "dash":
-			return on("Lanjut ke ringkasan");
 		case "review":
 			return ctx.sending
 				? off("Mengirim…")

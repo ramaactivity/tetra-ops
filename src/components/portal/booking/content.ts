@@ -527,30 +527,21 @@ export const FMT_DB: Record<Fmt, string> = {
 	"4r": "4R",
 	polaroid: "polaroid",
 };
+/** [ukuran, fakta singkat] — satu baris di bawah pil ukuran (Miller: angka + 1 fakta). */
 export const FMTD: Record<Fmt, [string, string]> = {
-	strip: [
-		"5 × 15 cm",
-		"Strip panjang berisi 3 pose. Gaya photobooth klasik, pas disimpan di dompet.",
-	],
-	"4r": [
-		"10 × 15 cm",
-		"Ukuran foto standar. Muat 1–2 foto dengan ruang desain frame lebih luas.",
-	],
-	polaroid: [
-		"7,6 × 10 cm",
-		"Satu foto dengan bingkai putih lebar di bawah, gaya kamera instan.",
-	],
+	strip: ["5 × 15 cm", "3 pose, pas disimpan di dompet"],
+	"4r": ["10 × 15 cm", "1–2 foto, ruang desain paling luas"],
+	polaroid: ["7,6 × 10,2 cm", "1 foto berbingkai putih, gaya kamera instan"],
 };
 
 /**
- * Skala gambar contoh terhadap tinggi 15 cm (kanvas resmi 300 dpi: 2R 600×1800,
- * 4R 1200×1800, polaroid 900×1200 = 7,6 × 10,2 cm). PrintPreview menggambar
- * semua format setinggi 330 px, jadi polaroid dikecilkan supaya perbandingannya jujur.
+ * Ukuran fisik [lebar, tinggi] dalam cm, dari kanvas resmi 300 dpi: 2R 600×1800,
+ * 4R 1200×1800, polaroid 900×1200. Dipakai panggung ukuran (alas bergaris cm).
  */
-export const FMT_SCALE: Record<Fmt, number> = {
-	strip: 1,
-	"4r": 1,
-	polaroid: 10.16 / 15.24,
+export const FMT_CM: Record<Fmt, [number, number]> = {
+	strip: [5, 15],
+	"4r": [10, 15],
+	polaroid: [7.6, 10.2],
 };
 
 export const THEMES: Array<[string, string]> = [
@@ -573,7 +564,7 @@ export const BACKDROPS: Array<{
 	{
 		k: "tetra",
 		label: "Backdrop kain Tetra",
-		sub: "Gratis. Pilih 1 dari 6 warna, tim kami yang pasang.",
+		sub: "Sudah termasuk. Pilih 1 dari 6 warna, tim kami yang pasang.",
 		icon: Sparkles,
 		tint: "#F7E7DD",
 	},
@@ -593,14 +584,17 @@ export const BACKDROPS: Array<{
 	},
 ];
 
-/** Warna kain Basic. Nama = backdrops.name "Basic <label>" di DB. Hex = perkiraan layar. */
-export const BD_COLORS: Array<[string, string, string]> = [
-	["red", "Red", "#B3262E"],
-	["white", "White", "#FFFFFF"],
-	["gold", "Gold", "#C9A24A"],
-	["silver", "Silver", "#BFC2C6"],
-	["emerald", "Emerald Green", "#1E7A57"],
-	["blue", "Blue", "#1F4E9E"],
+/**
+ * Warna kain Basic: [kode, nama di DB, hex perkiraan layar, nama tampil].
+ * Nama di DB = backdrops.name "Basic <nama>" (dikirim apa adanya); klien melihat nama tampil.
+ */
+export const BD_COLORS: Array<[string, string, string, string]> = [
+	["red", "Red", "#B3262E", "Merah"],
+	["white", "White", "#FFFFFF", "Putih"],
+	["gold", "Gold", "#C9A24A", "Emas"],
+	["silver", "Silver", "#BFC2C6", "Perak"],
+	["emerald", "Emerald Green", "#1E7A57", "Hijau zamrud"],
+	["blue", "Blue", "#1F4E9E", "Biru"],
 ];
 
 export const TIMES = [
