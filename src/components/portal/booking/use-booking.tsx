@@ -18,6 +18,7 @@ import {
 	submitEmailCode,
 } from "@/lib/actions/portal-auth";
 import {
+	bookingLinkOpened,
 	checkPromoCode,
 	checkSlot,
 	createDraftBooking,
@@ -35,6 +36,7 @@ import {
 	settleAddons,
 } from "@/lib/portal/core";
 import "./booking.css";
+import type { Prefill } from "@/lib/portal/booking-link";
 import {
 	ADDON,
 	ADDON_ORDER,
@@ -60,6 +62,7 @@ import {
 	blankDraft,
 	type Draft,
 	dig,
+	firstGap,
 	fromIsoDate,
 	isMaps,
 	iso,
@@ -163,6 +166,13 @@ export type Props = {
 		ratio: string;
 		url: string | null;
 	}>;
+	/** Link terisi dari bot WA (/booking?t=): isian awal + token sekali pakai. */
+	link?: {
+		/** null = link basi: isian tetap dipakai, nomor lewat OTP biasa. */
+		token: string | null;
+		prefill: Prefill;
+		phone: string;
+	} | null;
 };
 
 export function useBooking(p: Props) {
@@ -409,6 +419,36 @@ export function useBooking(p: Props) {
 		const paket = q.get("paket");
 		if (paket && p.products.some((c) => c.category === paket))
 			setS((x) => ({ ...x, ...pkgPatch(paket, x) }));
+		const f = p.link?.prefill;
+		if (p.link?.token) bookingLinkOpened(p.link.token).catch(() => {});
+		if (f) {
+			const ev = EVENTS.find((e) => e.code === f.jenis_acara);
+			const tglL = fromIsoDate(f.tanggal ?? null, p.today);
+			const prod = p.products.find((c) => c.category === f.paket);
+			setS((x) => ({
+				...x,
+				...(ev ? { event: ev.id } : {}),
+				...(tglL
+					? {
+							date: { ...tglL, full: false },
+							cal: { y: tglL.y, m: tglL.m },
+							calShut: true,
+						}
+					: {}),
+				...(f.jam ? { time: f.jam } : {}),
+				...(f.kota ? { city: f.kota } : {}),
+				...(f.venue ? { venue: f.venue } : {}),
+				...(f.nama ? { name: f.nama } : {}),
+				...(!p.link?.token && p.link?.phone
+					? { wa: waFmt(dig(p.link.phone)) }
+					: {}),
+				...(f.nama_acara ? { title: f.nama_acara } : {}),
+				...(prod ? pkgPatch(prod.category, x) : {}),
+				...(prod?.options.some((o) => o.hours === f.durasi_jam)
+					? { dur: f.durasi_jam as number }
+					: {}),
+			}));
+		}
 		try {
 			const saved = JSON.parse(
 				localStorage.getItem(LS) ?? "null",
@@ -700,6 +740,7 @@ export function useBooking(p: Props) {
 		setSubmitErr("");
 		const asWo = s.wo === "yes";
 		const r = await createDraftBooking({
+			...(p.link?.token ? { linkToken: p.link.token } : {}),
 			selection: {
 				category: pk.category,
 				hours: s.dur,
@@ -887,6 +928,9 @@ export function useBooking(p: Props) {
 		pv,
 		pvKey,
 		bumpCls: mounted ? "bump" : "",
+		/** Datang dari link terisi bot: pembuka cukup satu tombol "Lanjutkan booking". */
+		fromLink: !!p.link,
+		linkGap: firstGap(s, hasFmt),
 		pvTitleFmt: pvAlt ?? pfmt,
 		setPvAlt,
 		adds,

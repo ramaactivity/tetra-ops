@@ -6,6 +6,7 @@ import {
 	blankDraft,
 	type Draft,
 	dig,
+	firstGap,
 	fromIsoDate,
 	isMaps,
 	nextScreen,
@@ -146,4 +147,23 @@ test("fromIsoDate: link ?tanggal= hanya menerima tanggal nyata setelah hari ini"
 	assert.equal(fromIsoDate("2027-02-30", today), null); // tidak ada
 	assert.equal(fromIsoDate("13-01-2027", today), null);
 	assert.equal(fromIsoDate(null, today), null);
+});
+
+test("firstGap: link terisi lompat ke data pertama yang kosong, tambahan selalu tampil", () => {
+	const d = { y: 2027, m: 1, d: 14, full: false };
+	assert.equal(firstGap(base(), true), "type");
+	assert.equal(
+		firstGap(base({ event: "wed", date: d, time: "15:00" }), true),
+		"city",
+	);
+	const lengkap = base({
+		event: "wed",
+		date: d,
+		time: "15:00",
+		city: "Bogor",
+		pkg: "photobooth",
+		dur: 3,
+	});
+	assert.equal(firstGap(lengkap, true), "fmt");
+	assert.equal(firstGap({ ...lengkap, fmt: "strip" }, true), "add");
 });

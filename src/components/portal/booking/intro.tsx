@@ -260,6 +260,19 @@ export function Intro({ x }: { x: Ctx }) {
 								Sudah booking? Masuk ke dashboard
 							</a>
 						</div>
+					) : x.fromLink ? (
+						<>
+							<span style={{ fontSize: 14, color: "#3D4347" }}>
+								Data acaramu dari chat sudah kami isi. Tinggal cek, lalu pilih
+								tambahan.
+							</span>
+							<Cta
+								onClick={() => x.go(x.linkGap)}
+								style={{ height: 58, fontSize: 17 }}
+							>
+								Lanjutkan booking
+							</Cta>
+						</>
 					) : (
 						<>
 							<Cta
@@ -436,6 +449,27 @@ export function Intro({ x }: { x: Ctx }) {
 										Mulai dari awal
 									</button>
 								</div>
+							</div>
+						) : x.fromLink ? (
+							<div
+								style={{ display: "flex", flexDirection: "column", gap: 14 }}
+							>
+								<span style={{ fontSize: 17, color: "#3D4347" }}>
+									Data acaramu dari chat sudah kami isi. Tinggal cek, lalu pilih
+									tambahan.
+								</span>
+								<Cta
+									onClick={() => x.go(x.linkGap)}
+									style={{
+										alignSelf: "flex-start",
+										whiteSpace: "nowrap",
+										height: 64,
+										padding: "0 32px",
+										fontSize: 19,
+									}}
+								>
+									Lanjutkan booking
+								</Cta>
 							</div>
 						) : (
 							<div

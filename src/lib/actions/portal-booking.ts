@@ -6,7 +6,18 @@ import { loadFullDates } from "@/lib/availability-load";
 import { emitBoothEvent } from "@/lib/booth-sync";
 import { isDemoPhone } from "@/lib/demo-phones";
 import { formatDateID, formatRupiah, rapikanNomor } from "@/lib/format";
-import { clientIp, getPortalPerson, rateLimit } from "@/lib/portal/auth";
+import {
+	clientIp,
+	getPortalPerson,
+	rateLimit,
+	startSession,
+} from "@/lib/portal/auth";
+import {
+	claimBookingLink,
+	markBookingLinkOpened,
+	readBookingLink,
+	releaseBookingLink,
+} from "@/lib/portal/booking-link";
 import {
 	type Detail,
 	DetailSchema,
@@ -200,7 +211,19 @@ export async function checkPromoCode(
 export async function createDraftBooking(
 	raw: unknown,
 ): Promise<{ ok: true; code: string } | Fail> {
-	const person = await getPortalPerson();
+	// Link booking terisi dari bot (/booking?t=): nomor sudah terbukti lewat chat,
+	// tanpa sesi portal. Sekali pakai — dihabiskan tepat sebelum menyimpan.
+	const linkTok = (raw as { linkToken?: unknown } | null)?.linkToken;
+	const found =
+		typeof linkTok === "string" ? await readBookingLink(linkTok) : null;
+	const link = found && !found.expired ? found : null;
+	if (typeof linkTok === "string" && !link)
+		return {
+			ok: false,
+			error:
+				"Link booking ini sudah dipakai atau kedaluwarsa. Muat ulang halaman lalu verifikasi nomor WhatsApp kamu, ya.",
+		};
+	const person = link?.person ?? (await getPortalPerson());
 	if (!person)
 		return { ok: false, error: "Sesi berakhir. Verifikasi nomor lagi, ya." };
 	if (!(await rateLimit(`draft:${person.id}`, 10, 86_400)))
@@ -267,6 +290,12 @@ export async function createDraftBooking(
 			.maybeSingle(),
 	]);
 	const vendor = asWo ? await vendorForPhone(person.phone) : null;
+	if (link && !(await claimBookingLink(link.id)))
+		return {
+			ok: false,
+			error:
+				"Link booking ini sudah dipakai atau kedaluwarsa. Muat ulang halaman lalu verifikasi nomor WhatsApp kamu, ya.",
+		};
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const code = randomCode(6);
 		const { data, error } = await admin
@@ -308,8 +337,11 @@ export async function createDraftBooking(
 			.select("id")
 			.single();
 		if (error?.code === "23505") continue; // kode bentrok, ulangi
-		if (error)
+		if (error) {
+			if (link) await releaseBookingLink(link.id);
 			return { ok: false, error: "Gagal menyimpan booking. Coba lagi, ya." };
+		}
+		if (link) await afterBookingLink(link, data.id, person.id);
 		await admin.from("booking_members").insert({
 			booking_id: data.id,
 			person_id: person.id,
@@ -352,7 +384,43 @@ export async function createDraftBooking(
 		}
 		return { ok: true, code };
 	}
+	if (link) await releaseBookingLink(link.id);
 	return { ok: false, error: "Gagal menyimpan booking. Coba lagi, ya." };
+}
+
+/**
+ * Booking dari link bot: tautkan ke kartu Booking Masuk asalnya (tidak dobel),
+ * lalu beri sesi portal HANYA kalau nomor ini belum punya booking lain — link
+ * yang diteruskan ke orang lain tidak boleh membuka dasbor/harga booking lama.
+ */
+async function afterBookingLink(
+	link: { id: string; booking_inbox_id: string | null },
+	bookingId: string,
+	personId: string,
+): Promise<void> {
+	const admin = createAdminClient();
+	await admin
+		.from("portal_booking_links")
+		.update({ client_booking_id: bookingId })
+		.eq("id", link.id);
+	if (link.booking_inbox_id)
+		await admin
+			.from("booking_inbox")
+			.update({ client_booking_id: bookingId })
+			.eq("id", link.booking_inbox_id)
+			.is("client_booking_id", null)
+			.is("event_id", null);
+	const { count } = await admin
+		.from("booking_members")
+		.select("booking_id", { count: "exact", head: true })
+		.eq("person_id", personId)
+		.neq("booking_id", bookingId);
+	if (count === 0) await startSession(personId);
+}
+
+/** Link booking dari bot dibuka klien (status di kartu Booking Masuk). */
+export async function bookingLinkOpened(token: string): Promise<void> {
+	if (typeof token === "string") await markBookingLinkOpened(token);
 }
 
 /** Autosave detail acara. Patch: field kosong menghapus isian. */

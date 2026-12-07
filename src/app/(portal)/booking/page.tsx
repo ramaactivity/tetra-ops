@@ -2,6 +2,7 @@ import { dig } from "@/components/portal/booking/logic";
 import { BookingWizard } from "@/components/portal/booking/wizard";
 import { labelKlien } from "@/lib/design/template-name";
 import { getPortalPerson } from "@/lib/portal/auth";
+import { readBookingLink } from "@/lib/portal/booking-link";
 import { configNumber, loadCatalog } from "@/lib/portal/data";
 import { signedUrls } from "@/lib/portal/design-server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,8 +11,15 @@ import { toWaPhone } from "@/lib/whatsapp";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Booking" };
 
-export default async function BookingPage() {
-	const [catalog, person, dpMin, biz, tpl] = await Promise.all([
+export default async function BookingPage({
+	searchParams,
+}: {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+	const { t } = await searchParams;
+	// Link terisi dari bot WA: nomor terbukti lewat chat, tanpa sesi (sekali pakai, 48 jam).
+	const link = await readBookingLink(typeof t === "string" ? t : null);
+	const [catalog, session, dpMin, biz, tpl] = await Promise.all([
 		loadCatalog(),
 		getPortalPerson(),
 		configNumber("booking.dp_minimum", 500000),
@@ -66,6 +74,8 @@ export default async function BookingPage() {
 				(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
 		}))
 		.filter((t) => t.url);
+	// Link basi: isian tetap, nomor tidak dianggap terverifikasi (OTP biasa).
+	const person = link && !link.expired ? link.person : session;
 	const now = new Date(Date.now() + 7 * 3600_000); // WIB
 	return (
 		<BookingWizard
@@ -80,6 +90,15 @@ export default async function BookingPage() {
 			verifiedPhone={person ? dig(person.phone) : null}
 			signedName={person?.name ?? null}
 			templates={templates}
+			link={
+				link && typeof t === "string"
+					? {
+							token: link.expired ? null : t,
+							prefill: link.prefill,
+							phone: link.person.phone,
+						}
+					: null
+			}
 			adminWa={
 				typeof biz.data?.value === "string" ? toWaPhone(biz.data.value) : null
 			}

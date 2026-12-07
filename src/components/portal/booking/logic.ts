@@ -205,6 +205,24 @@ export function seq(s: Draft, hasFmt: boolean | null): Screen[] {
 	);
 }
 
+/**
+ * Link terisi dari bot: layar pertama yang datanya belum ada. Pilihan inti
+ * yang sudah terisi dilewati; tambahan ("add") selalu ditampilkan.
+ */
+export function firstGap(s: Draft, hasFmt: boolean | null): Screen {
+	const kosong: Partial<Record<Screen, boolean>> = {
+		type: !s.event,
+		date: !s.date || !s.time,
+		city: !s.city.trim(),
+		pkg: !s.pkg,
+		dur: !s.dur,
+		fmt: !s.fmt,
+		backdrop: !s.backdrop,
+	};
+	const q = seq(s, hasFmt);
+	return q.slice(0, q.indexOf("add")).find((x) => kosong[x]) ?? "add";
+}
+
 export function nextScreen(
 	s: Draft,
 	hasFmt: boolean | null,
