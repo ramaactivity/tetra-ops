@@ -461,6 +461,8 @@ export function useBooking(p: Props) {
 			const saved = JSON.parse(
 				localStorage.getItem(LS) ?? "null",
 			) as Draft | null;
+			// Draf lama di layar durasi (dihapus v5.2) → lanjut dari layar paket.
+			if (saved && (saved.screen as string) === "dur") saved.screen = "pkg";
 			if (saved && SEQ.includes(saved.screen)) setResume(saved);
 		} catch {}
 		const on = () => setOffline(!navigator.onLine);
@@ -930,6 +932,13 @@ export function useBooking(p: Props) {
 		recLabel: rec[1],
 		recCat: rec[0],
 		pickPkg: (cat: string) => pick(pkgPatch(cat, s), false),
+		/** Lembar varian (v5.2): paket + durasi + jumlah booth sekaligus, lalu lanjut. */
+		choosePkg: (cat: string, dur: number | null, units: number) =>
+			pick(
+				cat === "guest_cam"
+					? pkgPatch(cat, s)
+					: { ...pkgPatch(cat, s), dur, units },
+			),
 		pk,
 		hasFmt,
 		/** Mingle: tambahan harga ukuran Polaroid ("Rp500.000"), selain itu null. */

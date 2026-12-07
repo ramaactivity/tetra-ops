@@ -162,3 +162,15 @@ Tanpa foto asli: cukup ilustrasi + ikon.
   mengubah urutan (Jakob: urutan yang sama tiap kali).
 - Seluruh kartu = satu target ketuk (Fitts); terpilih = isian sage + cincin + centang.
 - Fakta label ikon hanya dari isi paket yang sudah ada (Postel: tegas di fakta).
+
+### v5.3 — revisi: pola menu GoFood + lembar varian (Rama ACC 7 Des 2026)
+
+Audit v5.2: Hick ❌ (8 kartu × ±6 ikon ≈ 48 ikon, hampir 3 layar, lalu layar durasi terpisah),
+Jakob ❌ (bentuk kartu bikinan sendiri). Diganti pola yang dipakai klien tiap hari:
+- **Menu GoFood**: chip kategori menempel di atas (Terlaris · Spot tematik · Tanpa booth), satu baris
+  per paket (nama · 1 baris keterangan · "mulai Rp…" · gambar ikon kanan + tombol **Pilih**).
+  4 paket utama muat di layar pertama HP 390.
+- **Lembar varian ala "Pilih variasi" Shopee**: 3 ikon fitur, pilihan (Photo Stage), chip durasi,
+  jumlah booth, harga di tombol "Pilih paket · Rp…". **Layar durasi dihapus** dari alur
+  (`dur` keluar dari SEQ; draf lama di layar durasi dilanjutkan dari layar paket).
+- Terpilih: baris sage + tombol jadi "✓ Dipilih" + harga & durasi tampil di baris.

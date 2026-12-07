@@ -15,15 +15,9 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 	const s = x.s;
 	const [t, h] = questions(x);
 	const sc = s.screen;
-	const stagePrint = ![
-		"pkg",
-		"dur",
-		"add",
-		"fmt",
-		"contact",
-		"otp",
-		"title",
-	].includes(sc);
+	const stagePrint = !["pkg", "add", "fmt", "contact", "otp", "title"].includes(
+		sc,
+	);
 	const fp = x.pk ?? x.pkgs.find((p) => p.category === x.recCat) ?? x.pkgs[0];
 	const fa = x.adds.find((a) => a.id === x.addFocus) ?? x.adds[0];
 	const chat = x.askAdmin;
@@ -146,7 +140,7 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						<PrintPreview {...x.pv} zoom={0.8} rot="3deg" />
 					</div>
 				)}
-				{(sc === "pkg" || sc === "dur") && fp && (
+				{sc === "pkg" && fp && (
 					<Card>
 						<div style={{ display: "flex", gap: 14, alignItems: "center" }}>
 							<IconChip
@@ -639,7 +633,7 @@ export function Ticket({ x }: { x: Ctx }) {
 export function questions(x: Ctx): [string, string] {
 	const s = x.s;
 	const first = x.first;
-	const pk = x.pk;
+	const _pk = x.pk;
 	const Q: Partial<Record<Screen, [string, string]>> = {
 		type: ["Hai! Acara apa yang mau kamu rayakan?", ""],
 		date: [
@@ -650,8 +644,7 @@ export function questions(x: Ctx): [string, string] {
 			"Di mana acaranya?",
 			"Kota wajib. Venue dan link Maps boleh menyusul.",
 		],
-		pkg: ["Mau booth yang mana?", "Pilih satu. Durasinya diatur setelah ini."],
-		dur: [pk ? `Berapa jam ${pk.c.name}?` : "Berapa jam?", ""],
+		pkg: ["Mau booth yang mana?", "Ketuk paket untuk lihat isi dan pilih durasi."],
 		fmt: [
 			"Mau cetak ukuran apa?",
 			x.polaroidExtra

@@ -61,13 +61,10 @@ test("urutan: format hanya untuk paket bercetak, backdrop layar sendiri, OTP dil
 	assert.equal(prevScreen({ ...s, screen: "type" }, true, false), "intro");
 });
 
-test("mode edit: ganti paket lanjut ke durasi lalu format, sisanya balik ke ringkasan", () => {
-	const s = base({ screen: "pkg", pkg: "photobooth_classic" });
-	assert.equal(nextScreen(s, true, true).screen, "dur");
-	assert.equal(
-		nextScreen({ ...s, screen: "dur", dur: 2 }, true, true).screen,
-		"fmt",
-	);
+test("mode edit: ganti paket (durasi di lembar varian) lanjut ke format, sisanya balik ke ringkasan", () => {
+	const s = base({ screen: "pkg", pkg: "photobooth_classic", dur: 2 });
+	assert.equal(nextScreen(s, true, true).screen, "fmt");
+	assert.ok(!(seq(s, true) as string[]).includes("dur"));
 	assert.equal(
 		nextScreen({ ...s, screen: "fmt", dur: 2, fmt: "4r" }, true, true).screen,
 		"backdrop",
@@ -125,9 +122,7 @@ test("Guest Cam saja: lewati durasi/format/backdrop, tombol paket & add-on sesua
 		screen: "pkg" as const,
 	};
 	const q = seq(s, false);
-	assert.ok(
-		!q.includes("dur") && !q.includes("fmt") && !q.includes("backdrop"),
-	);
+	assert.ok(!q.includes("fmt") && !q.includes("backdrop"));
 	assert.equal(nextScreen(s, false, false).screen, "add");
 	const ctx = {
 		editing: false,

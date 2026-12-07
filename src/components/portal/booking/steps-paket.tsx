@@ -2,7 +2,7 @@
 
 /** Layar wizard fase 2–3 — paket, durasi, ukuran cetak, backdrop, tambahan. */
 import { Check, Plus } from "lucide-react";
-import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
+import { type CSSProperties, Fragment, useState } from "react";
 import {
 	BACKDROPS,
 	BD_COLORS,
@@ -11,13 +11,14 @@ import {
 	FMTD,
 	FMTS,
 	type Fmt,
-	PKG_CARD_NAME,
+	PKG_CARD,
 	PKG_GROUPS,
 	PKG_VARIANTS,
 } from "./content";
 import { col, group, groupRow, H, link, R, sub13, T } from "./steps-kit";
 import {
 	B,
+	Cta,
 	IconChip,
 	INK,
 	mono,
@@ -29,389 +30,522 @@ import {
 } from "./ui";
 import type { Ctx } from "./use-booking";
 
-// ── 2a Paket ────────────────────────────────────────────────────────────────
+// ── 2a Paket + durasi (lembar varian) ─────────────────────────────────────
 
+type PkgVar = { p: Ctx["pkgs"][number]; label: string };
+type PkgCardData = { k: string; vs: PkgVar[] };
+
+/**
+ * Menu paket pola GoFood (Jakob): chip kategori menempel di atas, satu baris per
+ * paket (nama · 1 baris keterangan · harga · tombol Pilih), detail & durasi di
+ * lembar varian ala "Pilih variasi" Shopee. Satu keputusan per lapis (Hick).
+ */
 export function PkgStep({ x }: { x: Ctx }) {
+	const [open, setOpen] = useState<PkgCardData | null>(null);
+	const [active, setActive] = useState(PKG_GROUPS[0][0]);
 	if (x.loadingPkgs)
 		return (
-			<div style={col(12, { padding: "8px 16px 140px" })}>
-				{[0, 1, 2].map((i) => (
+			<div style={col(8, { padding: "8px 16px 140px" })}>
+				{[0, 1, 2, 3].map((i) => (
 					<div
 						key={i}
-						style={{
-							height: 210,
-							borderRadius: R.kartu,
-							background: "#EEF0EB",
-						}}
+						style={{ height: 96, borderRadius: R.grup, background: "#EEF0EB" }}
 					/>
 				))}
 			</div>
 		);
 	const byCat = new Map(x.pkgs.map((p) => [p.category, p]));
+	const groups = PKG_GROUPS.map(([title, keys]) => ({
+		title,
+		cards: keys.flatMap((k): PkgCardData[] => {
+			const vs = (PKG_VARIANTS[k] ?? [[k, ""]]).flatMap(([cat, label]) => {
+				const p = byCat.get(cat);
+				return p ? [{ p, label }] : [];
+			});
+			return vs.length ? [{ k, vs }] : [];
+		}),
+	})).filter((g) => g.cards.length);
+	const jump = (title: string) => {
+		setActive(title);
+		document
+			.getElementById(`pk-${title}`)
+			?.scrollIntoView({ behavior: "smooth", block: "start" });
+	};
 	return (
-		<div style={col(24, { padding: "8px 16px 140px" })}>
-			{/* Dikelompokkan per kebutuhan (Miller), 4 paket utama paling atas dengan urutan tetap (Jakob). */}
-			{PKG_GROUPS.map(([title, keys]) => {
-				const cards = keys.flatMap((k) => {
-					const vs = (PKG_VARIANTS[k] ?? [[k, ""]]).flatMap(([cat, label]) => {
-						const p = byCat.get(cat);
-						return p ? [{ p, label }] : [];
-					});
-					return vs.length ? [{ k, vs }] : [];
-				});
-				if (!cards.length) return null;
-				return (
-					<section key={title} aria-label={title} style={col(10)}>
-						<h2 style={{ margin: "0 2px", ...T.sub, fontWeight: 500 }}>
-							{title}
-						</h2>
-						{cards.map((c) => (
-							<PkgCard key={c.k} x={x} k={c.k} vs={c.vs} />
-						))}
-					</section>
-				);
-			})}
-		</div>
-	);
-}
-
-type PkgVar = { p: Ctx["pkgs"][number]; label: string };
-
-/** Kartu paket: ilustrasi ikon + nama + harga + 3 ikon "yang kamu dapat". Tanpa paragraf. */
-function PkgCard({ x, k, vs }: { x: Ctx; k: string; vs: PkgVar[] }) {
-	const cur = vs.find((v) => v.p.category === x.s.pkg);
-	const sel = !!cur;
-	const p = (cur ?? vs[0]).p;
-	const rec = vs.some((v) => v.p.category === x.recCat);
-	const from =
-		vs.length > 1 && !cur
-			? `mulai ${x.rp(Math.min(...vs.flatMap((v) => v.p.options.map((o) => o.price))))}`
-			: p.from;
-	return (
-		<div
-			style={{
-				border: B,
-				borderRadius: R.kartu,
-				overflow: "hidden",
-				...opt(sel),
-				transition: "background 150ms,box-shadow 150ms",
-			}}
-		>
-			{/* Seluruh kartu = satu target ketuk (Fitts). */}
-			<button
-				type="button"
-				className="shrink"
-				aria-pressed={sel}
-				onClick={() => x.pickPkg(p.category)}
-				style={
-					{
-						"--s": ".985",
-						display: "block",
-						width: "100%",
-						padding: 0,
-						border: 0,
-						background: "transparent",
-						color: "inherit",
-						textAlign: "left",
-					} as CSSProperties
-				}
-			>
-				<PkgArt c={p.c} sel={sel} badge={rec ? x.recLabel : null} />
-				<span style={col(2, { padding: "12px 14px 0" })}>
-					<span style={T.bagian}>{PKG_CARD_NAME[k] ?? p.c.name}</span>
-					<span style={{ ...T.sub, ...mono }}>{from}</span>
-				</span>
-				<span
-					style={{
-						display: "grid",
-						gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-						gap: 6,
-						padding: "12px 10px 14px",
-					}}
-				>
-					{p.c.feats.map(([Ico, label]) => (
-						<span
-							key={label}
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								alignItems: "center",
-								gap: 6,
-								minWidth: 0,
-								textAlign: "center",
-							}}
-						>
-							<span
-								style={{
-									width: 32,
-									height: 32,
-									borderRadius: 999,
-									background: sel ? "#FCFCFA" : "#EEF0EB",
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "center",
-									transition: "background 150ms",
-								}}
-							>
-								<Ico size={16} strokeWidth={2} aria-hidden />
-							</span>
-							<span style={T.kecil}>{label}</span>
-						</span>
-					))}
-				</span>
-			</button>
-			{sel && vs.length > 1 && (
-				<div className="pop" style={{ padding: "0 14px 14px" }}>
-					<fieldset
-						aria-label="Pilihan paket"
-						style={{
-							minWidth: 0,
-							margin: 0,
-							border: 0,
-							display: "grid",
-							gridTemplateColumns: `repeat(${vs.length},minmax(0,1fr))`,
-							gap: 2,
-							padding: 3,
-							borderRadius: 999,
-							background: "#FCFCFA",
-						}}
-					>
-						{vs.map((v) => {
-							const on = v.p.category === x.s.pkg;
-							return (
-								<button
-									key={v.p.category}
-									type="button"
-									aria-pressed={on}
-									onClick={() => x.pickPkg(v.p.category)}
-									style={{
-										height: H.chip,
-										border: 0,
-										borderRadius: 999,
-										background: on ? INK : "transparent",
-										color: on ? "#FCFCFA" : INK,
-										fontSize: 13,
-										fontWeight: on ? 600 : 500,
-										transition: "background 150ms,color 150ms",
-									}}
-								>
-									{v.label}
-								</button>
-							);
-						})}
-					</fieldset>
-				</div>
-			)}
-		</div>
-	);
-}
-
-/** Ilustrasi kartu dari ikon: ubin utama + dua lencana pengiring di atas lingkaran pastel. */
-function PkgArt({
-	c,
-	sel,
-	badge,
-}: {
-	c: Ctx["pkgs"][number]["c"];
-	sel: boolean;
-	badge: string | null;
-}) {
-	const [Main, A, Bi] = c.art;
-	const chip = (
-		Ico: typeof Main,
-		dx: number,
-		dy: number,
-		rot: number,
-	): ReactNode => (
-		<span
-			aria-hidden
-			style={{
-				position: "absolute",
-				left: "50%",
-				top: "50%",
-				width: 36,
-				height: 36,
-				marginLeft: -18 + dx,
-				marginTop: -18 + dy,
-				borderRadius: 999,
-				background: "#FCFCFA",
-				boxShadow:
-					"0 1px 2px rgb(35 45 40 / 0.06), 0 6px 14px -6px rgb(35 45 40 / 0.18)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				transform: `rotate(${rot}deg)`,
-			}}
-		>
-			<Ico size={17} strokeWidth={2} />
-		</span>
-	);
-	return (
-		<span
-			style={{
-				position: "relative",
-				display: "block",
-				height: 96,
-				overflow: "hidden",
-				background: sel ? "#C9DFD1" : c.tint,
-				transition: "background 150ms",
-			}}
-		>
-			<span
-				aria-hidden
+		<div style={{ padding: "0 0 140px" }}>
+			<div
+				className="noscroll"
 				style={{
-					position: "absolute",
-					left: "50%",
-					top: "50%",
-					width: 168,
-					height: 168,
-					marginLeft: -84,
-					marginTop: -84,
-					borderRadius: 999,
-					border: "1.5px solid rgb(255 255 255 / 0.55)",
-					boxShadow: "inset 0 0 0 28px rgb(255 255 255 / 0.18)",
-				}}
-			/>
-			{chip(A, -58, 12, -8)}
-			{chip(Bi, 58, -10, 8)}
-			<span
-				aria-hidden
-				style={{
-					position: "absolute",
-					left: "50%",
-					top: "50%",
-					width: 56,
-					height: 56,
-					marginLeft: -28,
-					marginTop: -28,
-					borderRadius: 16,
-					background: "#FCFCFA",
-					boxShadow:
-						"0 1px 2px rgb(35 45 40 / 0.06), 0 10px 24px -10px rgb(35 45 40 / 0.25)",
+					position: "sticky",
+					top: 0,
+					zIndex: 2,
 					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					transform: sel ? "scale(1.06)" : "none",
-					transition: "transform 250ms cubic-bezier(0.23,1,0.32,1)",
+					gap: 8,
+					overflowX: "auto",
+					padding: "4px 16px 10px",
+					background: "#F2F3EF",
 				}}
 			>
-				<Main size={28} strokeWidth={1.75} />
-			</span>
-			{badge && (
-				<span
-					style={{
-						position: "absolute",
-						left: 10,
-						top: 10,
-						height: 22,
-						padding: "0 9px",
-						borderRadius: 999,
-						background: "#FCFCFA",
-						...T.mini,
-						display: "flex",
-						alignItems: "center",
-						whiteSpace: "nowrap",
-					}}
-				>
-					{badge}
-				</span>
-			)}
-			{sel && (
-				<span
-					className="pop"
-					aria-hidden
-					style={{
-						position: "absolute",
-						right: 10,
-						top: 10,
-						width: 24,
-						height: 24,
-						borderRadius: 999,
-						background: "#3C705B",
-						color: "#FCFCFA",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-					}}
-				>
-					<Check size={14} strokeWidth={3} />
-				</span>
-			)}
-		</span>
-	);
-}
-
-// ── 2b Durasi + unit ────────────────────────────────────────────────────────
-
-export function DurStep({ x }: { x: Ctx }) {
-	const s = x.s;
-	const p = x.pk;
-	if (!p) return null;
-	return (
-		<div style={col(16, { padding: "8px 16px 140px" })}>
-			{/* Satu grup daftar (Jakob); nama paket sudah di judul layar, tidak diulang di kartu. */}
-			<div style={group}>
-				{p.options.map((o, i) => {
-					const on = s.dur === o.hours;
+				{groups.map((g) => {
+					const on = active === g.title;
 					return (
 						<button
-							key={o.hours}
+							key={g.title}
 							type="button"
 							aria-pressed={on}
-							onClick={() => x.set({ dur: o.hours })}
-							style={groupRow(on, i === 0)}
+							onClick={() => jump(g.title)}
+							style={{
+								flex: "none",
+								height: 32,
+								padding: "0 14px",
+								border: on ? `1.5px solid ${INK}` : B,
+								borderRadius: 999,
+								background: on ? INK : "#FCFCFA",
+								color: on ? "#FCFCFA" : INK,
+								fontSize: 13,
+								fontWeight: on ? 600 : 500,
+								transition: "background 150ms,color 150ms",
+							}}
 						>
-							<span style={{ ...T.baris, fontWeight: on ? 600 : 500, flex: 1 }}>
-								{o.hours} jam
-							</span>
-							<span
-								style={{ ...mono, fontSize: 15, fontWeight: on ? 600 : 400 }}
-							>
-								{x.rp(o.price * s.units)}
-							</span>
-							<span
-								style={{
-									width: 18,
-									display: "flex",
-									justifyContent: "flex-end",
-								}}
-							>
-								{on && (
-									<Check
-										size={18}
-										strokeWidth={2.5}
-										aria-hidden
-										color="#3C705B"
-									/>
-								)}
-							</span>
+							{g.title}
 						</button>
 					);
 				})}
 			</div>
-			<div
+			<div style={col(20, { padding: "6px 16px 0" })}>
+				{groups.map((g) => (
+					<section
+						key={g.title}
+						id={`pk-${g.title}`}
+						aria-label={g.title}
+						style={col(8, { scrollMarginTop: 52 })}
+					>
+						<h2 style={{ margin: "0 2px", ...T.bagian }}>{g.title}</h2>
+						<div style={group}>
+							{g.cards.map((c, i) => (
+								<PkgRow
+									key={c.k}
+									x={x}
+									c={c}
+									first={i === 0}
+									onOpen={() => setOpen(c)}
+								/>
+							))}
+						</div>
+					</section>
+				))}
+			</div>
+			{open && (
+				<PkgSheet key={open.k} x={x} c={open} onClose={() => setOpen(null)} />
+			)}
+		</div>
+	);
+}
+
+const minPrice = (vs: PkgVar[]) =>
+	Math.min(...vs.flatMap((v) => v.p.options.map((o) => o.price)));
+
+/** Baris menu: teks kiri, gambar kanan dengan tombol Pilih menumpang (pola GoFood). */
+function PkgRow({
+	x,
+	c,
+	first,
+	onOpen,
+}: {
+	x: Ctx;
+	c: PkgCardData;
+	first: boolean;
+	onOpen: () => void;
+}) {
+	const cur = c.vs.find((v) => v.p.category === x.s.pkg);
+	const p = (cur ?? c.vs[0]).p;
+	const card = PKG_CARD[c.k];
+	const rec = c.vs.some((v) => v.p.category === x.recCat);
+	const durTxt =
+		cur && x.s.pkg !== "guest_cam" && x.s.dur
+			? `${x.s.dur} jam${x.s.units > 1 ? ` · ${x.s.units} booth` : ""}`
+			: "";
+	return (
+		<button
+			type="button"
+			onClick={onOpen}
+			aria-label={`${card?.name ?? p.c.name}${cur ? ", dipilih" : ""}. Lihat detail`}
+			style={{
+				...groupRow(!!cur, first),
+				alignItems: "flex-start",
+				gap: 14,
+				padding: "14px 14px 16px",
+			}}
+		>
+			<span style={col(3, { flex: 1, minWidth: 0 })}>
+				{rec && (
+					<span
+						style={{
+							alignSelf: "flex-start",
+							height: 20,
+							marginBottom: 2,
+							padding: "0 8px",
+							borderRadius: 999,
+							background: "#EFE3BF",
+							...T.mini,
+							display: "flex",
+							alignItems: "center",
+						}}
+					>
+						{x.recLabel}
+					</span>
+				)}
+				<span style={T.baris}>{card?.name ?? p.c.name}</span>
+				<span
+					style={{
+						...T.sub,
+						overflow: "hidden",
+						textOverflow: "ellipsis",
+						display: "-webkit-box",
+						WebkitLineClamp: 2,
+						WebkitBoxOrient: "vertical",
+					}}
+				>
+					{cur ? p.c.hook : (card?.hook ?? p.c.hook)}
+				</span>
+				<span
+					style={{
+						marginTop: 6,
+						display: "flex",
+						alignItems: "baseline",
+						gap: 6,
+						flexWrap: "wrap",
+					}}
+				>
+					{cur && durTxt ? (
+						<>
+							<span style={{ ...mono, fontSize: 15, fontWeight: 600 }}>
+								{x.rp(
+									(p.options.find((o) => o.hours === x.s.dur)?.price ?? 0) *
+										x.s.units,
+								)}
+							</span>
+							<span style={T.sub}>{durTxt}</span>
+						</>
+					) : (
+						<>
+							<span style={{ ...T.kecil, color: "#5A6166" }}>mulai</span>
+							<span style={{ ...mono, fontSize: 15, fontWeight: 600 }}>
+								{p.category === "guest_cam"
+									? p.from.split(" · ")[0].replace(/^mulai /, "")
+									: x.rp(minPrice(c.vs))}
+							</span>
+						</>
+					)}
+				</span>
+			</span>
+			<span
 				style={{
-					...group,
-					flexDirection: "row",
-					alignItems: "center",
-					gap: 12,
-					padding: "10px 14px",
+					position: "relative",
+					flex: "none",
+					width: 88,
+					paddingBottom: 14,
 				}}
 			>
-				<span style={col(2, { flex: 1 })}>
-					<span style={T.baris}>Jumlah booth</span>
-					<span style={T.sub}>Untuk acara besar, maks 3 spot.</span>
+				<PkgThumb c={p.c} />
+				<span
+					style={{
+						position: "absolute",
+						left: 10,
+						right: 10,
+						bottom: 0,
+						height: 30,
+						borderRadius: 999,
+						border: cur ? 0 : `1.5px solid #3C705B`,
+						background: cur ? "#3C705B" : "#FCFCFA",
+						color: cur ? "#FCFCFA" : "#2F5A48",
+						fontSize: 13,
+						fontWeight: 600,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						gap: 4,
+						boxShadow: "0 2px 6px -2px rgb(35 45 40 / 0.2)",
+					}}
+				>
+					{cur && <Check size={14} strokeWidth={3} aria-hidden />}
+					{cur ? "Dipilih" : "Pilih"}
 				</span>
-				<Stepper
-					label="jumlah booth"
-					value={s.units}
-					onDec={() => x.set({ units: Math.max(1, s.units - 1) })}
-					onInc={() => x.set({ units: Math.min(3, s.units + 1) })}
-					decOff={s.units <= 1}
-					incOff={s.units >= 3}
-				/>
+			</span>
+		</button>
+	);
+}
+
+/** Gambar menu dari ikon: ubin pastel, ikon utama di kartu putih + satu lencana pengiring. */
+function PkgThumb({
+	c,
+	size = 88,
+}: {
+	c: Ctx["pkgs"][number]["c"];
+	size?: number;
+}) {
+	const [Main, A] = c.art;
+	const tile = Math.round(size * 0.52);
+	return (
+		<span
+			aria-hidden
+			style={{
+				position: "relative",
+				display: "block",
+				width: size,
+				height: size,
+				borderRadius: R.grup,
+				overflow: "hidden",
+				background: c.tint,
+			}}
+		>
+			<span
+				style={{
+					position: "absolute",
+					inset: "18%",
+					borderRadius: 999,
+					background: "rgb(255 255 255 / 0.35)",
+				}}
+			/>
+			<span
+				style={{
+					position: "absolute",
+					left: "50%",
+					top: "46%",
+					width: tile,
+					height: tile,
+					marginLeft: -tile / 2,
+					marginTop: -tile / 2,
+					borderRadius: 12,
+					background: "#FCFCFA",
+					boxShadow:
+						"0 1px 2px rgb(35 45 40 / 0.06), 0 8px 18px -8px rgb(35 45 40 / 0.25)",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+				}}
+			>
+				<Main size={Math.round(size * 0.27)} strokeWidth={1.75} />
+			</span>
+			<span
+				style={{
+					position: "absolute",
+					right: size * 0.09,
+					top: size * 0.09,
+					width: 24,
+					height: 24,
+					borderRadius: 999,
+					background: "#FCFCFA",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					transform: "rotate(8deg)",
+				}}
+			>
+				<A size={13} strokeWidth={2} />
+			</span>
+		</span>
+	);
+}
+
+/** Lembar varian ala "Pilih variasi": fitur, pilihan (Photo Stage), durasi, jumlah booth, harga di tombol. */
+function PkgSheet({
+	x,
+	c,
+	onClose,
+}: {
+	x: Ctx;
+	c: PkgCardData;
+	onClose: () => void;
+}) {
+	const start = c.vs.find((v) => v.p.category === x.s.pkg) ?? c.vs[0];
+	const same = start.p.category === x.s.pkg;
+	const [cat, setCat] = useState(start.p.category);
+	const [dur, setDur] = useState<number | null>(same ? x.s.dur : null);
+	const [units, setUnits] = useState(same ? x.s.units : 1);
+	const p = (c.vs.find((v) => v.p.category === cat) ?? start).p;
+	const cam = cat === "guest_cam";
+	const price = p.options.find((o) => o.hours === dur)?.price ?? null;
+	const total = price !== null ? price * units : null;
+	const name = PKG_CARD[c.k]?.name ?? p.c.name;
+	const pickVar = (k: string) => {
+		setCat(k);
+		const q = c.vs.find((v) => v.p.category === k)?.p;
+		if (q && !q.options.some((o) => o.hours === dur)) setDur(null);
+	};
+	return (
+		<Sheet id="paket-detail" title={name} open onClose={onClose}>
+			<div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+				<PkgThumb c={p.c} size={64} />
+				<span style={col(2, { minWidth: 0 })}>
+					<span style={{ ...mono, fontSize: 20, fontWeight: 600 }}>
+						{cam
+							? p.from.split(" · ")[0]
+							: total !== null
+								? x.rp(total)
+								: `mulai ${x.rp(minPrice([{ p, label: "" }]))}`}
+					</span>
+					<span style={T.sub}>
+						{cam
+							? "Jumlah tamu dipilih setelah ini"
+							: dur
+								? `${dur} jam · ${units} booth`
+								: p.c.hook}
+					</span>
+				</span>
 			</div>
-		</div>
+			<div
+				style={{
+					display: "grid",
+					gridTemplateColumns: `repeat(${p.c.feats.length},minmax(0,1fr))`,
+					gap: 6,
+					padding: "12px 4px",
+					borderTop: "1px solid #E1E4DE",
+					borderBottom: "1px solid #E1E4DE",
+				}}
+			>
+				{p.c.feats.map(([Ico, label]) => (
+					<span
+						key={label}
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							gap: 6,
+							textAlign: "center",
+						}}
+					>
+						<span
+							style={{
+								width: 36,
+								height: 36,
+								borderRadius: 999,
+								background: "#FCFCFA",
+								border: B,
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "center",
+							}}
+						>
+							<Ico size={17} strokeWidth={2} aria-hidden />
+						</span>
+						<span style={T.kecil}>{label}</span>
+					</span>
+				))}
+			</div>
+			{c.vs.length > 1 && (
+				<VarChips
+					label="Pilihan"
+					items={c.vs.map((v) => [v.p.category, v.label])}
+					value={cat}
+					onPick={pickVar}
+					cols={2}
+				/>
+			)}
+			{!cam && (
+				<VarChips
+					label="Durasi"
+					items={p.options.map((o) => [String(o.hours), `${o.hours} jam`])}
+					value={dur === null ? null : String(dur)}
+					onPick={(v) => setDur(Number(v))}
+					cols={3}
+				/>
+			)}
+			{!cam && (
+				<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+					<span style={col(2, { flex: 1 })}>
+						<span style={T.baris}>Jumlah booth</span>
+						<span style={T.sub}>Untuk acara besar, maks 3.</span>
+					</span>
+					<Stepper
+						label="jumlah booth"
+						value={units}
+						onDec={() => setUnits(Math.max(1, units - 1))}
+						onInc={() => setUnits(Math.min(3, units + 1))}
+						decOff={units <= 1}
+						incOff={units >= 3}
+					/>
+				</div>
+			)}
+			<Cta
+				disabled={!cam && total === null}
+				onClick={() => {
+					onClose();
+					x.choosePkg(cat, dur, units);
+				}}
+				style={{ marginTop: 4 }}
+			>
+				{cam
+					? "Pilih paket"
+					: total === null
+						? "Pilih durasi dulu"
+						: `Pilih paket · ${x.rp(total)}`}
+			</Cta>
+		</Sheet>
+	);
+}
+
+/** Chip varian ala marketplace: garis tipis, terpilih = garis + isian sage. */
+function VarChips({
+	label,
+	items,
+	value,
+	onPick,
+	cols,
+}: {
+	label: string;
+	items: Array<[string, string]>;
+	value: string | null;
+	onPick: (v: string) => void;
+	cols: number;
+}) {
+	return (
+		<fieldset
+			style={{
+				minWidth: 0,
+				margin: 0,
+				padding: 0,
+				border: 0,
+				display: "flex",
+				flexDirection: "column",
+				gap: 8,
+			}}
+		>
+			<legend style={{ ...T.baris, padding: 0, marginBottom: 8 }}>
+				{label}
+			</legend>
+			<div
+				style={{
+					display: "grid",
+					gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`,
+					gap: 8,
+				}}
+			>
+				{items.map(([v, l]) => {
+					const on = v === value;
+					return (
+						<button
+							key={v}
+							type="button"
+							aria-pressed={on}
+							onClick={() => onPick(v)}
+							style={{
+								height: 40,
+								padding: "0 8px",
+								border: on ? "1.5px solid #3C705B" : B,
+								borderRadius: 12,
+								background: on ? "#D9E8DF" : "#FCFCFA",
+								fontSize: 14,
+								fontWeight: on ? 600 : 500,
+								transition: "background 150ms,border-color 150ms",
+							}}
+						>
+							{l}
+						</button>
+					);
+				})}
+			</div>
+		</fieldset>
 	);
 }
 

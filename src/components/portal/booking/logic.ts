@@ -12,7 +12,6 @@ export type Screen =
 	| "date"
 	| "city"
 	| "pkg"
-	| "dur"
 	| "fmt"
 	| "backdrop"
 	| "add"
@@ -27,7 +26,6 @@ export const SEQ: Screen[] = [
 	"date",
 	"city",
 	"pkg",
-	"dur",
 	"fmt",
 	"backdrop",
 	"add",
@@ -42,7 +40,6 @@ export const PHASE: Partial<Record<Screen, number>> = {
 	date: 0,
 	city: 0,
 	pkg: 1,
-	dur: 1,
 	fmt: 1,
 	backdrop: 1,
 	add: 2,
@@ -191,7 +188,7 @@ export function seq(s: Draft, hasFmt: boolean | null): Screen[] {
 	const noBd = noBackdrop(s.pkg);
 	return SEQ.filter(
 		(x) =>
-			!(noBooth && (x === "dur" || x === "fmt" || x === "backdrop")) &&
+			!(noBooth && (x === "fmt" || x === "backdrop")) &&
 			!(noBd && x === "backdrop") &&
 			(x !== "fmt" || hasFmt === null || hasFmt) &&
 			(x !== "otp" || !verified(s) || s.screen === "otp"),
@@ -207,8 +204,8 @@ export function firstGap(s: Draft, hasFmt: boolean | null): Screen {
 		type: !s.event,
 		date: !s.date || !s.time,
 		city: !s.city.trim(),
-		pkg: !s.pkg,
-		dur: !s.dur,
+		// Durasi dipilih di lembar varian layar paket (v5.2).
+		pkg: !s.pkg || !s.dur,
 		fmt: !s.fmt,
 		backdrop: !s.backdrop,
 	};
@@ -222,12 +219,12 @@ export function nextScreen(
 	editing: boolean,
 ): { screen: Screen; editing: boolean } {
 	if (editing) {
-		if (s.screen === "pkg")
-			return { screen: s.pkg === "guest_cam" ? "add" : "dur", editing };
-		if (s.screen === "dur" && hasFmt && !s.fmt)
+		if (s.screen === "pkg" && s.pkg === "guest_cam")
+			return { screen: "add", editing };
+		if (s.screen === "pkg" && hasFmt && !s.fmt)
 			return { screen: "fmt", editing };
 		if (
-			(s.screen === "dur" || s.screen === "fmt") &&
+			(s.screen === "pkg" || s.screen === "fmt") &&
 			!s.backdrop &&
 			!noBackdrop(s.pkg)
 		)
@@ -310,18 +307,13 @@ export function bar(
 							: on("Lanjut");
 		case "city":
 			return s.city.trim().length >= 3 ? on("Lanjut") : off("Isi kota dulu");
+		// Pilihan paket & durasi lewat lembar varian; tombol bawah hanya saat kembali ke layar ini.
 		case "pkg":
-			return s.pkg
-				? on(
-						s.pkg === "guest_cam"
-							? "Lanjut pilih jumlah tamu"
-							: "Lanjut pilih durasi",
-					)
-				: hide;
-		case "dur":
-			return s.dur && ctx.durPrice !== null
-				? on(`Lanjut · ${rp(ctx.durPrice * s.units)}`)
-				: off("Pilih durasi dulu");
+			return s.pkg === "guest_cam"
+				? on("Lanjut pilih jumlah tamu")
+				: s.pkg && s.dur && ctx.durPrice !== null
+					? on(`Lanjut · ${rp(ctx.durPrice * s.units)}`)
+					: hide;
 		case "fmt":
 			return s.fmt ? on("Lanjut") : off("Pilih ukuran cetak dulu");
 		case "backdrop":

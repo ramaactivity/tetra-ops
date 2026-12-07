@@ -7,13 +7,7 @@
  */
 import { CityStep, DateStep, TypeStep } from "./steps-acara";
 import { ContactStep, OtpStep, ReviewStep, TitleStep } from "./steps-data";
-import {
-	AddStep,
-	BackdropStep,
-	DurStep,
-	FmtStep,
-	PkgStep,
-} from "./steps-paket";
+import { AddStep, BackdropStep, FmtStep, PkgStep } from "./steps-paket";
 import type { Ctx } from "./use-booking";
 
 export { MonthCal } from "./steps-acara";
@@ -30,8 +24,6 @@ export function Steps({ x }: { x: Ctx }) {
 			return <CityStep x={x} />;
 		case "pkg":
 			return <PkgStep x={x} />;
-		case "dur":
-			return <DurStep x={x} />;
 		case "fmt":
 			return <FmtStep x={x} />;
 		case "backdrop":

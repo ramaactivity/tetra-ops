@@ -167,6 +167,8 @@ export type PkgContent = {
 	/** Format bawaan preview sebelum klien memilih. */
 	fmt: Fmt;
 	desc: string;
+	/** Satu baris di menu paket HP (pola GoFood), faktanya dari desc. */
+	hook: string;
 	fit: string;
 	points: string[];
 	/** Ilustrasi kartu HP: ikon utama + dua ikon pengiring (v5.2, tanpa foto). */
@@ -182,6 +184,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#D9E8DF",
 		fmt: "strip",
 		desc: "Photobooth yang datang ke tamu. Crew keliling membawa kamera portable ke tiap meja, fotonya langsung dicetak di meja cetak. Tamu tidak perlu antre.",
+		hook: "Crew datang ke meja tamu, foto dicetak",
 		fit: "wedding, gathering, dan acara yang tamunya banyak bergerak",
 		points: [
 			"Foto & cetak unlimited, 2 crew",
@@ -201,6 +204,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#EEF0EB",
 		fmt: "strip",
 		desc: "Crew keliling memotret tamu di setiap sudut acara. Tanpa cetak; tamu mengambil soft file lewat scan QR.",
+		hook: "Crew keliling, foto diambil lewat QR",
 		fit: "acara kecil atau budget hemat",
 		points: [
 			"Foto unlimited, 1 crew",
@@ -220,6 +224,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#F7E7DD",
 		fmt: "4r",
 		desc: "Buku tamu versi kekinian, tanpa booth. Tamu scan QR lalu memotret dari HP sendiri tanpa install aplikasi; foto, voice note, dan photo frame masuk satu album.",
+		hook: "Tamu foto pakai HP sendiri",
 		fit: "acara yang ingin foto dari sudut pandang tamu, tanpa booth di lokasi",
 		points: [
 			"Kartu QR dicetak Tetra + 3 papan meja",
@@ -239,6 +244,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#F7E7DD",
 		fmt: "4r",
 		desc: "Tamu berfoto di booth, hasilnya langsung tercetak dan bisa dibawa pulang. Cetak tanpa batas selama acara.",
+		hook: "Foto di booth, langsung tercetak",
 		fit: "semua jenis acara, terutama yang tamunya banyak",
 		points: [
 			"Cetak unlimited selama acara",
@@ -258,6 +264,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#F7E7DD",
 		fmt: "strip",
 		desc: "Dua layanan dalam satu paket: Photo Stage untuk foto di pelaminan, plus Photobooth Cetak untuk tamu.",
+		hook: "Foto pelaminan + photobooth cetak",
 		fit: "wedding yang mau foto pelaminan dan photobooth sekaligus",
 		points: [
 			"Photo Stage untuk foto di pelaminan",
@@ -277,6 +284,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#EEF0EB",
 		fmt: "polaroid",
 		desc: "Tamu berdiri di atas platform, kamera berputar mengelilingi mereka. Hasilnya video pendek yang siap dibagikan ke media sosial.",
+		hook: "Video berputar, siap dibagikan",
 		fit: "acara kantor, launching, dan pesta yang ingin konten video",
 		points: ["Video berputar 360° untuk tamu"],
 		art: [Rotate3d, Video, Share2],
@@ -292,6 +300,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#D9E8DF",
 		fmt: "4r",
 		desc: "Magazine Box ditambah Photobooth Cetak. Tamu bisa berfoto dengan properti sampul majalah, lalu mencetak hasil photobooth.",
+		hook: "Spot sampul majalah + photobooth cetak",
 		fit: "ulang tahun dan sweet 17 yang ingin dua jenis spot foto",
 		points: [
 			"Magazine Box",
@@ -311,6 +320,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#EEF0EB",
 		fmt: "polaroid",
 		desc: "Properti berbentuk sampul majalah ukuran besar. Tamu berfoto seolah menjadi cover majalah.",
+		hook: "Foto ala sampul majalah",
 		fit: "pesta yang ingin spot foto tematik sepanjang acara",
 		points: ["Magazine Box selama 8 jam"],
 		art: [Newspaper, Sparkles, Camera],
@@ -325,6 +335,7 @@ export const PKG: Record<string, PkgContent> = {
 		tint: "#F7E7DD",
 		fmt: "4r",
 		desc: "Sesi foto di pelaminan bersama keluarga dan tamu, tanpa booth cetak.",
+		hook: "Foto di pelaminan saja",
 		fit: "wedding yang sudah punya photobooth atau hanya butuh foto pelaminan",
 		points: ["Foto keluarga dan tamu di pelaminan"],
 		art: [Crown, Camera, Users],
@@ -339,14 +350,17 @@ export const PKG: Record<string, PkgContent> = {
 /** Bagian layar paket (v5.2). "photostage" = satu kartu untuk photostage_combo + photostage_only. */
 export const PKG_GROUPS: Array<[string, string[]]> = [
 	[
-		"Paling sering dipesan",
+		"Terlaris",
 		["photobooth_classic", "mingle", "videobooth_360", "photostage"],
 	],
-	["Spot foto tematik", ["magazine_combo", "magazine_box_only"]],
-	["Tanpa booth di lokasi", ["guest_cam", "mingle_file"]],
+	["Spot tematik", ["magazine_combo", "magazine_box_only"]],
+	["Tanpa booth", ["guest_cam", "mingle_file"]],
 ];
-export const PKG_CARD_NAME: Record<string, string> = {
-	photostage: "Photo Stage",
+export const PKG_CARD: Record<string, { name: string; hook: string }> = {
+	photostage: {
+		name: "Photo Stage",
+		hook: "Foto di pelaminan, bisa plus photobooth",
+	},
 };
 export const PKG_VARIANTS: Record<string, Array<[string, string]>> = {
 	photostage: [
