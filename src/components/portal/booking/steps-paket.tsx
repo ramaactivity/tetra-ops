@@ -2,7 +2,7 @@
 
 /** Layar wizard fase 2–3 — paket, durasi, ukuran cetak, backdrop, tambahan. */
 import { Check, Plus } from "lucide-react";
-import { type CSSProperties, Fragment, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
 import {
 	BACKDROPS,
 	BD_COLORS,
@@ -11,11 +11,13 @@ import {
 	FMTD,
 	FMTS,
 	type Fmt,
+	PKG_CARD_NAME,
+	PKG_GROUPS,
+	PKG_VARIANTS,
 } from "./content";
 import { col, group, groupRow, H, link, R, sub13, T } from "./steps-kit";
 import {
 	B,
-	Dot,
 	IconChip,
 	INK,
 	mono,
@@ -30,138 +32,312 @@ import type { Ctx } from "./use-booking";
 // ── 2a Paket ────────────────────────────────────────────────────────────────
 
 export function PkgStep({ x }: { x: Ctx }) {
+	if (x.loadingPkgs)
+		return (
+			<div style={col(12, { padding: "8px 16px 140px" })}>
+				{[0, 1, 2].map((i) => (
+					<div
+						key={i}
+						style={{
+							height: 210,
+							borderRadius: R.kartu,
+							background: "#EEF0EB",
+						}}
+					/>
+				))}
+			</div>
+		);
+	const byCat = new Map(x.pkgs.map((p) => [p.category, p]));
 	return (
-		<div style={col(8, { padding: "8px 16px 140px" })}>
-			{x.loadingPkgs
-				? [0, 1, 2, 3].map((i) => (
-						<div
-							key={i}
-							style={{
-								height: 64,
-								borderRadius: R.grup,
-								background: "#EEF0EB",
-							}}
-						/>
-					))
-				: x.pkgs.map((p, i) => {
-						const sel = x.s.pkg === p.category;
-						return (
-							<div
-								key={p.category}
-								style={{
-									border: B,
-									borderRadius: R.grup,
-									...opt(sel),
-									overflow: "hidden",
-									transition: "background 150ms,box-shadow 150ms",
-								}}
-							>
-								<button
-									type="button"
-									className="shrink"
-									aria-expanded={sel}
-									onClick={() => x.pickPkg(p.category)}
-									style={{
-										display: "flex",
-										alignItems: "center",
-										gap: 12,
-										width: "100%",
-										minHeight: 64,
-										padding: "10px 12px",
-										border: 0,
-										background: "transparent",
-										textAlign: "left",
-									}}
-								>
-									<IconChip icon={p.c.icon} tint={p.c.tint} />
-									<span style={col(2, { flex: 1, minWidth: 0 })}>
-										{i === 0 && (
-											<span
-												style={{
-													alignSelf: "flex-start",
-													height: 20,
-													marginBottom: 2,
-													padding: "0 8px",
-													border: B,
-													borderRadius: 999,
-													background: "#EFE3BF",
-													fontSize: 11,
-													fontWeight: 600,
-													display: "flex",
-													alignItems: "center",
-													whiteSpace: "nowrap",
-												}}
-											>
-												{x.recLabel}
-											</span>
-										)}
-										<span style={T.baris}>{p.c.name}</span>
-										<span style={{ ...T.sub, ...mono }}>{p.from}</span>
-									</span>
-									<Dot
-										size={20}
-										font={11}
-										ok={sel}
-										ring={sel ? "#3C705B" : "#E1E4DE"}
-									/>
-								</button>
-								{sel && (
-									<div className="only-m">
-										<div
-											className="pop"
-											style={col(8, { padding: "0 12px 14px" })}
-										>
-											<div style={{ borderTop: "1px solid #E1E4DE" }} />
-											<span style={T.isi}>{p.c.desc}</span>
-											<Points points={p.c.points} />
-											<span style={T.sub}>
-												<span style={{ fontWeight: 600, color: INK }}>
-													Cocok untuk:
-												</span>{" "}
-												{p.c.fit}
-											</span>
-										</div>
-									</div>
-								)}
-							</div>
-						);
-					})}
+		<div style={col(24, { padding: "8px 16px 140px" })}>
+			{/* Dikelompokkan per kebutuhan (Miller), 4 paket utama paling atas dengan urutan tetap (Jakob). */}
+			{PKG_GROUPS.map(([title, keys]) => {
+				const cards = keys.flatMap((k) => {
+					const vs = (PKG_VARIANTS[k] ?? [[k, ""]]).flatMap(([cat, label]) => {
+						const p = byCat.get(cat);
+						return p ? [{ p, label }] : [];
+					});
+					return vs.length ? [{ k, vs }] : [];
+				});
+				if (!cards.length) return null;
+				return (
+					<section key={title} aria-label={title} style={col(10)}>
+						<h2 style={{ margin: "0 2px", ...T.sub, fontWeight: 500 }}>
+							{title}
+						</h2>
+						{cards.map((c) => (
+							<PkgCard key={c.k} x={x} k={c.k} vs={c.vs} />
+						))}
+					</section>
+				);
+			})}
 		</div>
 	);
 }
 
-function Points({
-	points,
-	size = 13,
-	gap = 4,
-}: {
-	points: string[];
-	size?: number;
-	gap?: number;
-}) {
+type PkgVar = { p: Ctx["pkgs"][number]; label: string };
+
+/** Kartu paket: ilustrasi ikon + nama + harga + 3 ikon "yang kamu dapat". Tanpa paragraf. */
+function PkgCard({ x, k, vs }: { x: Ctx; k: string; vs: PkgVar[] }) {
+	const cur = vs.find((v) => v.p.category === x.s.pkg);
+	const sel = !!cur;
+	const p = (cur ?? vs[0]).p;
+	const rec = vs.some((v) => v.p.category === x.recCat);
+	const from =
+		vs.length > 1 && !cur
+			? `mulai ${x.rp(Math.min(...vs.flatMap((v) => v.p.options.map((o) => o.price))))}`
+			: p.from;
 	return (
-		<div style={col(gap)}>
-			{points.map((pt) => (
+		<div
+			style={{
+				border: B,
+				borderRadius: R.kartu,
+				overflow: "hidden",
+				...opt(sel),
+				transition: "background 150ms,box-shadow 150ms",
+			}}
+		>
+			{/* Seluruh kartu = satu target ketuk (Fitts). */}
+			<button
+				type="button"
+				className="shrink"
+				aria-pressed={sel}
+				onClick={() => x.pickPkg(p.category)}
+				style={
+					{
+						"--s": ".985",
+						display: "block",
+						width: "100%",
+						padding: 0,
+						border: 0,
+						background: "transparent",
+						color: "inherit",
+						textAlign: "left",
+					} as CSSProperties
+				}
+			>
+				<PkgArt c={p.c} sel={sel} badge={rec ? x.recLabel : null} />
+				<span style={col(2, { padding: "12px 14px 0" })}>
+					<span style={T.bagian}>{PKG_CARD_NAME[k] ?? p.c.name}</span>
+					<span style={{ ...T.sub, ...mono }}>{from}</span>
+				</span>
 				<span
-					key={pt}
 					style={{
-						display: "flex",
-						gap: 8,
-						fontSize: size,
-						lineHeight: "18px",
-						color: "#3D4347",
+						display: "grid",
+						gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+						gap: 6,
+						padding: "12px 10px 14px",
 					}}
 				>
-					<Check
-						size={14}
-						strokeWidth={2.25}
-						aria-hidden
-						style={{ flex: "none", marginTop: 2, color: "#3C705B" }}
-					/>
-					{pt}
+					{p.c.feats.map(([Ico, label]) => (
+						<span
+							key={label}
+							style={{
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								gap: 6,
+								minWidth: 0,
+								textAlign: "center",
+							}}
+						>
+							<span
+								style={{
+									width: 32,
+									height: 32,
+									borderRadius: 999,
+									background: sel ? "#FCFCFA" : "#EEF0EB",
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "center",
+									transition: "background 150ms",
+								}}
+							>
+								<Ico size={16} strokeWidth={2} aria-hidden />
+							</span>
+							<span style={T.kecil}>{label}</span>
+						</span>
+					))}
 				</span>
-			))}
+			</button>
+			{sel && vs.length > 1 && (
+				<div className="pop" style={{ padding: "0 14px 14px" }}>
+					<fieldset
+						aria-label="Pilihan paket"
+						style={{
+							minWidth: 0,
+							margin: 0,
+							border: 0,
+							display: "grid",
+							gridTemplateColumns: `repeat(${vs.length},minmax(0,1fr))`,
+							gap: 2,
+							padding: 3,
+							borderRadius: 999,
+							background: "#FCFCFA",
+						}}
+					>
+						{vs.map((v) => {
+							const on = v.p.category === x.s.pkg;
+							return (
+								<button
+									key={v.p.category}
+									type="button"
+									aria-pressed={on}
+									onClick={() => x.pickPkg(v.p.category)}
+									style={{
+										height: H.chip,
+										border: 0,
+										borderRadius: 999,
+										background: on ? INK : "transparent",
+										color: on ? "#FCFCFA" : INK,
+										fontSize: 13,
+										fontWeight: on ? 600 : 500,
+										transition: "background 150ms,color 150ms",
+									}}
+								>
+									{v.label}
+								</button>
+							);
+						})}
+					</fieldset>
+				</div>
+			)}
 		</div>
+	);
+}
+
+/** Ilustrasi kartu dari ikon: ubin utama + dua lencana pengiring di atas lingkaran pastel. */
+function PkgArt({
+	c,
+	sel,
+	badge,
+}: {
+	c: Ctx["pkgs"][number]["c"];
+	sel: boolean;
+	badge: string | null;
+}) {
+	const [Main, A, Bi] = c.art;
+	const chip = (
+		Ico: typeof Main,
+		dx: number,
+		dy: number,
+		rot: number,
+	): ReactNode => (
+		<span
+			aria-hidden
+			style={{
+				position: "absolute",
+				left: "50%",
+				top: "50%",
+				width: 36,
+				height: 36,
+				marginLeft: -18 + dx,
+				marginTop: -18 + dy,
+				borderRadius: 999,
+				background: "#FCFCFA",
+				boxShadow:
+					"0 1px 2px rgb(35 45 40 / 0.06), 0 6px 14px -6px rgb(35 45 40 / 0.18)",
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				transform: `rotate(${rot}deg)`,
+			}}
+		>
+			<Ico size={17} strokeWidth={2} />
+		</span>
+	);
+	return (
+		<span
+			style={{
+				position: "relative",
+				display: "block",
+				height: 96,
+				overflow: "hidden",
+				background: sel ? "#C9DFD1" : c.tint,
+				transition: "background 150ms",
+			}}
+		>
+			<span
+				aria-hidden
+				style={{
+					position: "absolute",
+					left: "50%",
+					top: "50%",
+					width: 168,
+					height: 168,
+					marginLeft: -84,
+					marginTop: -84,
+					borderRadius: 999,
+					border: "1.5px solid rgb(255 255 255 / 0.55)",
+					boxShadow: "inset 0 0 0 28px rgb(255 255 255 / 0.18)",
+				}}
+			/>
+			{chip(A, -58, 12, -8)}
+			{chip(Bi, 58, -10, 8)}
+			<span
+				aria-hidden
+				style={{
+					position: "absolute",
+					left: "50%",
+					top: "50%",
+					width: 56,
+					height: 56,
+					marginLeft: -28,
+					marginTop: -28,
+					borderRadius: 16,
+					background: "#FCFCFA",
+					boxShadow:
+						"0 1px 2px rgb(35 45 40 / 0.06), 0 10px 24px -10px rgb(35 45 40 / 0.25)",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					transform: sel ? "scale(1.06)" : "none",
+					transition: "transform 250ms cubic-bezier(0.23,1,0.32,1)",
+				}}
+			>
+				<Main size={28} strokeWidth={1.75} />
+			</span>
+			{badge && (
+				<span
+					style={{
+						position: "absolute",
+						left: 10,
+						top: 10,
+						height: 22,
+						padding: "0 9px",
+						borderRadius: 999,
+						background: "#FCFCFA",
+						...T.mini,
+						display: "flex",
+						alignItems: "center",
+						whiteSpace: "nowrap",
+					}}
+				>
+					{badge}
+				</span>
+			)}
+			{sel && (
+				<span
+					className="pop"
+					aria-hidden
+					style={{
+						position: "absolute",
+						right: 10,
+						top: 10,
+						width: 24,
+						height: 24,
+						borderRadius: 999,
+						background: "#3C705B",
+						color: "#FCFCFA",
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+					}}
+				>
+					<Check size={14} strokeWidth={3} />
+				</span>
+			)}
+		</span>
 	);
 }
 

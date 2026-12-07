@@ -5,6 +5,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+	Ban,
 	BookHeart,
 	BookImage,
 	BookOpen,
@@ -13,27 +14,34 @@ import {
 	Camera,
 	Clock,
 	Coffee,
+	Crown,
 	Footprints,
 	Gem,
 	GraduationCap,
 	Heart,
 	House,
 	Image,
+	Images,
+	Infinity as InfinityIcon,
 	KeyRound,
 	Landmark,
 	Layers,
 	Magnet,
 	Newspaper,
+	Palette,
 	PartyPopper,
 	Printer,
 	QrCode,
 	Rotate3d,
+	Share2,
 	Smartphone,
 	Sparkles,
 	Ticket,
 	Timer,
 	Tv,
+	Users,
 	UsersRound,
+	Video,
 } from "lucide-react";
 
 export type EventKind = {
@@ -161,6 +169,10 @@ export type PkgContent = {
 	desc: string;
 	fit: string;
 	points: string[];
+	/** Ilustrasi kartu HP: ikon utama + dua ikon pengiring (v5.2, tanpa foto). */
+	art: [LucideIcon, LucideIcon, LucideIcon];
+	/** "Yang kamu dapat": ikon + label 1–2 kata, faktanya dari points/desc. */
+	feats: Array<[LucideIcon, string]>;
 };
 
 export const PKG: Record<string, PkgContent> = {
@@ -176,6 +188,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Cukup 1 meja untuk meja cetak, tanpa backdrop",
 			"Soft file lewat scan QR",
 		],
+		art: [Footprints, Camera, Printer],
+		feats: [
+			[Footprints, "Crew keliling"],
+			[Printer, "Cetak di meja"],
+			[QrCode, "Soft file QR"],
+		],
 	},
 	mingle_file: {
 		name: "Mingle File Only",
@@ -188,6 +206,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Foto unlimited, 1 crew",
 			"Tidak butuh area khusus",
 			"Soft file lewat scan QR",
+		],
+		art: [QrCode, Footprints, Smartphone],
+		feats: [
+			[Footprints, "Crew keliling"],
+			[QrCode, "Soft file QR"],
+			[Ban, "Tanpa cetak"],
 		],
 	},
 	guest_cam: {
@@ -202,6 +226,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Album bersama, disimpan 6 bulan",
 			"Bisa tambah cetak di lokasi (Print Station)",
 		],
+		art: [Smartphone, QrCode, Images],
+		feats: [
+			[Smartphone, "Pakai HP tamu"],
+			[Images, "Album bersama"],
+			[Printer, "Cetak opsional"],
+		],
 	},
 	photobooth_classic: {
 		name: "Photobooth Cetak",
@@ -214,6 +244,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Cetak unlimited selama acara",
 			"Frame custom sesuai tema",
 			"QR soft file untuk tamu",
+		],
+		art: [Printer, Camera, InfinityIcon],
+		feats: [
+			[InfinityIcon, "Cetak unlimited"],
+			[Palette, "Frame custom"],
+			[QrCode, "Soft file QR"],
 		],
 	},
 	photostage_combo: {
@@ -228,6 +264,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Photobooth Cetak, cetak unlimited",
 			"Frame custom dan QR soft file",
 		],
+		art: [Crown, Camera, Printer],
+		feats: [
+			[Crown, "Foto pelaminan"],
+			[Printer, "Cetak unlimited"],
+			[Palette, "Frame custom"],
+		],
 	},
 	videobooth_360: {
 		name: "Video 360°",
@@ -237,6 +279,12 @@ export const PKG: Record<string, PkgContent> = {
 		desc: "Tamu berdiri di atas platform, kamera berputar mengelilingi mereka. Hasilnya video pendek yang siap dibagikan ke media sosial.",
 		fit: "acara kantor, launching, dan pesta yang ingin konten video",
 		points: ["Video berputar 360° untuk tamu"],
+		art: [Rotate3d, Video, Share2],
+		feats: [
+			[Rotate3d, "Kamera berputar"],
+			[Video, "Video pendek"],
+			[Share2, "Siap dibagikan"],
+		],
 	},
 	magazine_combo: {
 		name: "Magazine Box + Photobooth",
@@ -250,6 +298,12 @@ export const PKG: Record<string, PkgContent> = {
 			"Photobooth Cetak, cetak unlimited",
 			"Frame custom dan QR soft file",
 		],
+		art: [BookOpen, Sparkles, Printer],
+		feats: [
+			[BookOpen, "Magazine Box"],
+			[Printer, "Cetak unlimited"],
+			[Palette, "Frame custom"],
+		],
 	},
 	magazine_box_only: {
 		name: "Magazine Box",
@@ -259,6 +313,11 @@ export const PKG: Record<string, PkgContent> = {
 		desc: "Properti berbentuk sampul majalah ukuran besar. Tamu berfoto seolah menjadi cover majalah.",
 		fit: "pesta yang ingin spot foto tematik sepanjang acara",
 		points: ["Magazine Box selama 8 jam"],
+		art: [Newspaper, Sparkles, Camera],
+		feats: [
+			[Newspaper, "Sampul majalah"],
+			[Clock, "Selama 8 jam"],
+		],
 	},
 	photostage_only: {
 		name: "Photo Stage (foto pelaminan)",
@@ -268,7 +327,32 @@ export const PKG: Record<string, PkgContent> = {
 		desc: "Sesi foto di pelaminan bersama keluarga dan tamu, tanpa booth cetak.",
 		fit: "wedding yang sudah punya photobooth atau hanya butuh foto pelaminan",
 		points: ["Foto keluarga dan tamu di pelaminan"],
+		art: [Crown, Camera, Users],
+		feats: [
+			[Crown, "Foto pelaminan"],
+			[Users, "Keluarga & tamu"],
+			[Ban, "Tanpa cetak"],
+		],
 	},
+};
+
+/** Bagian layar paket (v5.2). "photostage" = satu kartu untuk photostage_combo + photostage_only. */
+export const PKG_GROUPS: Array<[string, string[]]> = [
+	[
+		"Paling sering dipesan",
+		["photobooth_classic", "mingle", "videobooth_360", "photostage"],
+	],
+	["Spot foto tematik", ["magazine_combo", "magazine_box_only"]],
+	["Tanpa booth di lokasi", ["guest_cam", "mingle_file"]],
+];
+export const PKG_CARD_NAME: Record<string, string> = {
+	photostage: "Photo Stage",
+};
+export const PKG_VARIANTS: Record<string, Array<[string, string]>> = {
+	photostage: [
+		["photostage_combo", "Plus photobooth cetak"],
+		["photostage_only", "Foto pelaminan saja"],
+	],
 };
 
 export type AddonContent = {

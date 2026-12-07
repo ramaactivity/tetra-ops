@@ -24,7 +24,7 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 		"otp",
 		"title",
 	].includes(sc);
-	const fp = x.pk ?? x.pkgs[0];
+	const fp = x.pk ?? x.pkgs.find((p) => p.category === x.recCat) ?? x.pkgs[0];
 	const fa = x.adds.find((a) => a.id === x.addFocus) ?? x.adds[0];
 	const chat = x.askAdmin;
 	return (
@@ -650,7 +650,7 @@ export function questions(x: Ctx): [string, string] {
 			"Di mana acaranya?",
 			"Kota wajib. Venue dan link Maps boleh menyusul.",
 		],
-		pkg: ["Mau booth yang mana?", "Ketuk paket untuk lihat penjelasannya."],
+		pkg: ["Mau booth yang mana?", "Pilih satu. Durasinya diatur setelah ini."],
 		dur: [pk ? `Berapa jam ${pk.c.name}?` : "Berapa jam?", ""],
 		fmt: [
 			"Mau cetak ukuran apa?",

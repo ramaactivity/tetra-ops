@@ -92,16 +92,17 @@ const GROUP_RANK: Record<string, number> = {
 	guest_cam_extra: 2.5,
 	tv: 2.6,
 };
+// Urutan tetap (Rama, 7 Des 2026 — v5.2); rekomendasi per acara cuma lencana, tidak mengubah urutan.
 const PKG_ORDER = [
 	"photobooth_classic",
 	"mingle",
-	"photostage_combo",
 	"videobooth_360",
+	"photostage_combo",
+	"photostage_only",
 	"magazine_combo",
 	"magazine_box_only",
-	"photostage_only",
-	"mingle_file",
 	"guest_cam",
+	"mingle_file",
 ];
 
 type Pkg = CatalogProduct & { c: PkgContent; from: string };
@@ -237,9 +238,7 @@ export function useBooking(p: Props) {
 	const ev: EventKind | undefined = EVENTS.find((e) => e.id === s.event);
 	const rec = (ev ?? EVENTS[5]).rec;
 	const pkgs: Pkg[] = useMemo(() => {
-		const order = [rec[0], ...PKG_ORDER.filter((c) => c !== rec[0])];
-		return order
-			.map((cat) => p.products.find((x) => x.category === cat))
+		return PKG_ORDER.map((cat) => p.products.find((x) => x.category === cat))
 			.filter((x): x is CatalogProduct => !!x && !!PKG[x.category])
 			.map((x) => {
 				const hrs = x.options.map((o) => o.hours);
@@ -260,7 +259,7 @@ export function useBooking(p: Props) {
 					from: `mulai ${rp(min)} · ${hrs.length > 1 ? `${hrs[0]}–${hrs[hrs.length - 1]}` : hrs[0]} jam`,
 				};
 			});
-	}, [p.products, p.addons, rec]);
+	}, [p.products, p.addons]);
 	const pk = pkgs.find((x) => x.category === s.pkg) ?? null;
 	const hasFmt = pk ? pk.frames.length > 0 : null;
 	const frameDb = s.fmt && s.fmt !== "later" ? FMT_DB[s.fmt] : null;
@@ -929,6 +928,7 @@ export function useBooking(p: Props) {
 		loadingPkgs: false,
 		pkgs,
 		recLabel: rec[1],
+		recCat: rec[0],
 		pickPkg: (cat: string) => pick(pkgPatch(cat, s), false),
 		pk,
 		hasFmt,

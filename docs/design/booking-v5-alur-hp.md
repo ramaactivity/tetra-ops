@@ -137,3 +137,28 @@ bukan di setiap kepala (anti dobel).
   tata letak desktop (panel kiri) tidak dirombak di putaran ini.
 - Tidak mengubah alur/urutan layar (itu M1/M2).
 - Diverifikasi: potret sebelum/sesudah tiap layar di 390 & 360, ketuk sampai kirim, lalu 1230.
+
+---
+
+## v5.2 — Layar "Mau booth yang mana?" (keputusan Rama 7 Des 2026)
+
+Keluhan: di HP terlalu padat dan terlalu banyak teks ("orang Indonesia males baca"), rawan bikin bingung.
+Tanpa foto asli: cukup ilustrasi + ikon.
+
+**Keputusan Rama**
+1. Urutan tetap: Photobooth Cetak → Mingle Photobooth → Video 360° → Photo Stage.
+2. Photo Stage = satu kartu; di dalamnya pilih "Plus photobooth cetak" (photostage_combo) atau
+   "Foto pelaminan saja" (photostage_only).
+3. Paket lain dibagi per kategori, bukan ditumpuk.
+4. Kartu besar ke bawah; ilustrasi dirakit dari ikon + bentuk pastel (tanpa foto, tanpa gambar AI).
+
+**Rancangan**
+- Tiga bagian: *Paling sering dipesan* (4 kartu di atas) · *Spot foto tematik* (Magazine Box +
+  Photobooth, Magazine Box) · *Tanpa booth di lokasi* (Snapbook, Mingle File Only).
+- Kartu = ilustrasi ikon (tinggi ±96) + nama + "mulai Rp… · x–y jam" + 3 ikon "yang kamu dapat"
+  berlabel 1–2 kata. Paragraf penjelasan & "Cocok untuk" dihapus dari HP (tetap di panel kiri desktop).
+  Maks 3 lapis teks (Miller), ikon selalu berlabel (Hick).
+- Label rekomendasi per jenis acara tetap muncul sebagai lencana di kartu yang cocok, tanpa
+  mengubah urutan (Jakob: urutan yang sama tiap kali).
+- Seluruh kartu = satu target ketuk (Fitts); terpilih = isian sage + cincin + centang.
+- Fakta label ikon hanya dari isi paket yang sudah ada (Postel: tegas di fakta).
