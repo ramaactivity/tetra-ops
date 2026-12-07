@@ -36,8 +36,9 @@ export const PrefillSchema = z.object({
 export type Prefill = z.infer<typeof PrefillSchema>;
 
 /**
- * Satu fungsi untuk bot & admin. Per kartu Booking Masuk idempoten: link lama
- * yang belum dipakai dicabut, isiannya dipakai lagi (field baru menimpa).
+ * Satu fungsi untuk bot & admin. Idempoten per NOMOR (satu link aktif per orang,
+ * kartu Booking Masuk tidak melihat banyak link): link lama yang belum dipakai
+ * dicabut, isian & kartu asalnya dipakai lagi (field baru menimpa).
  */
 export async function createBookingLink(args: {
 	personId: string;
@@ -46,35 +47,34 @@ export async function createBookingLink(args: {
 	externalId?: string | null;
 }): Promise<{ url: string; expiresAt: string; prefill: Prefill }> {
 	const admin = createAdminClient();
-	let prefill = args.prefill;
-	if (args.bookingInboxId) {
-		const { data: lama } = await admin
-			.from("portal_booking_links")
-			.select("prefill")
-			.eq("booking_inbox_id", args.bookingInboxId)
-			.is("used_at", null)
-			.order("created_at", { ascending: false })
-			.limit(1)
-			.maybeSingle();
-		const baru = Object.fromEntries(
-			Object.entries(args.prefill).filter(([, v]) => v != null && v !== ""),
-		);
-		prefill = { ...((lama?.prefill ?? {}) as Prefill), ...baru };
-		await admin
-			.from("portal_booking_links")
-			.update({ expires_at: new Date().toISOString() })
-			.eq("booking_inbox_id", args.bookingInboxId)
-			.is("used_at", null)
-			.gt("expires_at", new Date().toISOString());
-	}
+	const { data: lama } = await admin
+		.from("portal_booking_links")
+		.select("prefill, booking_inbox_id, external_id")
+		.eq("person_id", args.personId)
+		.is("used_at", null)
+		.order("created_at", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	const baru = Object.fromEntries(
+		Object.entries(args.prefill).filter(([, v]) => v != null && v !== ""),
+	);
+	const prefill = { ...((lama?.prefill ?? {}) as Prefill), ...baru };
+	const inboxId = args.bookingInboxId ?? lama?.booking_inbox_id ?? null;
+	const externalId = args.externalId ?? lama?.external_id ?? null;
+	await admin
+		.from("portal_booking_links")
+		.update({ expires_at: new Date().toISOString() })
+		.eq("person_id", args.personId)
+		.is("used_at", null)
+		.gt("expires_at", new Date().toISOString());
 	const token = newToken();
 	const expiresAt = new Date(Date.now() + HOURS * 3_600_000).toISOString();
 	const { error } = await admin.from("portal_booking_links").insert({
 		token_hash: sha256(token),
 		person_id: args.personId,
 		prefill,
-		booking_inbox_id: args.bookingInboxId ?? null,
-		external_id: args.externalId ?? null,
+		booking_inbox_id: inboxId,
+		external_id: externalId,
 		expires_at: expiresAt,
 	});
 	if (error) throw new Error(`booking link: ${error.message}`);
