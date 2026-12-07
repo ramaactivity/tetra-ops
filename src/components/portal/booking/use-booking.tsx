@@ -206,6 +206,8 @@ export function useBooking(p: Props) {
 	const [sending, setSending] = useState(false);
 	const [submitErr, setSubmitErr] = useState("");
 	const [code, setCode] = useState<string | null>(null);
+	/** Batas bayar DP sebelum draf kedaluwarsa (client_bookings.expires_at). */
+	const [dpUntil, setDpUntil] = useState<Date | null>(null);
 	const [mounted, setMounted] = useState(false);
 	const [flash, setFlash] = useState(0);
 	const advRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -791,6 +793,7 @@ export function useBooking(p: Props) {
 			return;
 		}
 		setCode(r.code);
+		setDpUntil(new Date(r.expiresAt));
 		try {
 			localStorage.removeItem(LS);
 		} catch {}
@@ -911,6 +914,23 @@ export function useBooking(p: Props) {
 		dateLong,
 		dShort,
 		lunasStr,
+		/** Rincian checkout (v5.4): angka per baris = angka yang dijumlah ke total. */
+		pkgSum: durPrice !== null ? durPrice * s.units : 0,
+		addTotal: addSum,
+		chosenAdds: adds
+			.filter((a) => chosenIds.has(a.id))
+			.map((a) => ({
+				id: a.id,
+				name: a.c.name,
+				icon: a.c.icon,
+				tint: a.c.tint,
+				qty: s.adds[a.id] ?? 0,
+				unit: a.c.unit,
+				sub: (s.adds[a.id] ?? 0) * a.price,
+			})),
+		dpUntilStr: dpUntil
+			? `${DAY3[dpUntil.getDay()]}, ${dpUntil.getDate()} ${MON3[dpUntil.getMonth()]} ${dpUntil.getFullYear()}`
+			: "",
 		busy,
 		manual,
 		setManual,

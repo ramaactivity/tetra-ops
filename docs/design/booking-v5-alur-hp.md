@@ -174,3 +174,25 @@ Jakob ❌ (bentuk kartu bikinan sendiri). Diganti pola yang dipakai klien tiap h
   jumlah booth, harga di tombol "Pilih paket · Rp…". **Layar durasi dihapus** dari alur
   (`dur` keluar dari SEQ; draf lama di layar durasi dilanjutkan dari layar paket).
 - Terpilih: baris sage + tombol jadi "✓ Dipilih" + harga & durasi tampil di baris.
+
+### v5.4 — Ringkasan jadi Checkout + layar Sukses jadi "Menunggu pembayaran" (Rama: "sesuai rekomendasi lu", 7 Des 2026)
+
+Rama minta pola marketplace dipakai juga di halaman lain. Urutan yang gua pilih: B (checkout) + C
+(sukses) dulu karena itu puncak & akhir alur (Peak-End), lalu D (halaman bayar DP di akun), lalu A
+(Tambahan ala topping GoFood).
+
+**B — Ringkasan → Checkout ala Shopee/Tokopedia**
+- Blok "Detail acara" (jenis, tanggal & jam, lokasi, pemesan) dengan garis belang di bawah = tanda
+  "alamat pengiriman" yang sudah dihafal (Jakob). Tiap baris bisa diketuk utuh untuk ubah (Fitts).
+- Blok "Pesanan": baris item paket (ikon, nama, durasi · booth, harga) + ukuran cetak, backdrop, nama
+  di cetakan, tambahan (×qty). Satu blok satu kelompok (Miller).
+- Baris "Kode promo" membuka lembar, bukan kotak isian yang selalu terbuka (Hick).
+- "Rincian pembayaran": subtotal paket, subtotal tambahan, potongan promo, total. "Cara bayar":
+  DP minimal + pelunasan H-1.
+
+**C — Sukses → "Menunggu pembayaran"**
+- Pola halaman "Menunggu pembayaran" Shopee/Tokopedia: kode booking + tombol Salin, nominal DP
+  besar, batas bayar (tanggal kedaluwarsa nyata dari server, `expiresAt` dikembalikan submit),
+  "Tanggalmu baru terkunci setelah DP diverifikasi."
+- Linimasa ala lacak pesanan: Booking terkirim → Lengkapi data & bayar DP → Tanggal terkunci →
+  Lunasi sebelum acara. Satu ajakan utama: "Lengkapi data & bayar DP" (Hick, Peak-End).

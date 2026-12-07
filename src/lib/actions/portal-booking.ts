@@ -210,7 +210,7 @@ export async function checkPromoCode(
 /** Simpan pilihan jadi draf (butuh sesi portal). Draf TIDAK mengunci slot. */
 export async function createDraftBooking(
 	raw: unknown,
-): Promise<{ ok: true; code: string } | Fail> {
+): Promise<{ ok: true; code: string; expiresAt: string } | Fail> {
 	// Link booking terisi dari bot (/booking?t=): nomor sudah terbukti lewat chat,
 	// tanpa sesi portal. Sekali pakai — dihabiskan tepat sebelum menyimpan.
 	const linkTok = (raw as { linkToken?: unknown } | null)?.linkToken;
@@ -296,6 +296,7 @@ export async function createDraftBooking(
 			error:
 				"Link booking ini sudah dipakai atau kedaluwarsa. Muat ulang halaman lalu verifikasi nomor WhatsApp kamu, ya.",
 		};
+	const expiresAt = new Date(Date.now() + days * 86_400_000).toISOString();
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const code = randomCode(6);
 		const { data, error } = await admin
@@ -329,7 +330,7 @@ export async function createDraftBooking(
 				managed_by: asWo ? (managedBy ?? "wo") : "klien",
 				pdp_consent_at: new Date().toISOString(),
 				terms_version: String(terms.data?.value ?? "2026-10-06"),
-				expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
+				expires_at: expiresAt,
 				created_by_person: person.id,
 				// Akun Mode Demo → booking demo (tanpa notifikasi, tidak masuk antrean).
 				is_demo: isDemoPhone(person.phone),
@@ -382,7 +383,7 @@ export async function createDraftBooking(
 					`Halo${client.name ? ` ${client.name}` : ""}! ${vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu"} sudah memesan photobooth Tetra untuk acara kamu (${sel.date}).\n\nKamu bisa ikut melihat dan melengkapi detailnya di sini — satu ketuk langsung masuk:\n${await createInviteLink(clientId, "anggota", { title: detail?.nama_acara ?? null, booking_code: code, invited_by: vendor?.name ?? detail?.wo_nama ?? person.name ?? "WO kamu", role_label: "Klien" })}`,
 				);
 		}
-		return { ok: true, code };
+		return { ok: true, code, expiresAt };
 	}
 	if (link) await releaseBookingLink(link.id);
 	return { ok: false, error: "Gagal menyimpan booking. Coba lagi, ya." };

@@ -1,106 +1,41 @@
 "use client";
 
-/** Layar sukses setelah booking terkirim. */
-import { LockOpen } from "lucide-react";
+/**
+ * Layar sukses = "Menunggu pembayaran" ala Shopee/Tokopedia (Jakob): kode booking
+ * bisa disalin, nominal DP besar, batas bayar, lalu langkah berikutnya seperti
+ * lacak pesanan. Puncak = cetakan bernama acaranya, akhir = satu tombol (Peak-End).
+ */
+import { Check, Copy, LockOpen } from "lucide-react";
+import { useState } from "react";
 import "./booking.css";
 import { Logo } from "./intro";
-import { R, T } from "./steps-kit";
+import { col, R, T } from "./steps-kit";
 import { B, Cta, Dot, INK, mono, PrintPreview } from "./ui";
 import type { Ctx } from "./use-booking";
+
 // ── Sukses ──────────────────────────────────────────────────────────────────
 
 export function Done({ x }: { x: Ctx }) {
-	const steps = [
-		{
-			n: "1",
-			dark: true,
-			t: "Lengkapi 3 data",
-			s: "Nama acara, pemilik acara, dan venue.",
-			line: true,
-		},
-		{
-			n: "2",
-			dark: false,
-			t: `Bayar DP ${x.dpStr}`,
-			s: "Transfer, lalu unggah buktinya.",
-			line: true,
-		},
-		{
-			n: "3",
-			dark: false,
-			t: "Tanggal terkunci",
-			s: "Setelah admin memverifikasi DP.",
-			line: true,
-		},
-		{
-			n: "4",
-			dark: false,
-			t: "Lunasi sebelum acara",
-			s: x.lunasStr
-				? `Paling lambat ${x.lunasStr}.`
-				: "Paling lambat 1 hari sebelum acara.",
-			line: false,
-		},
-	];
 	const open = () => x.router.push(`/akun/booking/${x.code}`);
 	const chat = x.adminWa
 		? `https://wa.me/${x.adminWa}?text=${encodeURIComponent(`Halo Tetra, saya baru booking dengan kode ${x.code}.`)}`
 		: null;
-	const nextList = (big: boolean) => (
-		<div
+	const chatLink = (
+		<a
+			href={chat ?? undefined}
+			target="_blank"
+			rel="noopener noreferrer"
 			style={{
+				height: 44,
 				display: "flex",
-				flexDirection: "column",
-				maxWidth: big ? 520 : undefined,
+				alignItems: "center",
+				justifyContent: "center",
+				fontSize: 14,
+				fontWeight: 500,
 			}}
 		>
-			{steps.map((n) => (
-				<div key={n.n} style={{ display: "flex", gap: big ? 16 : 14 }}>
-					<div
-						style={{
-							display: "flex",
-							flexDirection: "column",
-							alignItems: "center",
-							flex: "none",
-						}}
-					>
-						<Dot
-							size={big ? 30 : 24}
-							font={big ? 13 : 11}
-							mono
-							bg={n.dark ? INK : "#fcfcfa"}
-							fg={n.dark ? "#fcfcfa" : INK}
-						>
-							{n.n}
-						</Dot>
-						{n.line && (
-							<span
-								style={{
-									flex: 1,
-									borderLeft: "1px solid #E1E4DE",
-									minHeight: big ? 14 : 12,
-								}}
-							/>
-						)}
-					</div>
-					<div
-						style={{
-							display: "flex",
-							flexDirection: "column",
-							gap: 2,
-							padding: big ? "5px 0 14px" : "2px 0 12px",
-						}}
-					>
-						<span style={big ? { fontSize: 16, fontWeight: 600 } : T.baris}>
-							{n.t}
-						</span>
-						<span style={big ? { fontSize: 14, color: "#3D4347" } : T.sub}>
-							{n.s}
-						</span>
-					</div>
-				</div>
-			))}
-		</div>
+			Chat admin di WhatsApp
+		</a>
 	);
 	return (
 		<>
@@ -118,12 +53,12 @@ export function Done({ x }: { x: Ctx }) {
 				>
 					<div
 						style={{
-							height: 290,
+							height: 230,
 							flex: "none",
-							background: "#D9E8DF",
 							position: "relative",
 							overflow: "hidden",
 							borderBottom: B,
+							background: "#D9E8DF",
 						}}
 					>
 						<div
@@ -151,52 +86,12 @@ export function Done({ x }: { x: Ctx }) {
 							}}
 						>
 							<div className="emerge">
-								<PrintPreview {...x.pv} zoom={0.78} rot="0deg" />
+								<PrintPreview {...x.pv} zoom={0.66} rot="0deg" />
 							</div>
 						</div>
 					</div>
-					<div
-						style={{
-							display: "flex",
-							flexDirection: "column",
-							gap: 16,
-							padding: "20px 16px 150px",
-							background: "#F2F3EF",
-							flex: 1,
-						}}
-					>
-						<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-							<span className="checkpop">
-								<Dot size={32} font={15} ok />
-							</span>
-							<h1 style={{ margin: 0, ...T.judul, fontSize: 24 }}>
-								Booking terkirim!
-							</h1>
-						</div>
-						<div
-							style={{
-								display: "flex",
-								gap: 10,
-								alignItems: "flex-start",
-								padding: "12px 14px",
-								border: B,
-								borderRadius: R.grup,
-								background: "#F7E7DD",
-								...T.isi,
-							}}
-						>
-							<LockOpen
-								size={18}
-								strokeWidth={2}
-								style={{ flex: "none", marginTop: 1 }}
-							/>
-							<span>
-								Kode <span style={{ ...mono, fontWeight: 600 }}>{x.code}</span>.
-								Status masih <b>draf</b>, jadi <b>tanggalmu belum terkunci</b>.
-								Tanggal terkunci setelah DP dibayar.
-							</span>
-						</div>
-						{nextList(false)}
+					<div style={{ padding: "20px 16px 150px" }}>
+						<Body x={x} />
 					</div>
 				</div>
 				<div
@@ -211,28 +106,12 @@ export function Done({ x }: { x: Ctx }) {
 						borderTop: B,
 						display: "flex",
 						flexDirection: "column",
-						gap: 8,
+						gap: 4,
 						zIndex: 3,
 					}}
 				>
-					<Cta onClick={open}>Lengkapi data booking</Cta>
-					{chat && (
-						<a
-							href={chat}
-							target="_blank"
-							rel="noopener noreferrer"
-							style={{
-								height: 44,
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "center",
-								fontSize: 14,
-								fontWeight: 500,
-							}}
-						>
-							Chat admin di WhatsApp
-						</a>
-					)}
+					<Cta onClick={open}>Lengkapi data &amp; bayar DP</Cta>
+					{chat && chatLink}
 				</div>
 			</div>
 			<div className="only-d">
@@ -287,82 +166,220 @@ export function Done({ x }: { x: Ctx }) {
 					<div
 						className="step-f"
 						style={{
-							padding: "0 110px",
+							padding: "40px 0",
+							overflowY: "auto",
 							display: "flex",
 							flexDirection: "column",
 							justifyContent: "center",
-							gap: 24,
+							alignItems: "center",
 							background: "#F2F3EF",
 						}}
 					>
-						<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-							<span className="checkpop">
-								<Dot size={52} font={24} ok />
-							</span>
-							<h1
-								style={{
-									margin: 0,
-									fontSize: 48,
-									fontWeight: 600,
-									letterSpacing: "-.045em",
-								}}
-							>
-								Booking terkirim!
-							</h1>
-						</div>
-						<div
-							style={{
-								display: "flex",
-								gap: 12,
-								alignItems: "flex-start",
-								padding: "14px 16px",
-								border: B,
-								borderRadius: 16,
-								background: "#F7E7DD",
-								fontSize: 15,
-								lineHeight: 1.5,
-								maxWidth: 520,
-							}}
-						>
-							<LockOpen
-								size={20}
-								strokeWidth={2}
-								style={{ flex: "none", marginTop: 2 }}
-							/>
-							<span>
-								Kode <span style={{ ...mono, fontWeight: 600 }}>{x.code}</span>.
-								Status masih <b>draf</b>, jadi <b>tanggalmu belum terkunci</b>.
-								Tanggal terkunci setelah DP dibayar.
-							</span>
-						</div>
-						{nextList(true)}
-						<div style={{ display: "flex", gap: 24, alignItems: "center" }}>
-							<Cta
-								onClick={open}
-								style={{
-									flex: "none",
-									whiteSpace: "nowrap",
-									height: 58,
-									padding: "0 30px",
-									borderRadius: 999,
-								}}
-							>
-								Lengkapi data booking
-							</Cta>
-							{chat && (
-								<a
-									href={chat}
-									target="_blank"
-									rel="noopener noreferrer"
-									style={{ fontSize: 15 }}
-								>
-									Chat admin di WhatsApp
-								</a>
-							)}
+						<div style={col(16, { width: "100%", maxWidth: 480 })}>
+							<Body x={x} />
+							<Cta onClick={open}>Lengkapi data &amp; bayar DP</Cta>
+							{chat && chatLink}
 						</div>
 					</div>
 				</div>
 			</div>
 		</>
+	);
+}
+
+function Body({ x }: { x: Ctx }) {
+	const [copied, setCopied] = useState(false);
+	const copy = () => {
+		navigator.clipboard?.writeText(x.code ?? "").then(() => {
+			setCopied(true);
+			setTimeout(() => setCopied(false), 1500);
+		});
+	};
+	const steps = [
+		{
+			t: "Booking terkirim",
+			s: "Draf tersimpan, tim Tetra sudah menerima.",
+			done: true,
+		},
+		{
+			t: "Lengkapi data & bayar DP",
+			s: "Nama acara, pemilik acara, venue, lalu transfer DP.",
+			now: true,
+		},
+		{ t: "Tanggal terkunci", s: "Setelah admin memverifikasi DP." },
+		{
+			t: "Lunasi sebelum acara",
+			s: x.lunasStr
+				? `Paling lambat ${x.lunasStr}.`
+				: "Paling lambat 1 hari sebelum acara.",
+		},
+	];
+	return (
+		<div style={col(16)}>
+			<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+				<span className="checkpop">
+					<Dot size={32} font={15} ok />
+				</span>
+				<span style={col(2)}>
+					<h1 style={{ margin: 0, ...T.judul }}>Booking terkirim!</h1>
+					<span style={T.sub}>Menunggu pembayaran DP</span>
+				</span>
+			</div>
+			{/* Kartu bayar ala "Menunggu Pembayaran": kode + nominal + batas (Miller: 3 kelompok). */}
+			<div
+				style={{
+					border: B,
+					borderRadius: R.kartu,
+					background: "#FCFCFA",
+					overflow: "hidden",
+				}}
+			>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: 12,
+						padding: "12px 14px",
+					}}
+				>
+					<span style={col(2)}>
+						<span style={{ ...T.kecil, color: "#5A6166" }}>Kode booking</span>
+						<span style={{ ...mono, fontSize: 17, fontWeight: 600 }}>
+							{x.code}
+						</span>
+					</span>
+					<button
+						type="button"
+						onClick={copy}
+						aria-live="polite"
+						style={{
+							display: "inline-flex",
+							alignItems: "center",
+							gap: 6,
+							height: 36,
+							padding: "0 14px",
+							border: B,
+							borderRadius: 999,
+							background: copied ? "#D9E8DF" : "#FCFCFA",
+							fontSize: 13,
+							fontWeight: 500,
+							transition: "background 150ms",
+						}}
+					>
+						{copied ? (
+							<Check size={14} strokeWidth={2.5} aria-hidden />
+						) : (
+							<Copy size={14} strokeWidth={2} aria-hidden />
+						)}
+						{copied ? "Tersalin" : "Salin"}
+					</button>
+				</div>
+				<div
+					style={col(4, {
+						padding: "14px",
+						borderTop: "1px solid #E9ECE6",
+						background: "#F7E7DD",
+					})}
+				>
+					<span style={{ ...T.kecil, color: "#5A6166" }}>Bayar DP minimal</span>
+					<span
+						style={{
+							...mono,
+							fontSize: 24,
+							lineHeight: "30px",
+							fontWeight: 600,
+						}}
+					>
+						{x.dpStr}
+					</span>
+					{x.dpUntilStr && (
+						<span style={T.sub}>
+							Bayar sebelum{" "}
+							<span style={{ fontWeight: 600, color: INK }}>
+								{x.dpUntilStr}
+							</span>
+							. Lewat dari itu, booking kedaluwarsa.
+						</span>
+					)}
+				</div>
+				<div
+					style={{
+						display: "flex",
+						gap: 10,
+						alignItems: "flex-start",
+						padding: "10px 14px",
+						borderTop: "1px solid #E9ECE6",
+						...T.sub,
+						color: INK,
+					}}
+				>
+					<LockOpen
+						size={16}
+						strokeWidth={2}
+						aria-hidden
+						style={{ flex: "none", marginTop: 1 }}
+					/>
+					<span>Tanggalmu baru terkunci setelah DP diverifikasi.</span>
+				</div>
+			</div>
+			{/* Langkah berikutnya ala lacak pesanan. */}
+			<div style={col(10)}>
+				<span style={T.bagian}>Langkah berikutnya</span>
+				<div style={col(0)}>
+					{steps.map((n, i) => (
+						<div key={n.t} style={{ display: "flex", gap: 12 }}>
+							<div
+								style={{
+									display: "flex",
+									flexDirection: "column",
+									alignItems: "center",
+									flex: "none",
+									width: 22,
+								}}
+							>
+								<span
+									style={{
+										width: n.done ? 22 : 14,
+										height: n.done ? 22 : 14,
+										marginTop: n.done ? 0 : 4,
+										borderRadius: 999,
+										background: n.done ? "#3C705B" : n.now ? INK : "#FCFCFA",
+										border: n.done || n.now ? 0 : B,
+										color: "#FCFCFA",
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "center",
+										flex: "none",
+									}}
+								>
+									{n.done && <Check size={13} strokeWidth={3} aria-hidden />}
+								</span>
+								{i < steps.length - 1 && (
+									<span
+										style={{
+											flex: 1,
+											minHeight: 14,
+											borderLeft: `1.5px ${n.done ? "solid #3C705B" : "dashed #C9CEC6"}`,
+										}}
+									/>
+								)}
+							</div>
+							<div style={col(2, { padding: "1px 0 14px" })}>
+								<span
+									style={{
+										...T.baris,
+										color: n.done || n.now ? INK : "#5A6166",
+									}}
+								>
+									{n.t}
+								</span>
+								<span style={T.sub}>{n.s}</span>
+							</div>
+						</div>
+					))}
+				</div>
+			</div>
+		</div>
 	);
 }

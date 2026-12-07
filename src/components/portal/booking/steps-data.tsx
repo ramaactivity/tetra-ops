@@ -2,27 +2,29 @@
 
 /** Layar wizard fase 4 — nama cetakan, kontak, verifikasi, cek & kirim. */
 import {
-	AtSign,
 	Calendar as CalIcon,
 	Check,
 	ChevronRight,
 	CirclePlus,
 	House,
-	Image as ImageIco,
 	Info,
 	Mail,
 	MapPin,
 	MessageCircle,
-	Package,
-	Ruler,
 	ShieldCheck,
 	Sparkles,
 	Store,
-	Type,
+	Ticket,
+	type Type,
 	User,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { type CSSProperties, type KeyboardEvent, useState } from "react";
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	type ReactNode,
+	useState,
+} from "react";
 import { noBackdrop, parseInstagram } from "@/lib/portal/core";
 import { FMTS, SYARAT, SYARAT_LINKS } from "./content";
 import type { Draft } from "./logic";
@@ -899,10 +901,10 @@ function DesktopWa({ url }: { url: string }) {
 }
 
 /** Isian kode promo di ringkasan (kode dari link ?promo= sudah terisi & dicek). */
-function PromoBox({ x }: { x: Ctx }) {
+function PromoBox({ x, startOpen }: { x: Ctx; startOpen?: boolean }) {
 	const r = x.promoRes;
 	const [text, setText] = useState(x.s.promo);
-	const [open, setOpen] = useState(!!x.s.promo);
+	const [open, setOpen] = useState(!!x.s.promo || !!startOpen);
 	if (!open)
 		return (
 			<button
@@ -924,14 +926,18 @@ function PromoBox({ x }: { x: Ctx }) {
 	};
 	return (
 		<div
-			style={col(10, {
-				padding: 14,
-				border: B,
-				borderRadius: R.grup,
-				background: "#fcfcfa",
-			})}
+			style={
+				startOpen
+					? col(10)
+					: col(10, {
+							padding: 14,
+							border: B,
+							borderRadius: R.grup,
+							background: "#fcfcfa",
+						})
+			}
 		>
-			<span style={T.baris}>Kode promo</span>
+			{!startOpen && <span style={T.baris}>Kode promo</span>}
 			{r.status === "ok" ? (
 				<div
 					className="pop"
@@ -1011,92 +1017,103 @@ function PromoBox({ x }: { x: Ctx }) {
 	);
 }
 
-// ── 5 Cek & kirim ───────────────────────────────────────────────────────────
+/** Baris checkout: label kiri, nilai kanan, chevron = bisa diubah (pola Shopee/Tokopedia). */
+function CkRow({
+	label,
+	value,
+	onClick,
+	first,
+	icon: Ico,
+	strong,
+}: {
+	label: string;
+	value?: ReactNode;
+	onClick?: () => void;
+	first?: boolean;
+	icon?: typeof Type;
+	strong?: boolean;
+}) {
+	const inner = (
+		<>
+			{Ico && (
+				<Ico
+					size={18}
+					strokeWidth={2}
+					aria-hidden
+					style={{ flex: "none", color: "#5A6166" }}
+				/>
+			)}
+			<span
+				style={{
+					...T.isi,
+					flex: 1,
+					minWidth: 0,
+					fontWeight: strong ? 600 : 500,
+				}}
+			>
+				{label}
+			</span>
+			{value !== undefined && (
+				<span
+					style={{
+						...T.isi,
+						color: strong ? INK : "#3D4347",
+						textAlign: "right",
+						maxWidth: "58%",
+					}}
+				>
+					{value}
+				</span>
+			)}
+			{onClick && (
+				<ChevronRight
+					size={16}
+					strokeWidth={2}
+					aria-hidden
+					style={{ flex: "none", color: "#8A9095" }}
+				/>
+			)}
+		</>
+	);
+	const st: CSSProperties = {
+		...groupRow(false, !!first),
+		minHeight: 48,
+		padding: "10px 12px 10px 14px",
+		gap: 10,
+	};
+	return onClick ? (
+		<button type="button" className="rowbtn" onClick={onClick} style={st}>
+			{inner}
+		</button>
+	) : (
+		<div style={st}>{inner}</div>
+	);
+}
 
+const ckHead: CSSProperties = {
+	margin: 0,
+	padding: "12px 14px 8px",
+	...T.baris,
+};
+
+// ── 5 Cek & kirim (checkout) ────────────────────────────────────────────────
+
+/**
+ * Ringkasan = halaman Checkout ala Shopee/Tokopedia (Jakob): detail acara seperti
+ * kartu alamat, pesanan, voucher/kode promo, rincian pembayaran, cara bayar.
+ * Tiap kelompok satu blok (Miller), tiap baris yang bisa diubah punya chevron (Fitts).
+ */
 export function ReviewStep({ x }: { x: Ctx }) {
 	const s = x.s;
-	const rows: Array<{
-		icon: typeof Type;
-		k: string;
-		v: string;
-		to: Draft["screen"];
-	}> = [
-		{
-			icon: x.ev?.icon ?? Sparkles,
-			k: "Acara",
-			v: x.ev?.label ?? "—",
-			to: "type",
-		},
-		{
-			icon: CalIcon,
-			k: "Tanggal & jam",
-			v: [x.dShort || "—", s.time === "unsure" ? "jam belum pasti" : s.time]
-				.filter(Boolean)
-				.join(" · "),
-			to: "date",
-		},
-		{
-			icon: MapPin,
-			k: "Lokasi",
-			v:
-				[s.venue || "Venue menyusul", s.city].filter(Boolean).join(" · ") +
-				(s.mapsUrl ? " · Maps ✓" : ""),
-			to: "city",
-		},
-		{ icon: x.pk?.c.icon ?? Package, k: "Paket", v: x.pkgBase, to: "pkg" },
-		...(x.hasFmt
-			? [
-					{
-						icon: Ruler,
-						k: "Ukuran cetak",
-						v: x.fmtTxt || "—",
-						to: "fmt" as const,
-					},
-				]
-			: []),
-		...(noBackdrop(s.pkg) || s.pkg === "guest_cam"
-			? []
-			: [
-					{
-						icon: ImageIco,
-						k: "Backdrop",
-						v: x.bdLine,
-						to: "backdrop" as const,
-					},
-				]),
-		{ icon: CirclePlus, k: "Tambahan", v: x.addLine || "Tidak ada", to: "add" },
-		{ icon: Type, k: "Nama di cetakan", v: s.title || "—", to: "title" },
-		{
-			icon: User,
-			k: "Pemesan",
-			v:
-				[s.name, s.wa && `+62 ${s.wa}${x.verifiedNow ? " ✓" : ""}`]
-					.filter(Boolean)
-					.join(" · ") || "—",
-			to: "contact",
-		},
-		{ icon: Mail, k: "Email", v: s.email || "Tidak diisi", to: "contact" },
-		{
-			icon: AtSign,
-			k: "Instagram",
-			v:
-				parseInstagram(s.ig)
-					.map((h) => `@${h}`)
-					.join(" ") || "Tidak diisi",
-			to: "contact",
-		},
-		{
-			icon: Store,
-			k: "Lewat WO",
-			v:
-				s.wo === "yes"
-					? [s.woName, s.woWa && `klien +62 ${s.woWa}`]
-							.filter(Boolean)
-							.join(" · ")
-					: "Tidak",
-			to: "contact",
-		},
-	];
+	const [promo, setPromo] = useState(false);
+	const ed = (to: Draft["screen"]) => () => x.editTo(to);
+	const igs = parseInstagram(s.ig).map((h) => `@${h}`);
+	const kontak = [
+		s.email || null,
+		igs.length ? igs.join(" ") : null,
+		s.wo === "yes" ? `WO ${s.woName}` : null,
+	].filter(Boolean);
+	const showBd = !noBackdrop(s.pkg) && s.pkg !== "guest_cam";
 	const [syarat, setSyarat] = useState(false);
 	const box = (on: boolean): CSSProperties => ({
 		flex: "none",
@@ -1114,83 +1131,230 @@ export function ReviewStep({ x }: { x: Ctx }) {
 	});
 	const check = (on: boolean) =>
 		on ? <Check size={14} strokeWidth={3} aria-hidden /> : null;
-	const money: CSSProperties = {
-		display: "flex",
-		justifyContent: "space-between",
-		alignItems: "center",
-		gap: 12,
-		padding: "12px 14px",
-		borderTop: "1px solid #E9ECE6",
-	};
 	return (
 		<div style={col(12, { padding: "8px 16px 140px" })}>
-			{/* Satu grup daftar; seluruh baris = target ketuk untuk mengubah (Fitts), chevron = tanda pindah layar (Jakob). */}
-			<div style={group}>
-				{rows.map((r, i) => (
-					<button
-						key={r.k}
-						type="button"
-						className="rowbtn"
-						aria-label={`${r.k}: ${r.v}. Ubah`}
-						onClick={() => x.editTo(r.to)}
-						style={{
-							...groupRow(false, i === 0),
-							padding: "9px 12px 9px 14px",
-						}}
-					>
-						<r.icon
-							size={18}
-							strokeWidth={2}
-							aria-hidden
-							style={{ flex: "none", color: "#5A6166" }}
-						/>
-						<span style={col(1, { flex: 1, minWidth: 0 })}>
-							<span style={{ ...T.kecil, color: "#5A6166" }}>{r.k}</span>
-							<span style={{ ...T.isi, fontWeight: 500 }}>{r.v}</span>
+			{/* 1. Detail acara: kartu "alamat" dengan garis warna di bawah (penanda yang dikenal dari checkout marketplace). */}
+			<section aria-label="Detail acara" style={group}>
+				<h2 style={ckHead}>Detail acara</h2>
+				<CkRow
+					first
+					icon={x.ev?.icon ?? Sparkles}
+					label={x.ev?.label ?? "Jenis acara"}
+					onClick={ed("type")}
+				/>
+				<CkRow
+					icon={CalIcon}
+					label={
+						[x.dShort || "—", s.time === "unsure" ? "jam belum pasti" : s.time]
+							.filter(Boolean)
+							.join(" · ") || "—"
+					}
+					onClick={ed("date")}
+				/>
+				<CkRow
+					icon={MapPin}
+					label={[s.venue || "Venue menyusul", s.city]
+						.filter(Boolean)
+						.join(", ")}
+					value={s.mapsUrl ? "Maps tersimpan" : undefined}
+					onClick={ed("city")}
+				/>
+				<button
+					type="button"
+					className="rowbtn"
+					onClick={ed("contact")}
+					style={{
+						...groupRow(false, false),
+						minHeight: 48,
+						padding: "10px 12px 10px 14px",
+						gap: 10,
+					}}
+				>
+					<User
+						size={18}
+						strokeWidth={2}
+						aria-hidden
+						style={{ flex: "none", color: "#5A6166" }}
+					/>
+					<span style={col(1, { flex: 1, minWidth: 0 })}>
+						<span style={{ ...T.isi, fontWeight: 500 }}>
+							{[s.name, s.wa && `+62 ${s.wa}`].filter(Boolean).join(" · ") ||
+								"—"}
 						</span>
-						<ChevronRight
-							size={18}
-							strokeWidth={2}
-							aria-hidden
-							style={{ flex: "none", color: "#8A9095" }}
+						<span style={{ ...T.sub, overflowWrap: "anywhere" }}>
+							{kontak.length
+								? kontak.join(" · ")
+								: "Email & Instagram tidak diisi"}
+						</span>
+					</span>
+					<ChevronRight
+						size={16}
+						strokeWidth={2}
+						aria-hidden
+						style={{ flex: "none", color: "#8A9095" }}
+					/>
+				</button>
+				<span
+					aria-hidden
+					style={{
+						display: "block",
+						height: 4,
+						background:
+							"repeating-linear-gradient(135deg,#9CC3AC 0 14px,transparent 14px 20px,#E8B9A0 20px 34px,transparent 34px 40px)",
+					}}
+				/>
+			</section>
+
+			{/* 2. Pesanan: item utama + varian + tambahan. */}
+			<section aria-label="Pesanan" style={group}>
+				<h2 style={ckHead}>Pesanan</h2>
+				<button
+					type="button"
+					className="rowbtn"
+					onClick={ed("pkg")}
+					style={{
+						...groupRow(false, true),
+						padding: "12px 12px 12px 14px",
+						gap: 12,
+					}}
+				>
+					{x.pk && (
+						<IconChip
+							icon={x.pk.c.icon}
+							tint={x.pk.c.tint}
+							size={48}
+							radius={12}
+							iconSize={22}
 						/>
-					</button>
-				))}
+					)}
+					<span style={col(2, { flex: 1, minWidth: 0 })}>
+						<span style={T.baris}>{x.pk?.c.name ?? "Paket"}</span>
+						<span style={T.sub}>
+							{s.pkg === "guest_cam"
+								? "Tanpa booth"
+								: `${s.dur} jam · ${s.units} booth`}
+						</span>
+					</span>
+					<span style={{ ...mono, fontSize: 15, fontWeight: 600 }}>
+						{x.rp(x.pkgSum)}
+					</span>
+					<ChevronRight
+						size={16}
+						strokeWidth={2}
+						aria-hidden
+						style={{ flex: "none", color: "#8A9095" }}
+					/>
+				</button>
+				{x.hasFmt && (
+					<CkRow
+						label="Ukuran cetak"
+						value={x.fmtTxt || "—"}
+						onClick={ed("fmt")}
+					/>
+				)}
+				{showBd && (
+					<CkRow label="Backdrop" value={x.bdLine} onClick={ed("backdrop")} />
+				)}
+				<CkRow
+					label="Nama di cetakan"
+					value={s.title || "—"}
+					onClick={ed("title")}
+				/>
+				{x.chosenAdds.length ? (
+					x.chosenAdds.map((a) => (
+						<CkRow
+							key={a.id}
+							icon={a.icon}
+							label={a.qty > 1 ? `${a.name} ×${a.qty}` : a.name}
+							value={
+								<span style={{ ...mono, color: INK }}>
+									{a.sub > 0 ? x.rp(a.sub) : "Dikonfirmasi admin"}
+								</span>
+							}
+							onClick={ed("add")}
+						/>
+					))
+				) : (
+					<CkRow
+						icon={CirclePlus}
+						label="Tambahan"
+						value="Tidak ada"
+						onClick={ed("add")}
+					/>
+				)}
+			</section>
+
+			{/* 3. Kode promo = baris voucher. */}
+			<div style={group}>
+				<CkRow
+					first
+					icon={Ticket}
+					label="Kode promo"
+					value={
+						x.promoRes.status === "ok" ? (
+							<span style={{ ...mono, color: "#2F5A48", fontWeight: 600 }}>
+								{x.promoOff > 0 ? `−${x.rp(x.promoOff)}` : x.promoRes.label}
+							</span>
+						) : (
+							"Pakai kode"
+						)
+					}
+					onClick={() => setPromo(true)}
+				/>
 			</div>
-			{/* Uang dikelompokkan terpisah (Miller): total → DP → pelunasan. */}
-			<div style={group}>
-				{x.promoRes.status === "ok" && (
-					<div style={{ ...money, borderTop: 0, background: "#D9E8DF" }}>
-						<span style={{ ...T.isi, fontWeight: 600 }}>
-							Promo · {x.promoRes.label}
-							{x.promoRes.item ? ` (bonus ${x.promoRes.item})` : ""}
-						</span>
-						<span style={{ ...mono, fontSize: 15, fontWeight: 600 }}>
-							{x.promoOff > 0 ? `−${x.rp(x.promoOff)}` : "Rp0"}
-						</span>
-					</div>
+
+			{/* 4. Rincian pembayaran (angka per baris = angka yang dijumlah). */}
+			<section aria-label="Rincian pembayaran" style={group}>
+				<h2 style={ckHead}>Rincian pembayaran</h2>
+				<CkRow
+					first
+					label="Subtotal paket"
+					value={<span style={mono}>{x.rp(x.pkgSum)}</span>}
+				/>
+				{x.addTotal > 0 && (
+					<CkRow
+						label="Subtotal tambahan"
+						value={<span style={mono}>{x.rp(x.addTotal)}</span>}
+					/>
+				)}
+				{x.promoOff > 0 && (
+					<CkRow
+						label="Potongan promo"
+						value={
+							<span style={{ ...mono, color: "#2F5A48" }}>
+								−{x.rp(x.promoOff)}
+							</span>
+						}
+					/>
 				)}
 				<div
 					style={{
-						...money,
-						padding: 14,
-						borderTop: x.promoRes.status === "ok" ? money.borderTop : 0,
+						display: "flex",
+						justifyContent: "space-between",
+						alignItems: "center",
+						gap: 12,
+						padding: "12px 14px",
+						borderTop: "1px solid #E9ECE6",
 						background: "#F7E7DD",
 					}}
 				>
 					<span style={T.bagian}>Total</span>
-					<span
-						style={{
-							...mono,
-							fontSize: 17,
-							fontWeight: 600,
-							letterSpacing: "-.01em",
-						}}
-					>
+					<span style={{ ...mono, fontSize: 17, fontWeight: 600 }}>
 						{x.totalShown}
 					</span>
 				</div>
-				<div style={money}>
+			</section>
+
+			{/* 5. Cara bayar. */}
+			<section aria-label="Cara bayar" style={group}>
+				<h2 style={ckHead}>Cara bayar</h2>
+				<div
+					style={{
+						...groupRow(false, true),
+						minHeight: 52,
+						justifyContent: "space-between",
+					}}
+				>
 					<span style={col(1)}>
 						<span style={{ ...T.isi, fontWeight: 600 }}>DP minimal</span>
 						<span style={T.sub}>Mengunci tanggalmu</span>
@@ -1199,7 +1363,13 @@ export function ReviewStep({ x }: { x: Ctx }) {
 						{x.dpStr}
 					</span>
 				</div>
-				<div style={money}>
+				<div
+					style={{
+						...groupRow(false, false),
+						minHeight: 52,
+						justifyContent: "space-between",
+					}}
+				>
 					<span style={col(1)}>
 						<span style={{ ...T.isi, fontWeight: 600 }}>Pelunasan</span>
 						<span style={T.sub}>Paling lambat H-1 acara</span>
@@ -1208,8 +1378,15 @@ export function ReviewStep({ x }: { x: Ctx }) {
 						{x.lunasStr || "H-1 acara"}
 					</span>
 				</div>
-			</div>
-			<PromoBox x={x} />
+			</section>
+			<Sheet
+				id="kode-promo"
+				title="Kode promo"
+				open={promo}
+				onClose={() => setPromo(false)}
+			>
+				<PromoBox x={x} startOpen />
+			</Sheet>
 			{/* biome-ignore lint/a11y/useSemanticElements: centang kustom sesuai desain v4; role + aria-checked setara checkbox. */}
 			<button
 				id="bk-consent"
