@@ -26,11 +26,17 @@ export default async function BookingPage() {
 			.eq("is_active", true)
 			.eq("booth_archived", false)
 			.order("featured", { ascending: false })
-			.order("sort")
-			.limit(24),
+			.order("sort"),
 	]);
 	// Katalog template asli (Template Frame) untuk layar "Intip desain".
-	const tplRows = tpl.data ?? [];
+	// 8 contoh per ukuran: urutan katalog (2R dulu) + limit global membuat 4R &
+	// polaroid tidak pernah tampil untuk klien yang memilih ukuran itu.
+	const perUkuran = new Map<string, number>();
+	const tplRows = (tpl.data ?? []).filter((t) => {
+		const n = perUkuran.get(t.frame_size as string) ?? 0;
+		perUkuran.set(t.frame_size as string, n + 1);
+		return n < 8;
+	});
 	const urls = await signedUrls(
 		tplRows
 			.map((t) => t.preview_path as string | null)

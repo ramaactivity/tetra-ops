@@ -394,6 +394,8 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 												{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
 												<img
 													src={t.url ?? ""}
+													loading="lazy"
+													decoding="async"
 													alt={t.name}
 													style={{
 														width: "100%",

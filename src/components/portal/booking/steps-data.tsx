@@ -295,6 +295,8 @@ export function DesignStep({ x }: { x: Ctx }) {
 										{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
 										<img
 											src={t.url ?? ""}
+											loading="lazy"
+											decoding="async"
 											alt={t.name}
 											style={{
 												height: 150,

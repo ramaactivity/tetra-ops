@@ -231,6 +231,8 @@ function DesignCard({
 											// biome-ignore lint/performance/noImgElement: signed URL privat, bukan aset next/image.
 											<img
 												src={t.url}
+												loading="lazy"
+												decoding="async"
 												alt={t.name}
 												style={{
 													width: "100%",
