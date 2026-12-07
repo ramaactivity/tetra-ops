@@ -2044,3 +2044,16 @@ Settle menaruh semua item Lain-lain rekap yang ditalangi crew di Konsumsi (5-240
 2. `settleEvent` menandai `crew_rekap.lainnya_items[].coa` sebelum RPC (item yang sudah bertanda tidak diubah). SQL tidak menebak — hanya membaca tanda (migration `20261206b_lainnya_coa.sql`): coa transport (5-210..5-214) → kelompok transport; selain Konsumsi → `misc_coa`, dan `_create_settlement_journal` memecah baris Konsumsi per akun itu. Tanpa tanda = Konsumsi (perilaku lama).
 3. Biaya Lain-lain yang dibayar owner → kategori antrean dari penebak yang sama (catatPrefill), bukan lagi Operasional lain.
 4. Data lama tidak diubah kecuali event Shella (datafix 6 Des). Total OpEx & untung tidak berubah — hanya akunnya.
+
+## DR-094: Link booking terisi per nomor WA (Rama 7 Des 2026, lewat sesi HERMES)
+
+### Context
+Bot WA sudah mengumpulkan data acara di chat, lalu klien harus mengetik ulang semuanya di booking web + verifikasi kode WA (±33–38 ketukan, 2× pindah aplikasi).
+
+### Decision
+1. `POST /api/bot/booking-link` → `/booking?t=<token>` (tabel `portal_booking_links`, **bukan** `portal_invites` supaya token tak bisa dipakai di /akun/masuk). `phone` wajib nomor asli; LID ditolak → bot pakai link biasa + kode.
+2. Wizard terisi field wizard saja (paket, durasi, tanggal, jam, jenis acara, kota, venue, nama, nama acara); harga tidak pernah dari bot; promo tidak (Rama tidak mencentang). Pembuka satu tombol "Lanjutkan booking" → layar pertama yang kosong (`firstGap`).
+3. Nomor dianggap terverifikasi (chat datang dari nomor itu, DR-027): **48 jam, sekali pakai** — dihabiskan saat booking dikirim (pratinjau WA ikut membuka URL), `opened_at` dari browser. Link basi: isian tetap, nomor lewat OTP.
+4. Membuka link tidak membuat sesi. Sesi dibuat setelah booking hanya kalau nomor belum punya booking lain (link diteruskan tak membuka dasbor/harga lama).
+5. Satu fungsi `createBookingLink` untuk bot & admin; idempoten per kartu Booking Masuk (link lama dicabut, isian digabung). Booking web ditautkan ke kartunya (`booking_inbox.client_booking_id`).
+6. NEXT: kartu Booking Masuk (garis status, edit isian oleh admin, buat/kirim ulang/cabut, penanda nyangkut 24 jam) + baris corong — kolom `created_by`, `opened_at`, `used_at` sudah ada.

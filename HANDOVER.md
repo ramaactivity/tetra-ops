@@ -6,6 +6,14 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 (2) — link booking terisi per nomor WA (DR-094) + rapikan portal:** POST /api/bot/booking-link →
+> /booking?t= (48 jam, sekali pakai, tanpa OTP; migrasi 20261207_portal_booking_links SUDAH diterapkan). Kontrak dikirim ke
+> sesi HERMES. NEXT: kartu Booking Masuk (status link, admin edit isian & kirim ulang/cabut, penanda nyangkut). Portal:
+> kartu katalog ikut bentuk frame (tanpa crop), perbandingan ukuran skala asli (polaroid 7,6 × 10 cm dari kanvas 900×1200
+> @300 dpi — minta Rama konfirmasi ukuran fisik), Tanya admin HP di header, judul "Booking Tetra Photobooth di sini.".
+> Sisa audit 6 hukum HERMES (docs HERMES AUDIT-6-HUKUM-BOOKING-WEB-2026-12-07.md): venue "Boleh menyusul" vs missingForDp,
+> done.tsx "Lengkapi 3 data", nama pengirim di form DP, copy "Gratis".
+>
 > **Update 2026-12-07 — katalog frame berkode (174 kode) masuk Template Frame:** semua kode katalog PDF aktif di
 > design_templates (sort = urutan katalog). Sumber gambar: 93 file Drive, 31 template lama diberi kode, PL-15 dari overlay
 > Booth, 49 kode masih gambar PDF yang diperbesar (nama "(gambar PDF)"). Daftar 49 kode ada di
