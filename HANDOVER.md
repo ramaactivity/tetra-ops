@@ -6,6 +6,16 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 (6) — booking v5.6 + v5.7 + pengingat tagihan LIVE (0eea9dac, a2979c61, 68ff82d8):** D halaman
+> akun klien: `DpCard` (portal-view.tsx) = pola layar sukses (nominal peach, `Rekening` + Salin, upload bukti via proof.ts;
+> pelunasan pakai kartu yang sama + RupiahInput nominal); "Sedang dicek" = linimasa `Track` (ui.tsx, diangkat dari done.tsx);
+> dp-form.tsx dihapus. A layar Tambahan = pola topping GoFood (steps-paket.tsx AddStep: satu daftar, thumb, pill Tambah →
+> Stepper, lembar detail; Snapbook = satu `setAdd` karena pickAddon menolkan saudara). Pengingat tagihan rutin ke **grup WA**
+> kini cuma H-3, hari jatuh tempo, lalu tiap Senin selama telat (`waGroupRemindOn` + `waReminderText` di
+> recurring-bills.ts, test 7/7); lonceng & digest Telegram tak berubah. Simulasi data asli: 3 kirim/14 hari, berikutnya Sen
+> 14 Des. Contoh hermes-7e "Sab, 1 Nov" salah hari → sistem tulis "Min, 1 Nov". Sesi hermes-7e sudah tak bisa dihubungi,
+> laporan lewat Rama. NEXT: M3 kartu Booking Masuk (tunggu hermes-f3 pasang bot).
+>
 > **Update 2026-12-07 (5) — booking v5.4 + v5.5 LIVE (7350300c, d25673be, ccf63038):** B Ringkasan = checkout ala
 > Shopee (Detail acara bergaris belang, Pesanan, kode promo di lembar, Rincian pembayaran, Cara bayar). C layar sukses =
 > "Menunggu pembayaran": kode + Salin, DP minimal, **rekening DP (bank_accounts default terima, BCA a.n. Muhamad Ramadan
