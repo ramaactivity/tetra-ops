@@ -157,6 +157,8 @@ export type Props = {
 	verifiedPhone: string | null;
 	signedName: string | null;
 	adminWa: string | null;
+	/** Rekening penerima DP (bank_accounts default terima). */
+	bank?: { bank: string; number: string; holder: string } | null;
 	/** Template Frame aktif (pratinjau bertanda tangan). Kosong = pakai tema contoh. */
 	templates?: Array<{
 		id: string;
@@ -207,7 +209,6 @@ export function useBooking(p: Props) {
 	const [submitErr, setSubmitErr] = useState("");
 	const [code, setCode] = useState<string | null>(null);
 	/** Batas bayar DP sebelum draf kedaluwarsa (client_bookings.expires_at). */
-	const [dpUntil, setDpUntil] = useState<Date | null>(null);
 	const [mounted, setMounted] = useState(false);
 	const [flash, setFlash] = useState(0);
 	const advRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -793,7 +794,6 @@ export function useBooking(p: Props) {
 			return;
 		}
 		setCode(r.code);
-		setDpUntil(new Date(r.expiresAt));
 		try {
 			localStorage.removeItem(LS);
 		} catch {}
@@ -928,9 +928,6 @@ export function useBooking(p: Props) {
 				unit: a.c.unit,
 				sub: (s.adds[a.id] ?? 0) * a.price,
 			})),
-		dpUntilStr: dpUntil
-			? `${DAY3[dpUntil.getDay()]}, ${dpUntil.getDate()} ${MON3[dpUntil.getMonth()]} ${dpUntil.getFullYear()}`
-			: "",
 		busy,
 		manual,
 		setManual,
@@ -1026,6 +1023,7 @@ export function useBooking(p: Props) {
 		first,
 		go,
 		adminWa: p.adminWa,
+		bank: p.bank ?? null,
 		askAdmin: waAdmin([
 			[
 				"Halo Tetra, saya mau tanya soal booking photobooth.",

@@ -19,7 +19,7 @@ export default async function BookingPage({
 	const { t } = await searchParams;
 	// Link terisi dari bot WA: nomor terbukti lewat chat, tanpa sesi (sekali pakai, 48 jam).
 	const link = await readBookingLink(typeof t === "string" ? t : null);
-	const [catalog, session, dpMin, biz, tpl] = await Promise.all([
+	const [catalog, session, dpMin, biz, tpl, bank] = await Promise.all([
 		loadCatalog(),
 		getPortalPerson(),
 		configNumber("booking.dp_minimum", 500000),
@@ -37,6 +37,16 @@ export default async function BookingPage({
 			.eq("booth_archived", false)
 			.order("featured", { ascending: false })
 			.order("sort"),
+		// Rekening DP (sama dengan halaman akun): tampil + Salin di layar sukses.
+		createAdminClient()
+			.from("bank_accounts")
+			.select("bank_name, account_number, account_holder")
+			.eq("is_active", true)
+			.eq("account_kind", "bank")
+			.not("account_number", "is", null)
+			.order("is_default_receive", { ascending: false })
+			.limit(1)
+			.maybeSingle(),
 	]);
 	// Katalog template asli (Template Frame) untuk layar "Intip desain".
 	// 8 contoh per ukuran: urutan katalog (2R dulu) + limit global membuat 4R &
@@ -96,6 +106,15 @@ export default async function BookingPage({
 							token: link.expired ? null : t,
 							prefill: link.prefill,
 							phone: link.person.phone,
+						}
+					: null
+			}
+			bank={
+				bank.data
+					? {
+							bank: bank.data.bank_name as string,
+							number: bank.data.account_number as string,
+							holder: bank.data.account_holder as string,
 						}
 					: null
 			}

@@ -192,7 +192,11 @@ Rama minta pola marketplace dipakai juga di halaman lain. Urutan yang gua pilih:
 
 **C — Sukses → "Menunggu pembayaran"**
 - Pola halaman "Menunggu pembayaran" Shopee/Tokopedia: kode booking + tombol Salin, nominal DP
-  besar, batas bayar (tanggal kedaluwarsa nyata dari server, `expiresAt` dikembalikan submit),
-  "Tanggalmu baru terkunci setelah DP diverifikasi."
+  besar, lalu **rekening tujuan + Salin** (pola Rekening BadminFun: "BCA a.n. …", nomor besar
+  dikelompokkan `095 496 5224`, tombol pill 44px; komponen `Rekening` di ui.tsx dipakai ulang di
+  halaman bayar DP). Data = bank_accounts default terima, sama dengan halaman akun.
+- Revisi Rama 7 Des: **batas bayar tidak dicantumkan**. Gantinya ajakan persuasif yang faktual:
+  "Tanggal acaramu dikunci begitu DP masuk. Sebelum itu, tanggal ini masih bisa dipesan orang lain."
+  (draf memang tidak mengunci slot).
 - Linimasa ala lacak pesanan: Booking terkirim → Lengkapi data & bayar DP → Tanggal terkunci →
   Lunasi sebelum acara. Satu ajakan utama: "Lengkapi data & bayar DP" (Hick, Peak-End).

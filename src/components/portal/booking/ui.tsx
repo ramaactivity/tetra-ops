@@ -4,7 +4,7 @@
  * Primitif booking v4: contoh cetakan (Print Preview), chip ikon, stepper,
  * baris error, tombol berlapis. Nilai px persis prototipe docs/design/booking-v4.
  */
-import { type LucideIcon, Minus, Plus, X } from "lucide-react";
+import { Check, Copy, type LucideIcon, Minus, Plus, X } from "lucide-react";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -12,6 +12,7 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useRef,
+	useState,
 } from "react";
 import type { Fmt } from "./content";
 import { T } from "./steps-kit";
@@ -533,5 +534,95 @@ export function Sheet({
 				{children}
 			</div>
 		</dialog>
+	);
+}
+
+/** 0954965224 → "095 496 5224"; panjang lain dikelompokkan per 4 (mudah dicocokkan, Miller). */
+export const formatRek = (n: string) => {
+	const d = n.replace(/\D/g, "");
+	return d.length === 10
+		? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
+		: d.replace(/(\d{4})(?=\d)/g, "$1 ");
+};
+
+/**
+ * Rekening tujuan + Salin (pola BadminFun: nomor besar, tombol pill 44px).
+ * Satu tampilan untuk layar sukses dan halaman bayar DP.
+ */
+export function Rekening({
+	bank,
+}: {
+	bank: { bank: string; number: string; holder: string };
+}) {
+	const [copied, setCopied] = useState(false);
+	const salin = () =>
+		navigator.clipboard?.writeText(bank.number.replace(/\D/g, "")).then(() => {
+			setCopied(true);
+			setTimeout(() => setCopied(false), 1500);
+		});
+	return (
+		<div
+			style={{
+				display: "flex",
+				alignItems: "center",
+				gap: 12,
+				padding: "10px 10px 10px 14px",
+			}}
+		>
+			<span
+				style={{
+					display: "flex",
+					flexDirection: "column",
+					gap: 2,
+					minWidth: 0,
+					flex: 1,
+				}}
+			>
+				<span style={{ ...T.kecil, color: "#5A6166" }}>
+					{bank.bank} a.n. {bank.holder}
+				</span>
+				<span
+					style={{
+						...mono,
+						fontSize: 20,
+						lineHeight: "28px",
+						fontWeight: 700,
+						letterSpacing: "0.02em",
+						userSelect: "all",
+					}}
+				>
+					{formatRek(bank.number)}
+				</span>
+			</span>
+			<button
+				type="button"
+				onClick={salin}
+				aria-label={`Salin nomor rekening ${bank.bank}`}
+				aria-live="polite"
+				className="press"
+				style={{
+					display: "inline-flex",
+					alignItems: "center",
+					gap: 6,
+					flex: "none",
+					height: 44,
+					padding: "0 16px",
+					border: 0,
+					borderRadius: 999,
+					background: copied ? "#3C705B" : INK,
+					color: "#fff",
+					fontSize: 14,
+					fontWeight: 600,
+					transition: "background 150ms",
+				}}
+			>
+				{copied ? (
+					<Check size={16} strokeWidth={2.5} aria-hidden />
+				) : (
+					<Copy size={16} strokeWidth={2} aria-hidden />
+				)}
+				{copied ? "Tersalin" : "Salin"}
+			</button>
+		</div>
 	);
 }

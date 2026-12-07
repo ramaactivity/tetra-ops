@@ -5,12 +5,12 @@
  * bisa disalin, nominal DP besar, batas bayar, lalu langkah berikutnya seperti
  * lacak pesanan. Puncak = cetakan bernama acaranya, akhir = satu tombol (Peak-End).
  */
-import { Check, Copy, LockOpen } from "lucide-react";
+import { Check, Copy, Lock } from "lucide-react";
 import { useState } from "react";
 import "./booking.css";
 import { Logo } from "./intro";
 import { col, R, T } from "./steps-kit";
-import { B, Cta, Dot, INK, mono, PrintPreview } from "./ui";
+import { B, Cta, Dot, INK, mono, PrintPreview, Rekening } from "./ui";
 import type { Ctx } from "./use-booking";
 
 // ── Sukses ──────────────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ export function Done({ x }: { x: Ctx }) {
 						zIndex: 3,
 					}}
 				>
-					<Cta onClick={open}>Lengkapi data &amp; bayar DP</Cta>
+					<Cta onClick={open}>Lengkapi data &amp; kirim bukti DP</Cta>
 					{chat && chatLink}
 				</div>
 			</div>
@@ -177,7 +177,7 @@ export function Done({ x }: { x: Ctx }) {
 					>
 						<div style={col(16, { width: "100%", maxWidth: 480 })}>
 							<Body x={x} />
-							<Cta onClick={open}>Lengkapi data &amp; bayar DP</Cta>
+							<Cta onClick={open}>Lengkapi data &amp; kirim bukti DP</Cta>
 							{chat && chatLink}
 						</div>
 					</div>
@@ -202,11 +202,11 @@ function Body({ x }: { x: Ctx }) {
 			done: true,
 		},
 		{
-			t: "Lengkapi data & bayar DP",
-			s: "Nama acara, pemilik acara, venue, lalu transfer DP.",
+			t: "Transfer DP & kirim bukti",
+			s: "Lengkapi nama acara & venue, lalu unggah bukti transfer.",
 			now: true,
 		},
-		{ t: "Tanggal terkunci", s: "Setelah admin memverifikasi DP." },
+		{ t: "Tanggal terkunci", s: "Begitu admin memverifikasi DP kamu." },
 		{
 			t: "Lunasi sebelum acara",
 			s: x.lunasStr
@@ -293,16 +293,12 @@ function Body({ x }: { x: Ctx }) {
 					>
 						{x.dpStr}
 					</span>
-					{x.dpUntilStr && (
-						<span style={T.sub}>
-							Bayar sebelum{" "}
-							<span style={{ fontWeight: 600, color: INK }}>
-								{x.dpUntilStr}
-							</span>
-							. Lewat dari itu, booking kedaluwarsa.
-						</span>
-					)}
 				</div>
+				{x.bank && (
+					<div style={{ borderTop: "1px solid #E9ECE6" }}>
+						<Rekening bank={x.bank} />
+					</div>
+				)}
 				<div
 					style={{
 						display: "flex",
@@ -314,13 +310,18 @@ function Body({ x }: { x: Ctx }) {
 						color: INK,
 					}}
 				>
-					<LockOpen
+					<Lock
 						size={16}
 						strokeWidth={2}
 						aria-hidden
 						style={{ flex: "none", marginTop: 1 }}
 					/>
-					<span>Tanggalmu baru terkunci setelah DP diverifikasi.</span>
+					<span>
+						<b style={{ fontWeight: 600 }}>
+							Tanggal acaramu dikunci begitu DP masuk.
+						</b>{" "}
+						Sebelum itu, tanggal ini masih bisa dipesan orang lain.
+					</span>
 				</div>
 			</div>
 			{/* Langkah berikutnya ala lacak pesanan. */}
