@@ -1,13 +1,14 @@
 "use client";
 
 /** Layar pembuka wizard: hero, cek tanggal (DateCheck), tombol Tanya admin melayang. */
-import { CalendarSearch, LogIn, MessageCircle, X } from "lucide-react";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { CalendarSearch, LogIn } from "lucide-react";
+import type { CSSProperties } from "react";
 import "./booking.css";
 import { EVENTS, MON3, PKG } from "./content";
 import type { Draft } from "./logic";
 import { MonthCal } from "./steps";
-import { B, Cta, Notice, PrintPreview, SOFT } from "./ui";
+import { H, R, T } from "./steps-kit";
+import { B, Cta, Notice, PrintPreview, Sheet, SOFT } from "./ui";
 import { type Ctx, LS } from "./use-booking";
 
 // ── Pembuka ─────────────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ export function Intro({ x }: { x: Ctx }) {
 						position: "relative",
 						display: "flex",
 						flexDirection: "column",
-						padding: "6px 24px 0",
+						padding: "6px 16px 0",
 					}}
 				>
 					<div
@@ -99,7 +100,7 @@ export function Intro({ x }: { x: Ctx }) {
 						<a
 							href="/akun"
 							style={{
-								height: 40,
+								height: H.chip,
 								padding: "0 14px",
 								display: "flex",
 								alignItems: "center",
@@ -108,7 +109,7 @@ export function Intro({ x }: { x: Ctx }) {
 								background: "#fcfcfa",
 								boxShadow: SOFT,
 								fontSize: 14,
-								fontWeight: 600,
+								fontWeight: 500,
 								textDecoration: "none",
 							}}
 						>
@@ -172,16 +173,23 @@ export function Intro({ x }: { x: Ctx }) {
 						<h1
 							style={{
 								margin: 0,
-								fontSize: 34,
-								lineHeight: 1.04,
+								fontSize: 28,
+								lineHeight: "32px",
 								fontWeight: 600,
-								letterSpacing: "-.045em",
+								letterSpacing: "-.03em",
 								textWrap: "balance",
 							}}
 						>
 							Booking Tetra Photobooth di sini.
 						</h1>
-						<p style={{ margin: 0, fontSize: 15, color: "#3D4347" }}>
+						<p
+							style={{
+								margin: 0,
+								fontSize: 15,
+								lineHeight: "22px",
+								color: "#3D4347",
+							}}
+						>
 							Cek tanggal, pilih paket, lalu bayar DP untuk mengunci tanggalmu.
 							Sekitar 2 menit.
 						</p>
@@ -194,7 +202,7 @@ export function Intro({ x }: { x: Ctx }) {
 						right: 0,
 						bottom: 0,
 						padding:
-							"16px 18px max(30px, calc(12px + env(safe-area-inset-bottom)))",
+							"10px 16px max(16px, calc(8px + env(safe-area-inset-bottom)))",
 						display: "flex",
 						flexDirection: "column",
 						gap: 10,
@@ -206,10 +214,10 @@ export function Intro({ x }: { x: Ctx }) {
 							style={{
 								display: "flex",
 								flexDirection: "column",
-								gap: 12,
-								padding: 16,
+								gap: 10,
+								padding: 14,
 								border: B,
-								borderRadius: 18,
+								borderRadius: R.kartu,
 								background: "#fcfcfa",
 								boxShadow: SOFT,
 							}}
@@ -217,25 +225,19 @@ export function Intro({ x }: { x: Ctx }) {
 							<span
 								style={{ display: "flex", flexDirection: "column", gap: 3 }}
 							>
-								<span style={{ fontSize: 16, fontWeight: 600 }}>
-									Lanjutkan draf booking kamu?
-								</span>
-								<span style={{ fontSize: 13, color: "#3D4347" }}>
-									{resumeLine(r)}
-								</span>
+								<span style={T.baris}>Lanjutkan draf booking kamu?</span>
+								<span style={T.sub}>{resumeLine(r)}</span>
 							</span>
-							<Cta onClick={doResume} style={{ height: 52, fontSize: 16 }}>
-								Lanjutkan
-							</Cta>
+							<Cta onClick={doResume}>Lanjutkan</Cta>
 							<button
 								type="button"
 								onClick={fresh}
 								style={{
-									height: 32,
+									height: 40,
 									border: 0,
 									background: "transparent",
 									fontSize: 14,
-									fontWeight: 600,
+									fontWeight: 500,
 									textDecoration: "underline",
 									textUnderlineOffset: 3,
 								}}
@@ -253,7 +255,7 @@ export function Intro({ x }: { x: Ctx }) {
 									borderTop: "1px solid #E1E4DE",
 									paddingTop: 8,
 									fontSize: 14,
-									fontWeight: 600,
+									fontWeight: 500,
 									textDecoration: "none",
 								}}
 							>
@@ -263,30 +265,24 @@ export function Intro({ x }: { x: Ctx }) {
 						</div>
 					) : x.fromLink ? (
 						<>
-							<span style={{ fontSize: 14, color: "#3D4347" }}>
+							<span style={{ ...T.isi, color: "#3D4347" }}>
 								Data acaramu dari chat sudah kami isi. Tinggal cek, lalu pilih
 								tambahan.
 							</span>
-							<Cta
-								onClick={() => x.go(x.linkGap)}
-								style={{ height: 58, fontSize: 17 }}
-							>
-								Lanjutkan booking
-							</Cta>
+							<Cta onClick={() => x.go(x.linkGap)}>Lanjutkan booking</Cta>
 						</>
 					) : (
 						<>
 							<Cta
 								onClick={() => x.setHeroCal(true)}
 								style={{
-									height: 58,
 									display: "flex",
 									alignItems: "center",
 									justifyContent: "center",
 									gap: 10,
 								}}
 							>
-								<CalendarSearch size={20} strokeWidth={2} aria-hidden />
+								<CalendarSearch size={18} strokeWidth={2} aria-hidden />
 								Cek tanggal acaramu
 							</Cta>
 							<button
@@ -294,12 +290,12 @@ export function Intro({ x }: { x: Ctx }) {
 								className="press"
 								onClick={() => x.go("type")}
 								style={{
-									height: 48,
+									height: H.cta,
 									border: B,
 									borderRadius: 999,
 									background: "#fcfcfa",
 									fontSize: 15,
-									fontWeight: 600,
+									fontWeight: 500,
 								}}
 							>
 								Belum tahu tanggalnya? Mulai booking
@@ -566,13 +562,6 @@ export function Intro({ x }: { x: Ctx }) {
 
 /** "Cek tanggal acaramu" di pembuka: kalender ketersediaan → booking tanggal itu (DR-091 P3 #18). */
 function DateCheck({ x }: { x: Ctx }) {
-	const ref = useRef<HTMLDialogElement>(null);
-	useEffect(() => {
-		const d = ref.current;
-		if (!d) return;
-		if (x.heroCal && !d.open) d.showModal();
-		if (!x.heroCal && d.open) d.close();
-	}, [x.heroCal]);
 	const d = x.s.date;
 	const ok = !!d && !d.full;
 	const go = () => {
@@ -581,78 +570,44 @@ function DateCheck({ x }: { x: Ctx }) {
 		x.go("type");
 	};
 	return (
-		<dialog
-			ref={ref}
-			className="bk-sheet"
-			aria-labelledby="cek-tanggal"
+		<Sheet
+			id="cek-tanggal"
+			title="Cek tanggal acaramu"
+			open={x.heroCal}
 			onClose={() => x.setHeroCal(false)}
 		>
-			<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-				<div
-					style={{
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-						gap: 12,
-					}}
-				>
-					<h2
-						id="cek-tanggal"
-						style={{ margin: 0, fontSize: 20, fontWeight: 600 }}
-					>
-						Cek tanggal acaramu
-					</h2>
-					<button
-						type="button"
-						className="ico shrink"
-						aria-label="Tutup"
-						onClick={() => x.setHeroCal(false)}
-						style={{
-							width: 40,
-							height: 40,
-							border: 0,
-							borderRadius: 999,
-							background: "#EEF0EB",
-						}}
-					>
-						<X size={18} strokeWidth={2} aria-hidden />
-					</button>
-				</div>
-				<MonthCal x={x} onPick={(v) => x.set({ date: v, calShut: false })} />
-				{d && ok && (
-					<>
-						<Notice kind="ok">
-							<b>{x.dateLong}</b> masih tersedia.
-						</Notice>
-						<Cta onClick={go} style={{ height: 54, fontSize: 16 }}>
-							Booking tanggal ini
-						</Cta>
-					</>
-				)}
-				{d?.full && (
-					<>
-						<Notice kind="bad">
-							<b>{x.dateLong}</b> sudah penuh. Coba tanggal lain, ya.
-						</Notice>
-						{x.askAdmin && (
-							<a
-								href={x.askAdmin}
-								target="_blank"
-								rel="noopener noreferrer"
-								style={{ alignSelf: "center", fontSize: 14 }}
-							>
-								Tanya admin
-							</a>
-						)}
-					</>
-				)}
-				{!d && (
-					<p style={{ margin: 0, fontSize: 13, color: "#5A6166" }}>
-						Tanggal yang dicoret sudah penuh. Tanggal baru terkunci setelah DP.
-					</p>
-				)}
-			</div>
-		</dialog>
+			<MonthCal x={x} onPick={(v) => x.set({ date: v, calShut: false })} />
+			{d && ok && (
+				<>
+					<Notice kind="ok">
+						<b>{x.dateLong}</b> masih tersedia.
+					</Notice>
+					<Cta onClick={go}>Booking tanggal ini</Cta>
+				</>
+			)}
+			{d?.full && (
+				<>
+					<Notice kind="bad">
+						<b>{x.dateLong}</b> sudah penuh. Coba tanggal lain, ya.
+					</Notice>
+					{x.askAdmin && (
+						<a
+							href={x.askAdmin}
+							target="_blank"
+							rel="noopener noreferrer"
+							style={{ alignSelf: "center", fontSize: 14 }}
+						>
+							Tanya admin
+						</a>
+					)}
+				</>
+			)}
+			{!d && (
+				<p style={{ margin: 0, ...T.sub }}>
+					Tanggal yang dicoret sudah penuh. Tanggal baru terkunci setelah DP.
+				</p>
+			)}
+		</Sheet>
 	);
 }
 

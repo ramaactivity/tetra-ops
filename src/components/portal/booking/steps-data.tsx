@@ -4,6 +4,8 @@
 import {
 	AtSign,
 	Calendar as CalIcon,
+	Check,
+	ChevronRight,
 	CirclePlus,
 	House,
 	Image as ImageIco,
@@ -22,11 +24,30 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { noBackdrop, parseInstagram } from "@/lib/portal/core";
-import { FMTS, PRIVACY_URL, REFUND_URL, TERMS_URL } from "./content";
+import { FMTS, SYARAT, SYARAT_LINKS } from "./content";
 import type { Draft } from "./logic";
 import { Label, Numbered } from "./steps-acara";
-import { col, inputStyle, link, sub13 } from "./steps-kit";
-import { B, Dot, ErrLine, IconChip, INK, mono, opt, PrintPreview } from "./ui";
+import {
+	col,
+	group,
+	groupRow,
+	H,
+	inputStyle,
+	link,
+	R,
+	sub13,
+	T,
+} from "./steps-kit";
+import {
+	B,
+	Dot,
+	ErrLine,
+	IconChip,
+	INK,
+	mono,
+	PrintPreview,
+	Sheet,
+} from "./ui";
 import type { Ctx } from "./use-booking";
 
 // ── 4a Nama di cetakan ──────────────────────────────────────────────────────
@@ -38,7 +59,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 			? "Isi nama yang mau tercetak, ya."
 			: "";
 	return (
-		<div style={col(14, { padding: "20px 16px 140px" })}>
+		<div style={col(12, { padding: "8px 16px 140px" })}>
 			<div style={{ position: "relative" }}>
 				<input
 					className="in"
@@ -53,12 +74,12 @@ export function TitleStep({ x }: { x: Ctx }) {
 					aria-label="Nama di cetakan"
 					aria-invalid={!!err}
 					style={{
-						height: 60,
+						height: 52,
 						border: `1.5px solid ${err ? "#9A5536" : "#E1E4DE"}`,
-						borderRadius: 16,
+						borderRadius: R.grup,
 						background: "#fcfcfa",
-						padding: "0 64px 0 16px",
-						fontSize: 19,
+						padding: "0 64px 0 14px",
+						fontSize: 17,
 						fontWeight: 600,
 						width: "100%",
 					}}
@@ -67,7 +88,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 					style={{
 						position: "absolute",
 						right: 14,
-						top: 21,
+						top: 18,
 						...mono,
 						fontSize: 12,
 						color: "#5A6166",
@@ -80,16 +101,15 @@ export function TitleStep({ x }: { x: Ctx }) {
 			<div className="only-m">
 				<div
 					style={{
-						marginTop: 4,
 						border: B,
-						borderRadius: 22,
+						borderRadius: R.kartu,
 						background: "#F7E7DD",
 						overflow: "hidden",
 					}}
 				>
 					<div
 						style={{
-							height: 350,
+							height: 300,
 							display: "flex",
 							alignItems: "center",
 							justifyContent: "center",
@@ -99,7 +119,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 							<PrintPreview
 								{...x.pv}
 								fmt={x.pvTitleFmt}
-								zoom={0.94}
+								zoom={0.8}
 								rot="-2deg"
 							/>
 						</div>
@@ -109,7 +129,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 							display: "flex",
 							borderTop: B,
 							background: "#fcfcfa",
-							height: 46,
+							height: 40,
 						}}
 					>
 						{FMTS.map(([k, l], j) => (
@@ -124,7 +144,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 									borderLeft: j ? B : "0",
 									background: x.pvTitleFmt === k ? "#F7E7DD" : "#FCFCFA",
 									fontSize: 13,
-									fontWeight: 600,
+									fontWeight: x.pvTitleFmt === k ? 600 : 500,
 								}}
 							>
 								{l}
@@ -136,12 +156,12 @@ export function TitleStep({ x }: { x: Ctx }) {
 			<div
 				style={col(0, {
 					border: B,
-					borderRadius: 18,
+					borderRadius: R.grup,
 					background: "#fcfcfa",
-					padding: "6px 14px",
+					padding: "4px 14px",
 				})}
 			>
-				<span style={{ fontSize: 13, fontWeight: 600, padding: "8px 0 4px" }}>
+				<span style={{ ...T.kecil, color: "#5A6166", padding: "8px 0 6px" }}>
 					Yang tercetak di frame
 				</span>
 				{[
@@ -178,11 +198,11 @@ export function TitleStep({ x }: { x: Ctx }) {
 							borderTop: "1px solid #E1E4DE",
 						}}
 					>
-						<Dot size={24} font={11} mono bg={r.bg}>
+						<Dot size={22} font={11} mono bg={r.bg}>
 							{r.n}
 						</Dot>
 						<span style={col(2)}>
-							<span style={{ fontSize: 14, fontWeight: 600 }}>{r.t}</span>
+							<span style={{ ...T.isi, fontWeight: 600 }}>{r.t}</span>
 							<span style={sub13}>{r.s}</span>
 						</span>
 					</div>
@@ -199,10 +219,10 @@ function WaInput({
 	onChange,
 	onBlur,
 	bc = INK,
-	h = 54,
-	r = 14,
-	fs = 17,
-	fw = 700,
+	h = H.isian,
+	r = R.grup,
+	fs = 16,
+	fw = 400,
 	extra,
 }: {
 	value: string;
@@ -229,7 +249,7 @@ function WaInput({
 					justifyContent: "center",
 					...mono,
 					fontSize: 16,
-					fontWeight: 600,
+					fontWeight: 500,
 					borderRight: "1.5px solid #E1E4DE",
 					pointerEvents: "none",
 				}}
@@ -265,9 +285,9 @@ export function ContactStep({ x }: { x: Ctx }) {
 	const igList = parseInstagram(x.s.ig);
 	const s = x.s;
 	const v = x.v;
-	const T = x.touched;
+	const tc = x.touched;
 	const fErr = (k: "name" | "wa" | "email", msg: string) =>
-		T[k] && !v[k] ? msg : "";
+		tc[k] && !v[k] ? msg : "";
 	const nameErr = fErr("name", "Nama belum diisi.");
 	const waErr = fErr("wa", "Nomor WhatsApp belum valid. Contoh: 812 3456 7890");
 	const emailErr = fErr(
@@ -278,7 +298,7 @@ export function ContactStep({ x }: { x: Ctx }) {
 	const emailLock = !(v.name && v.wa);
 	return (
 		<>
-			<div style={col(6, { padding: "22px 16px 0" })}>
+			<div style={col(6, { padding: "8px 16px 0" })}>
 				<Numbered n={1} ok={v.name}>
 					<Label text="Nama kamu" />
 					<span style={{ ...sub13, marginTop: -4 }}>
@@ -376,7 +396,7 @@ export function ContactStep({ x }: { x: Ctx }) {
 						onKeyDown={x.onEnter}
 						style={{ ...inputStyle(), ...mono, fontSize: 16 }}
 					/>
-					<span style={{ fontSize: 12, color: "#5A6166" }}>
+					<span style={{ ...T.kecil, fontWeight: 400, color: "#5A6166" }}>
 						Boleh lebih dari satu (maks. 6). Akun ini ditampilkan di halaman
 						foto tamu.
 					</span>
@@ -389,10 +409,10 @@ export function ContactStep({ x }: { x: Ctx }) {
 						marginTop: 10,
 						padding: "12px 14px",
 						border: "1.5px solid #E1E4DE",
-						borderRadius: 14,
+						borderRadius: R.grup,
 						background: "#EEF0EB",
-						fontSize: 13,
-						lineHeight: 1.45,
+						...T.sub,
+						color: INK,
 					}}
 				>
 					<ShieldCheck
@@ -406,13 +426,8 @@ export function ContactStep({ x }: { x: Ctx }) {
 				</div>
 				{x.verifyErr && <ErrLine text={x.verifyErr} size={14} />}
 			</div>
-			<div style={col(10, { padding: "20px 16px 140px" })}>
-				<div
-					style={col(2, {
-						padding: "14px 4px 2px",
-						borderTop: "1px solid #E1E4DE",
-					})}
-				>
+			<div style={col(10, { padding: "24px 16px 140px" })}>
+				<div style={col(2, { padding: "0 2px" })}>
 					<span
 						style={{
 							display: "flex",
@@ -420,73 +435,78 @@ export function ContactStep({ x }: { x: Ctx }) {
 							alignItems: "baseline",
 						}}
 					>
-						<span style={{ fontSize: 17, fontWeight: 600 }}>
-							Kamu memesan sebagai…
-						</span>
-						<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
-							Opsional
-						</span>
+						<span style={T.bagian}>Kamu memesan sebagai…</span>
+						<span style={{ ...T.kecil, color: "#5A6166" }}>Opsional</span>
 					</span>
 				</div>
-				{(
-					[
-						{
-							k: "no",
-							label: "Pemilik acara / keluarga",
-							sub: "Aku sendiri yang punya acara.",
-							icon: House,
-							tint: "#F7E7DD",
-						},
-						{
-							k: "yes",
-							label: "WO / vendor",
-							sub: "Memesan untuk klien.",
-							icon: Store,
-							tint: "#F7E7DD",
-						},
-					] as const
-				).map((o) => (
-					<button
-						key={o.k}
-						type="button"
-						aria-pressed={s.wo === o.k}
-						onClick={() => x.set({ wo: s.wo === o.k ? null : o.k })}
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: 14,
-							minHeight: 72,
-							padding: "12px 14px",
-							border: B,
-							borderRadius: 18,
-							...opt(s.wo === o.k),
-							textAlign: "left",
-							transition: "background 150ms,box-shadow 150ms",
-						}}
-					>
-						<IconChip icon={o.icon} tint={o.tint} />
-						<span style={col(2, { flex: 1 })}>
-							<span style={{ fontSize: 15, fontWeight: 600 }}>{o.label}</span>
-							<span style={{ fontSize: 13, color: "#3D4347" }}>{o.sub}</span>
-						</span>
-					</button>
-				))}
+				<div style={group}>
+					{(
+						[
+							{
+								k: "no",
+								label: "Pemilik acara / keluarga",
+								sub: "Aku sendiri yang punya acara.",
+								icon: House,
+							},
+							{
+								k: "yes",
+								label: "WO / vendor",
+								sub: "Memesan untuk klien.",
+								icon: Store,
+							},
+						] as const
+					).map((o, i) => {
+						const on = s.wo === o.k;
+						return (
+							<button
+								key={o.k}
+								type="button"
+								aria-pressed={on}
+								onClick={() => x.set({ wo: on ? null : o.k })}
+								style={{
+									...groupRow(on, i === 0),
+									minHeight: 64,
+									padding: "10px 12px",
+								}}
+							>
+								<IconChip icon={o.icon} tint="#F7E7DD" />
+								<span style={col(2, { flex: 1, minWidth: 0 })}>
+									<span style={T.baris}>{o.label}</span>
+									<span style={T.sub}>{o.sub}</span>
+								</span>
+								<span
+									style={{
+										width: 18,
+										display: "flex",
+										justifyContent: "flex-end",
+									}}
+								>
+									{on && (
+										<Check
+											size={18}
+											strokeWidth={2.5}
+											aria-hidden
+											color="#3C705B"
+										/>
+									)}
+								</span>
+							</button>
+						);
+					})}
+				</div>
 				{s.wo === "yes" && (
 					<div
 						className="pop"
 						style={col(14, {
-							marginTop: 6,
-							padding: 16,
+							marginTop: 4,
+							padding: 14,
 							border: B,
-							borderRadius: 18,
+							borderRadius: R.grup,
 							background: "#fcfcfa",
 						})}
 					>
 						<div style={col(8)}>
-							<label
-								htmlFor="bk-wo-name"
-								style={{ fontSize: 14, fontWeight: 600 }}
-							>
+							<label htmlFor="bk-wo-name" style={{ ...T.isi, fontWeight: 600 }}>
 								Nama usaha WO / vendor
 							</label>
 							<input
@@ -496,34 +516,19 @@ export function ContactStep({ x }: { x: Ctx }) {
 								maxLength={120}
 								onChange={(e) => x.set({ woName: e.target.value })}
 								placeholder="Contoh: Bahagia Organizer"
-								style={{
-									height: 52,
-									border: B,
-									borderRadius: 12,
-									background: "#fcfcfa",
-									padding: "0 14px",
-									fontSize: 16,
-									fontWeight: 600,
-									width: "100%",
-								}}
+								style={inputStyle()}
 							/>
 						</div>
 						<div style={col(8)}>
-							<span style={{ fontSize: 14, fontWeight: 600 }}>
+							<span style={{ ...T.isi, fontWeight: 600 }}>
 								WhatsApp klien / pengantin
 							</span>
 							<WaInput
 								value={s.woWa}
 								onChange={(woWa) => x.set({ woWa })}
-								h={52}
-								r={12}
-								fs={16}
-								fw={600}
 								extra={{ "aria-label": "WhatsApp klien" }}
 							/>
-							<span style={{ fontSize: 13, color: "#5A6166" }}>
-								Klien ikut dikabari soal booking ini.
-							</span>
+							<span style={T.sub}>Klien ikut dikabari soal booking ini.</span>
 						</div>
 					</div>
 				)}
@@ -533,25 +538,17 @@ export function ContactStep({ x }: { x: Ctx }) {
 							display: "flex",
 							gap: 12,
 							alignItems: "flex-start",
-							marginTop: 18,
-							padding: "14px 16px",
+							marginTop: 14,
+							padding: 14,
 							border: B,
-							borderRadius: 20,
+							borderRadius: R.kartu,
 							background: "#fcfcfa",
 						}}
 					>
-						<IconChip
-							icon={MessageCircle}
-							tint="#D9E8DF"
-							size={40}
-							radius={999}
-							iconSize={18}
-						/>
+						<IconChip icon={MessageCircle} tint="#D9E8DF" radius={999} />
 						<div style={col(8, { flex: 1, minWidth: 0 })}>
 							<div style={col(2)}>
-								<span style={{ fontSize: 15, fontWeight: 600 }}>
-									Belum siap isi data?
-								</span>
+								<span style={T.baris}>Belum siap isi data?</span>
 								<span style={sub13}>
 									Kirim rincian pilihanmu ke admin lewat WhatsApp. Admin bantu
 									cek jadwal dan lanjutkan bookingnya.
@@ -600,7 +597,7 @@ export function OtpStep({ x }: { x: Ctx }) {
 		.split("");
 	const emailMode = o.mode === "email";
 	return (
-		<div style={col(16, { padding: "20px 16px 140px" })}>
+		<div style={col(14, { padding: "8px 16px 140px" })}>
 			{emailMode ? (
 				<label
 					style={{
@@ -616,16 +613,16 @@ export function OtpStep({ x }: { x: Ctx }) {
 							// biome-ignore lint/suspicious/noArrayIndexKey: 6 kotak kode tetap.
 							key={i}
 							style={{
-								height: 60,
+								height: 52,
 								border: `1.5px solid ${o.state === "wrong" ? "#9A5536" : "#E1E4DE"}`,
-								borderRadius: 14,
+								borderRadius: 12,
 								background: "#fcfcfa",
 								boxShadow:
 									i === Math.min(o.typed.length, 5) && o.state !== "ok"
 										? "0 0 0 3px #C3DACB"
 										: "none",
 								...mono,
-								fontSize: 24,
+								fontSize: 22,
 								fontWeight: 600,
 								display: "flex",
 								alignItems: "center",
@@ -667,12 +664,12 @@ export function OtpStep({ x }: { x: Ctx }) {
 							// biome-ignore lint/suspicious/noArrayIndexKey: 6 kotak kode tetap.
 							key={i}
 							style={{
-								height: 60,
+								height: 52,
 								border: B,
-								borderRadius: 14,
+								borderRadius: 12,
 								background: "#fcfcfa",
 								...mono,
-								fontSize: 24,
+								fontSize: 22,
 								fontWeight: 600,
 								display: "flex",
 								alignItems: "center",
@@ -698,10 +695,9 @@ export function OtpStep({ x }: { x: Ctx }) {
 						alignItems: "center",
 						padding: "12px 14px",
 						border: B,
-						borderRadius: 16,
+						borderRadius: R.grup,
 						background: "#F1D6C6",
-						fontSize: 14,
-						lineHeight: 1.4,
+						...T.isi,
 					}}
 				>
 					<span style={{ flex: 1 }}>Kodenya sudah kedaluwarsa.</span>
@@ -710,13 +706,13 @@ export function OtpStep({ x }: { x: Ctx }) {
 						onClick={x.resend}
 						style={{
 							flex: "none",
-							height: 40,
+							height: H.chip,
 							padding: "0 14px",
 							border: B,
 							borderRadius: 999,
 							background: "#fcfcfa",
 							fontSize: 14,
-							fontWeight: 600,
+							fontWeight: 500,
 						}}
 					>
 						Kirim kode baru
@@ -733,13 +729,12 @@ export function OtpStep({ x }: { x: Ctx }) {
 						alignItems: "center",
 						padding: "12px 14px",
 						border: B,
-						borderRadius: 16,
+						borderRadius: R.grup,
 						background: "#D9E8DF",
-						fontSize: 15,
-						fontWeight: 600,
+						...T.baris,
 					}}
 				>
-					<Dot size={28} font={13} ok />
+					<Dot size={22} font={11} ok />
 					Nomor terverifikasi
 				</div>
 			)}
@@ -797,18 +792,12 @@ export function OtpStep({ x }: { x: Ctx }) {
 					alignItems: "center",
 					padding: 14,
 					border: B,
-					borderRadius: 16,
+					borderRadius: R.grup,
 					background: "#fcfcfa",
 				}}
 			>
-				<IconChip
-					icon={emailMode ? Mail : MessageCircle}
-					tint="#D9E8DF"
-					size={42}
-					radius={12}
-					iconSize={20}
-				/>
-				<span style={{ fontSize: 13, lineHeight: 1.45 }}>
+				<IconChip icon={emailMode ? Mail : MessageCircle} tint="#D9E8DF" />
+				<span style={{ ...T.sub, color: INK }}>
 					{emailMode ? (
 						<>
 							Buka email <b>{x.s.email}</b>, cari pesan dari{" "}
@@ -859,7 +848,7 @@ function DesktopWa({ url }: { url: string }) {
 					alignItems: "center",
 					padding: 14,
 					border: B,
-					borderRadius: 16,
+					borderRadius: R.grup,
 					background: "#fcfcfa",
 				}}
 			>
@@ -876,9 +865,7 @@ function DesktopWa({ url }: { url: string }) {
 					<QRCodeSVG value={url} size={108} fgColor={INK} />
 				</span>
 				<span style={col(8, { minWidth: 0 })}>
-					<span style={{ fontSize: 14, fontWeight: 600 }}>
-						WhatsApp-nya di HP?
-					</span>
+					<span style={T.baris}>WhatsApp-nya di HP?</span>
 					<span style={sub13}>
 						Scan QR ini dengan kamera HP. Pesannya sudah terisi, tinggal kirim.
 					</span>
@@ -894,16 +881,16 @@ function DesktopWa({ url }: { url: string }) {
 						}}
 						style={{
 							alignSelf: "flex-start",
-							height: 40,
+							height: H.chip,
 							padding: "0 14px",
 							border: B,
 							borderRadius: 999,
 							background: copied ? "#D9E8DF" : "#fcfcfa",
 							fontSize: 14,
-							fontWeight: 600,
+							fontWeight: 500,
 						}}
 					>
-						{copied ? "Pesan tersalin ✓" : "Salin pesan"}
+						{copied ? "Pesan tersalin" : "Salin pesan"}
 					</button>
 				</span>
 			</div>
@@ -940,20 +927,20 @@ function PromoBox({ x }: { x: Ctx }) {
 			style={col(10, {
 				padding: 14,
 				border: B,
-				borderRadius: 16,
+				borderRadius: R.grup,
 				background: "#fcfcfa",
 			})}
 		>
-			<span style={{ fontSize: 15, fontWeight: 600 }}>Kode promo</span>
+			<span style={T.baris}>Kode promo</span>
 			{r.status === "ok" ? (
 				<div
 					className="pop"
 					style={{ display: "flex", gap: 12, alignItems: "center" }}
 				>
-					<Dot size={28} font={13} ok />
+					<Dot size={22} font={11} ok />
 					<span style={col(2, { flex: 1, minWidth: 0 })}>
-						<span style={{ fontSize: 15, fontWeight: 600 }}>{r.label}</span>
-						<span style={{ fontSize: 13, color: "#3D4347" }}>
+						<span style={T.baris}>{r.label}</span>
+						<span style={T.sub}>
 							<span style={mono}>{r.code}</span>
 							{r.discountIdr > 0
 								? ` · hemat ${x.rp(r.discountIdr)}`
@@ -992,9 +979,7 @@ function PromoBox({ x }: { x: Ctx }) {
 							}
 						}}
 						style={{
-							...inputStyle(r.status === "err" ? "#9A5536" : "#E1E4DE", {
-								height: 50,
-							}),
+							...inputStyle(r.status === "err" ? "#9A5536" : "#E1E4DE"),
 							...mono,
 							fontSize: 16,
 							flex: 1,
@@ -1007,7 +992,7 @@ function PromoBox({ x }: { x: Ctx }) {
 						onClick={apply}
 						style={{
 							flex: "none",
-							height: 50,
+							height: H.isian,
 							padding: "0 18px",
 							border: B,
 							borderRadius: 999,
@@ -1103,91 +1088,80 @@ export function ReviewStep({ x }: { x: Ctx }) {
 		{
 			icon: Store,
 			k: "Lewat WO",
-			v: s.wo === "yes" ? `${s.woName} · klien +62 ${s.woWa}` : "Tidak",
+			v:
+				s.wo === "yes"
+					? [s.woName, s.woWa && `klien +62 ${s.woWa}`]
+							.filter(Boolean)
+							.join(" · ")
+					: "Tidak",
 			to: "contact",
 		},
 	];
+	const [syarat, setSyarat] = useState(false);
 	const box = (on: boolean): CSSProperties => ({
 		flex: "none",
-		width: 24,
-		height: 24,
+		width: 22,
+		height: 22,
+		marginTop: 1,
 		borderRadius: 7,
-		border: B,
+		border: on ? "1.5px solid #3C705B" : B,
 		background: on ? "#3C705B" : "#FCFCFA",
 		color: "#fcfcfa",
-		fontSize: 13,
-		fontWeight: 600,
 		display: "flex",
 		alignItems: "center",
 		justifyContent: "center",
+		transition: "background 150ms",
 	});
+	const check = (on: boolean) =>
+		on ? <Check size={14} strokeWidth={3} aria-hidden /> : null;
+	const money: CSSProperties = {
+		display: "flex",
+		justifyContent: "space-between",
+		alignItems: "center",
+		gap: 12,
+		padding: "12px 14px",
+		borderTop: "1px solid #E9ECE6",
+	};
 	return (
-		<div style={col(14, { padding: "20px 16px 140px" })}>
-			<div
-				style={{
-					border: B,
-					borderRadius: 18,
-					background: "#fcfcfa",
-					overflow: "hidden",
-				}}
-			>
-				{rows.map((r) => (
+		<div style={col(12, { padding: "8px 16px 140px" })}>
+			{/* Satu grup daftar; seluruh baris = target ketuk untuk mengubah (Fitts), chevron = tanda pindah layar (Jakob). */}
+			<div style={group}>
+				{rows.map((r, i) => (
 					<button
 						key={r.k}
 						type="button"
 						className="rowbtn"
+						aria-label={`${r.k}: ${r.v}. Ubah`}
 						onClick={() => x.editTo(r.to)}
 						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: 12,
-							width: "100%",
-							padding: "11px 14px",
-							border: 0,
-							borderBottom: "1px solid #E1E4DE",
-							background: "#fcfcfa",
-							textAlign: "left",
+							...groupRow(false, i === 0),
+							padding: "9px 12px 9px 14px",
 						}}
 					>
 						<r.icon
 							size={18}
 							strokeWidth={2}
-							style={{ flex: "none", opacity: 0.85 }}
+							aria-hidden
+							style={{ flex: "none", color: "#5A6166" }}
 						/>
 						<span style={col(1, { flex: 1, minWidth: 0 })}>
-							<span style={{ fontSize: 12, fontWeight: 600, color: "#5A6166" }}>
-								{r.k}
-							</span>
-							<span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>
-								{r.v}
-							</span>
+							<span style={{ ...T.kecil, color: "#5A6166" }}>{r.k}</span>
+							<span style={{ ...T.isi, fontWeight: 500 }}>{r.v}</span>
 						</span>
-						<span
-							style={{
-								flex: "none",
-								fontSize: 13,
-								fontWeight: 600,
-								textDecoration: "underline",
-								textUnderlineOffset: 3,
-							}}
-						>
-							Ubah
-						</span>
+						<ChevronRight
+							size={18}
+							strokeWidth={2}
+							aria-hidden
+							style={{ flex: "none", color: "#8A9095" }}
+						/>
 					</button>
 				))}
+			</div>
+			{/* Uang dikelompokkan terpisah (Miller): total → DP → pelunasan. */}
+			<div style={group}>
 				{x.promoRes.status === "ok" && (
-					<div
-						style={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-							gap: 12,
-							padding: "10px 14px",
-							borderTop: "1px solid #E1E4DE",
-							background: "#D9E8DF",
-						}}
-					>
-						<span style={{ fontSize: 14, fontWeight: 600 }}>
+					<div style={{ ...money, borderTop: 0, background: "#D9E8DF" }}>
+						<span style={{ ...T.isi, fontWeight: 600 }}>
 							Promo · {x.promoRes.label}
 							{x.promoRes.item ? ` (bonus ${x.promoRes.item})` : ""}
 						</span>
@@ -1198,38 +1172,40 @@ export function ReviewStep({ x }: { x: Ctx }) {
 				)}
 				<div
 					style={{
-						display: "flex",
-						justifyContent: "space-between",
-						alignItems: "center",
+						...money,
 						padding: 14,
+						borderTop: x.promoRes.status === "ok" ? money.borderTop : 0,
 						background: "#F7E7DD",
-						borderTop: B,
 					}}
 				>
-					<span style={{ fontSize: 16, fontWeight: 600 }}>Total</span>
+					<span style={T.bagian}>Total</span>
 					<span
 						style={{
 							...mono,
-							fontSize: 20,
+							fontSize: 17,
 							fontWeight: 600,
-							letterSpacing: "-.02em",
+							letterSpacing: "-.01em",
 						}}
 					>
 						{x.totalShown}
 					</span>
 				</div>
-				<div
-					style={{
-						display: "flex",
-						justifyContent: "space-between",
-						alignItems: "center",
-						padding: "12px 14px",
-						borderTop: "1px solid #E1E4DE",
-					}}
-				>
-					<span style={{ fontSize: 14, fontWeight: 600 }}>DP minimal</span>
-					<span style={{ ...mono, fontSize: 16, fontWeight: 600 }}>
+				<div style={money}>
+					<span style={col(1)}>
+						<span style={{ ...T.isi, fontWeight: 600 }}>DP minimal</span>
+						<span style={T.sub}>Mengunci tanggalmu</span>
+					</span>
+					<span style={{ ...mono, fontSize: 15, fontWeight: 600 }}>
 						{x.dpStr}
+					</span>
+				</div>
+				<div style={money}>
+					<span style={col(1)}>
+						<span style={{ ...T.isi, fontWeight: 600 }}>Pelunasan</span>
+						<span style={T.sub}>Paling lambat H-1 acara</span>
+					</span>
+					<span style={{ ...T.isi, fontWeight: 600, whiteSpace: "nowrap" }}>
+						{x.lunasStr || "H-1 acara"}
 					</span>
 				</div>
 			</div>
@@ -1247,37 +1223,20 @@ export function ReviewStep({ x }: { x: Ctx }) {
 					display: "flex",
 					gap: 12,
 					alignItems: "flex-start",
-					padding: 14,
+					padding: "12px 14px",
 					border:
 						x.flash && !s.consent
 							? "1.5px solid #9A5536"
 							: "1.5px solid #E1E4DE",
-					borderRadius: 16,
+					borderRadius: R.grup,
 					background: x.flash && !s.consent ? "#F1D6C6" : "transparent",
 					textAlign: "left",
 				}}
 			>
-				<span style={box(s.consent)}>{s.consent ? "✓" : ""}</span>
-				<span style={{ fontSize: 14, lineHeight: 1.45 }}>
-					Aku setuju data booking ini diolah Tetra sesuai{" "}
-					<a
-						href={PRIVACY_URL}
-						target="_blank"
-						rel="noopener noreferrer"
-						onClick={(e) => e.stopPropagation()}
-					>
-						kebijakan privasi
-					</a>{" "}
-					dan{" "}
-					<a
-						href={TERMS_URL}
-						target="_blank"
-						rel="noopener noreferrer"
-						onClick={(e) => e.stopPropagation()}
-					>
-						syarat & ketentuan
-					</a>
-					. <span style={{ color: "#5A6166" }}>Wajib.</span>
+				<span style={box(s.consent)}>{check(s.consent)}</span>
+				<span style={T.isi}>
+					Aku setuju dengan syarat booking dan data booking ini diolah Tetra.{" "}
+					<span style={{ color: "#5A6166" }}>Wajib.</span>
 				</span>
 			</button>
 			{/* biome-ignore lint/a11y/useSemanticElements: centang kustom sesuai desain v4; role + aria-checked setara checkbox. */}
@@ -1290,19 +1249,31 @@ export function ReviewStep({ x }: { x: Ctx }) {
 					display: "flex",
 					gap: 12,
 					alignItems: "flex-start",
-					padding: 14,
+					padding: "12px 14px",
 					border: "1.5px solid #E1E4DE",
-					borderRadius: 16,
+					borderRadius: R.grup,
 					background: "transparent",
 					textAlign: "left",
 				}}
 			>
-				<span style={box(s.portfolio)}>{s.portfolio ? "✓" : ""}</span>
-				<span style={{ fontSize: 14, lineHeight: 1.45 }}>
+				<span style={box(s.portfolio)}>{check(s.portfolio)}</span>
+				<span style={T.isi}>
 					Boleh, beberapa foto dari acaraku ikut ditampilkan di Instagram dan
 					galeri Tetra Photobooth.{" "}
 					<span style={{ color: "#5A6166" }}>Opsional.</span>
 				</span>
+			</button>
+			<button
+				type="button"
+				onClick={() => setSyarat(true)}
+				style={{
+					...link,
+					alignSelf: "flex-start",
+					minHeight: 44,
+					fontSize: 14,
+				}}
+			>
+				Baca syarat booking
 			</button>
 			<div
 				style={{
@@ -1311,26 +1282,73 @@ export function ReviewStep({ x }: { x: Ctx }) {
 					alignItems: "flex-start",
 					padding: "12px 14px",
 					border: "1.5px solid #E1E4DE",
-					borderRadius: 14,
+					borderRadius: R.grup,
 					background: "#EEF0EB",
-					fontSize: 13,
-					lineHeight: 1.45,
+					...T.sub,
+					color: INK,
 				}}
 			>
 				<Info
 					size={18}
 					strokeWidth={2}
-					style={{ flex: "none", marginTop: 1 }}
+					aria-hidden
+					style={{ flex: "none", marginTop: 0 }}
 				/>
 				<span>
 					Booking dikirim sebagai <b>draf</b>. Tanggalmu baru terkunci setelah
-					DP dibayar.{" "}
-					<a href={REFUND_URL} target="_blank" rel="noopener noreferrer">
-						Kebijakan refund
-					</a>
+					DP dibayar.
 				</span>
 			</div>
 			{x.submitErr && <ErrLine text={x.submitErr} size={14} />}
+			<Sheet
+				id="syarat-booking"
+				title="Syarat booking"
+				open={syarat}
+				onClose={() => setSyarat(false)}
+			>
+				<p style={{ ...T.sub, margin: 0 }}>
+					Ringkasan dari halaman resmi Tetra Photobooth. Yang berlaku adalah isi
+					lengkapnya.
+				</p>
+				{SYARAT.map(([title, items]) => (
+					<section key={title} style={col(6)}>
+						<h3 style={{ margin: 0, ...T.baris }}>{title}</h3>
+						<ul
+							style={{
+								margin: 0,
+								paddingLeft: 18,
+								listStyle: "disc",
+								display: "grid",
+								gap: 4,
+								...T.isi,
+							}}
+						>
+							{items.map((t) => (
+								<li key={t}>{t}</li>
+							))}
+						</ul>
+					</section>
+				))}
+				<div style={{ display: "flex", flexWrap: "wrap", gap: "0 16px" }}>
+					{SYARAT_LINKS.map(([label, href]) => (
+						<a
+							key={href}
+							href={href}
+							target="_blank"
+							rel="noopener noreferrer"
+							style={{
+								...link,
+								display: "inline-flex",
+								alignItems: "center",
+								minHeight: 44,
+								fontSize: 14,
+							}}
+						>
+							{label}
+						</a>
+					))}
+				</div>
+			</Sheet>
 		</div>
 	);
 }

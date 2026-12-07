@@ -4,6 +4,7 @@
 import { LockOpen } from "lucide-react";
 import "./booking.css";
 import { Logo } from "./intro";
+import { R, T } from "./steps-kit";
 import { B, Cta, Dot, INK, mono, PrintPreview } from "./ui";
 import type { Ctx } from "./use-booking";
 // ── Sukses ──────────────────────────────────────────────────────────────────
@@ -29,6 +30,15 @@ export function Done({ x }: { x: Ctx }) {
 			dark: false,
 			t: "Tanggal terkunci",
 			s: "Setelah admin memverifikasi DP.",
+			line: true,
+		},
+		{
+			n: "4",
+			dark: false,
+			t: "Lunasi sebelum acara",
+			s: x.lunasStr
+				? `Paling lambat ${x.lunasStr}.`
+				: "Paling lambat 1 hari sebelum acara.",
 			line: false,
 		},
 	];
@@ -55,7 +65,8 @@ export function Done({ x }: { x: Ctx }) {
 						}}
 					>
 						<Dot
-							size={big ? 30 : 28}
+							size={big ? 30 : 24}
+							font={big ? 13 : 11}
 							mono
 							bg={n.dark ? INK : "#fcfcfa"}
 							fg={n.dark ? "#fcfcfa" : INK}
@@ -77,13 +88,13 @@ export function Done({ x }: { x: Ctx }) {
 							display: "flex",
 							flexDirection: "column",
 							gap: 2,
-							padding: big ? "5px 0 14px" : "4px 0 12px",
+							padding: big ? "5px 0 14px" : "2px 0 12px",
 						}}
 					>
-						<span style={{ fontSize: big ? 16 : 15, fontWeight: 600 }}>
+						<span style={big ? { fontSize: 16, fontWeight: 600 } : T.baris}>
 							{n.t}
 						</span>
-						<span style={{ fontSize: big ? 14 : 13, color: "#3D4347" }}>
+						<span style={big ? { fontSize: 14, color: "#3D4347" } : T.sub}>
 							{n.s}
 						</span>
 					</div>
@@ -102,13 +113,14 @@ export function Done({ x }: { x: Ctx }) {
 						overflowY: "auto",
 						display: "flex",
 						flexDirection: "column",
-						padding: "0 0 170px",
+						background: "#F2F3EF",
 					}}
 				>
 					<div
 						style={{
 							height: 290,
 							flex: "none",
+							background: "#D9E8DF",
 							position: "relative",
 							overflow: "hidden",
 							borderBottom: B,
@@ -148,23 +160,16 @@ export function Done({ x }: { x: Ctx }) {
 							display: "flex",
 							flexDirection: "column",
 							gap: 16,
-							padding: "22px 22px 0",
+							padding: "20px 16px 150px",
 							background: "#F2F3EF",
 							flex: 1,
 						}}
 					>
 						<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
 							<span className="checkpop">
-								<Dot size={40} font={18} ok />
+								<Dot size={32} font={15} ok />
 							</span>
-							<h1
-								style={{
-									margin: 0,
-									fontSize: 28,
-									fontWeight: 600,
-									letterSpacing: "-.035em",
-								}}
-							>
+							<h1 style={{ margin: 0, ...T.judul, fontSize: 24 }}>
 								Booking terkirim!
 							</h1>
 						</div>
@@ -175,10 +180,9 @@ export function Done({ x }: { x: Ctx }) {
 								alignItems: "flex-start",
 								padding: "12px 14px",
 								border: B,
-								borderRadius: 14,
+								borderRadius: R.grup,
 								background: "#F7E7DD",
-								fontSize: 14,
-								lineHeight: 1.45,
+								...T.isi,
 							}}
 						>
 							<LockOpen
@@ -202,7 +206,7 @@ export function Done({ x }: { x: Ctx }) {
 						right: 0,
 						bottom: 0,
 						padding:
-							"14px 18px max(30px, calc(12px + env(safe-area-inset-bottom)))",
+							"10px 16px max(16px, calc(8px + env(safe-area-inset-bottom)))",
 						background: "#F2F3EF",
 						borderTop: B,
 						display: "flex",
@@ -222,7 +226,8 @@ export function Done({ x }: { x: Ctx }) {
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "center",
-								fontSize: 15,
+								fontSize: 14,
+								fontWeight: 500,
 							}}
 						>
 							Chat admin di WhatsApp

@@ -654,3 +654,41 @@ export const DAY3 = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 export const REFUND_URL = "https://tetraphoto.com/kebijakan-refund";
 export const PRIVACY_URL = "https://tetraphoto.com/privasi";
 export const TERMS_URL = "https://tetraphoto.com/syarat-ketentuan";
+
+/**
+ * Ringkasan syarat booking — satu sumber untuk /booking/syarat dan lembar S&K
+ * di layar Cek & kirim. Sumber resmi tetap halaman legal tetraphoto.com
+ * (keputusan owner 7 Okt 2026); ubah di website → sesuaikan di sini dan naikkan
+ * system_config booking.terms_version.
+ */
+export const SYARAT: Array<[string, string[]]> = [
+	[
+		"Booking & pembayaran",
+		[
+			"Booking resmi setelah DP kami terima. Sebelum itu, tanggal dan jam belum dikunci untuk kamu.",
+			"DP minimal Rp500.000. Booking yang belum dibayar DP dalam 30 hari otomatis kedaluwarsa.",
+			"Pelunasan paling lambat 1 hari sebelum acara.",
+		],
+	],
+	[
+		"Pembatalan & pindah tanggal",
+		[
+			"DP ditahan sebagai biaya pembatalan dan tidak dapat dikembalikan.",
+			"Pembayaran di luar DP: dibatalkan lebih dari 14 hari sebelum acara kembali penuh, 14 sampai 3 hari kembali 50%, kurang dari 3 hari tidak kembali.",
+			"Pindah tanggal tanpa biaya, diajukan paling lambat 30 hari sebelum acara dan selama tanggal pengganti tersedia.",
+			"Kalau Tetra yang membatalkan, semua pembayaran termasuk DP dikembalikan.",
+		],
+	],
+	[
+		"Data pribadi",
+		[
+			"Kami memakai nama, nomor WhatsApp, email, dan detail acara kamu untuk mengurus booking, tagihan, dan desain frame.",
+			"Data tidak dijual. Kamu boleh minta salinan, perbaikan, atau penghapusan data sesuai UU No. 27 Tahun 2022.",
+		],
+	],
+];
+export const SYARAT_LINKS: Array<[string, string]> = [
+	["Syarat & Ketentuan", TERMS_URL],
+	["Kebijakan Refund & Pembatalan", REFUND_URL],
+	["Kebijakan Privasi", PRIVACY_URL],
+];

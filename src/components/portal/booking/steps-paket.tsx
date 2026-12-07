@@ -1,14 +1,8 @@
 "use client";
 
 /** Layar wizard fase 2–3 — paket, durasi, ukuran cetak, backdrop, tambahan. */
-import { Plus, X } from "lucide-react";
-import {
-	type CSSProperties,
-	Fragment,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { Check, Plus } from "lucide-react";
+import { type CSSProperties, Fragment, useState } from "react";
 import {
 	BACKDROPS,
 	BD_COLORS,
@@ -18,7 +12,7 @@ import {
 	FMTS,
 	type Fmt,
 } from "./content";
-import { col, link, sub13 } from "./steps-kit";
+import { col, group, groupRow, H, link, R, sub13, T } from "./steps-kit";
 import {
 	B,
 	Dot,
@@ -28,6 +22,7 @@ import {
 	opt,
 	PrintPreview,
 	SEL,
+	Sheet,
 	Stepper,
 } from "./ui";
 import type { Ctx } from "./use-booking";
@@ -36,12 +31,16 @@ import type { Ctx } from "./use-booking";
 
 export function PkgStep({ x }: { x: Ctx }) {
 	return (
-		<div style={col(10, { padding: "20px 16px 140px" })}>
+		<div style={col(8, { padding: "8px 16px 140px" })}>
 			{x.loadingPkgs
 				? [0, 1, 2, 3].map((i) => (
 						<div
 							key={i}
-							style={{ height: 84, borderRadius: 18, background: "#EEF0EB" }}
+							style={{
+								height: 64,
+								borderRadius: R.grup,
+								background: "#EEF0EB",
+							}}
 						/>
 					))
 				: x.pkgs.map((p, i) => {
@@ -51,7 +50,7 @@ export function PkgStep({ x }: { x: Ctx }) {
 								key={p.category}
 								style={{
 									border: B,
-									borderRadius: 18,
+									borderRadius: R.grup,
 									...opt(sel),
 									overflow: "hidden",
 									transition: "background 150ms,box-shadow 150ms",
@@ -65,28 +64,23 @@ export function PkgStep({ x }: { x: Ctx }) {
 									style={{
 										display: "flex",
 										alignItems: "center",
-										gap: 14,
+										gap: 12,
 										width: "100%",
-										minHeight: 84,
-										padding: "12px 14px",
+										minHeight: 64,
+										padding: "10px 12px",
 										border: 0,
 										background: "transparent",
 										textAlign: "left",
 									}}
 								>
-									<IconChip
-										icon={p.c.icon}
-										tint={p.c.tint}
-										size={50}
-										radius={14}
-										iconSize={24}
-									/>
-									<span style={col(4, { flex: 1, minWidth: 0 })}>
+									<IconChip icon={p.c.icon} tint={p.c.tint} />
+									<span style={col(2, { flex: 1, minWidth: 0 })}>
 										{i === 0 && (
 											<span
 												style={{
 													alignSelf: "flex-start",
-													height: 22,
+													height: 20,
+													marginBottom: 2,
 													padding: "0 8px",
 													border: B,
 													borderRadius: 999,
@@ -101,22 +95,12 @@ export function PkgStep({ x }: { x: Ctx }) {
 												{x.recLabel}
 											</span>
 										)}
-										<span
-											style={{
-												fontSize: 16,
-												fontWeight: 600,
-												lineHeight: 1.25,
-											}}
-										>
-											{p.c.name}
-										</span>
-										<span style={{ ...mono, fontSize: 13, color: "#3D4347" }}>
-											{p.from}
-										</span>
+										<span style={T.baris}>{p.c.name}</span>
+										<span style={{ ...T.sub, ...mono }}>{p.from}</span>
 									</span>
 									<Dot
-										size={24}
-										font={12}
+										size={20}
+										font={11}
 										ok={sel}
 										ring={sel ? "#3C705B" : "#E1E4DE"}
 									/>
@@ -125,15 +109,16 @@ export function PkgStep({ x }: { x: Ctx }) {
 									<div className="only-m">
 										<div
 											className="pop"
-											style={col(10, { padding: "0 14px 16px" })}
+											style={col(8, { padding: "0 12px 14px" })}
 										>
 											<div style={{ borderTop: "1px solid #E1E4DE" }} />
-											<span style={{ fontSize: 14, lineHeight: 1.5 }}>
-												{p.c.desc}
-											</span>
+											<span style={T.isi}>{p.c.desc}</span>
 											<Points points={p.c.points} />
-											<span style={{ fontSize: 13, color: "#3D4347" }}>
-												<b>Cocok untuk:</b> {p.c.fit}
+											<span style={T.sub}>
+												<span style={{ fontWeight: 600, color: INK }}>
+													Cocok untuk:
+												</span>{" "}
+												{p.c.fit}
 											</span>
 										</div>
 									</div>
@@ -163,11 +148,16 @@ function Points({
 						display: "flex",
 						gap: 8,
 						fontSize: size,
-						lineHeight: 1.4,
+						lineHeight: "18px",
 						color: "#3D4347",
 					}}
 				>
-					<span style={{ flex: "none", color: INK, fontWeight: 600 }}>✓</span>
+					<Check
+						size={14}
+						strokeWidth={2.25}
+						aria-hidden
+						style={{ flex: "none", marginTop: 2, color: "#3C705B" }}
+					/>
 					{pt}
 				</span>
 			))}
@@ -182,66 +172,59 @@ export function DurStep({ x }: { x: Ctx }) {
 	const p = x.pk;
 	if (!p) return null;
 	return (
-		<div style={col(16, { padding: "20px 16px 140px" })}>
-			<div
-				style={{
-					display: "flex",
-					gap: 14,
-					alignItems: "flex-start",
-					padding: 14,
-					border: B,
-					borderRadius: 18,
-					background: "#fcfcfa",
-				}}
-			>
-				<IconChip icon={p.c.icon} tint={p.c.tint} />
-				<div style={col(6, { minWidth: 0 })}>
-					<span style={{ fontSize: 16, fontWeight: 600 }}>{p.c.name}</span>
-					<Points points={p.c.points} gap={6} />
-				</div>
-			</div>
-			<div style={col(8)}>
-				{p.options.map((o) => (
-					<button
-						key={o.hours}
-						type="button"
-						className="shrink"
-						aria-pressed={s.dur === o.hours}
-						onClick={() => x.set({ dur: o.hours })}
-						style={{
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "space-between",
-							gap: 14,
-							height: 58,
-							padding: "0 16px",
-							border: B,
-							borderRadius: 999,
-							...opt(s.dur === o.hours),
-						}}
-					>
-						<span style={{ fontSize: 16, fontWeight: 600 }}>{o.hours} jam</span>
-						<span style={{ ...mono, fontSize: 16, fontWeight: 600 }}>
-							{x.rp(o.price * s.units)}
-						</span>
-					</button>
-				))}
+		<div style={col(16, { padding: "8px 16px 140px" })}>
+			{/* Satu grup daftar (Jakob); nama paket sudah di judul layar, tidak diulang di kartu. */}
+			<div style={group}>
+				{p.options.map((o, i) => {
+					const on = s.dur === o.hours;
+					return (
+						<button
+							key={o.hours}
+							type="button"
+							aria-pressed={on}
+							onClick={() => x.set({ dur: o.hours })}
+							style={groupRow(on, i === 0)}
+						>
+							<span style={{ ...T.baris, fontWeight: on ? 600 : 500, flex: 1 }}>
+								{o.hours} jam
+							</span>
+							<span
+								style={{ ...mono, fontSize: 15, fontWeight: on ? 600 : 400 }}
+							>
+								{x.rp(o.price * s.units)}
+							</span>
+							<span
+								style={{
+									width: 18,
+									display: "flex",
+									justifyContent: "flex-end",
+								}}
+							>
+								{on && (
+									<Check
+										size={18}
+										strokeWidth={2.5}
+										aria-hidden
+										color="#3C705B"
+									/>
+								)}
+							</span>
+						</button>
+					);
+				})}
 			</div>
 			<div
 				style={{
-					display: "flex",
+					...group,
+					flexDirection: "row",
 					alignItems: "center",
 					gap: 12,
-					padding: "12px 14px",
-					border: "1.5px solid #E1E4DE",
-					borderRadius: 16,
+					padding: "10px 14px",
 				}}
 			>
 				<span style={col(2, { flex: 1 })}>
-					<span style={{ fontSize: 15, fontWeight: 600 }}>Jumlah booth</span>
-					<span style={{ fontSize: 13, color: "#3D4347" }}>
-						Untuk acara besar, maks 3 spot.
-					</span>
+					<span style={T.baris}>Jumlah booth</span>
+					<span style={T.sub}>Untuk acara besar, maks 3 spot.</span>
 				</span>
 				<Stepper
 					label="jumlah booth"
@@ -278,8 +261,8 @@ export function FmtStep({ x }: { x: Ctx }) {
 					border: 0,
 					display: "grid",
 					gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-					gap: 4,
-					padding: 4,
+					gap: 2,
+					padding: 3,
 					borderRadius: 999,
 					background: "#E7EAE4",
 				}}
@@ -294,15 +277,15 @@ export function FmtStep({ x }: { x: Ctx }) {
 							className="shrink"
 							onClick={() => x.set({ fmt: k })}
 							style={{
-								height: 48,
+								height: H.chip,
 								border: 0,
 								borderRadius: 999,
 								background: on ? "#FCFCFA" : "transparent",
 								boxShadow: on
 									? "0 1px 2px rgb(35 45 40 / 0.08), 0 4px 12px -4px rgb(35 45 40 / 0.2)"
 									: "none",
-								fontSize: 15,
-								fontWeight: on ? 700 : 600,
+								fontSize: 14,
+								fontWeight: on ? 600 : 500,
 								transition: "background 150ms, box-shadow 150ms",
 							}}
 						>
@@ -315,17 +298,17 @@ export function FmtStep({ x }: { x: Ctx }) {
 				aria-live="polite"
 				style={{
 					margin: "4px 0 0",
-					minHeight: 21,
+					minHeight: 18,
 					textAlign: "center",
-					fontSize: 14,
-					lineHeight: 1.45,
-					color: "#3D4347",
+					...T.sub,
 				}}
 			>
 				{sel ? (
 					<>
-						<b style={{ ...mono, color: INK }}>{FMTD[sel][0]}</b> ·{" "}
-						{FMTD[sel][1]}
+						<span style={{ ...mono, fontWeight: 600, color: INK }}>
+							{FMTD[sel][0]}
+						</span>{" "}
+						· {FMTD[sel][1]}
 					</>
 				) : s.fmt === "later" ? (
 					"Oke, ukurannya diputuskan nanti bersama tim."
@@ -536,109 +519,69 @@ function TemplateSheet({
 	open: boolean;
 	onClose: () => void;
 }) {
-	const ref = useRef<HTMLDialogElement>(null);
-	useEffect(() => {
-		const d = ref.current;
-		if (!d) return;
-		if (open && !d.open) d.showModal();
-		if (!open && d.open) d.close();
-	}, [open]);
 	const label = FMTS.find((f) => f[0] === fmt)?.[1];
 	const list = x.templates.filter((t) => t.frame === FMT_DB[fmt]);
 	return (
-		<dialog
-			ref={ref}
-			className="bk-sheet"
-			aria-labelledby="contoh-desain"
+		<Sheet
+			id="contoh-desain"
+			title={`Contoh desain ${label}`}
+			open={open}
 			onClose={onClose}
 		>
-			<div style={col(12)}>
-				<div
-					style={{
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-						gap: 12,
-					}}
-				>
-					<h2
-						id="contoh-desain"
-						style={{ margin: 0, fontSize: 20, fontWeight: 600 }}
-					>
-						Contoh desain {label}
-					</h2>
-					<button
-						type="button"
-						className="ico shrink"
-						aria-label="Tutup"
-						onClick={onClose}
-						style={{
-							flex: "none",
-							width: 44,
-							height: 44,
-							border: 0,
-							borderRadius: 999,
-							background: "#EEF0EB",
-						}}
-					>
-						<X size={18} strokeWidth={2} aria-hidden />
-					</button>
-				</div>
-				<p style={{ ...sub13, margin: 0 }}>
-					Desain final dipilih setelah DP: dari katalog ini, atau dibuatkan
-					custom oleh tim Tetra.
-				</p>
-				<div
-					className="noscroll"
-					style={{
-						display: "flex",
-						gap: 12,
-						overflowX: "auto",
-						scrollSnapType: "x mandatory",
-						margin: "0 -16px",
-						padding: "4px 16px 8px",
-					}}
-				>
-					{open &&
-						list.map((t) => (
-							<figure
-								key={t.id}
+			<p style={{ ...sub13, margin: 0 }}>
+				Desain final dipilih setelah DP: dari katalog ini, atau dibuatkan custom
+				oleh tim Tetra.
+			</p>
+			<div
+				className="noscroll"
+				style={{
+					display: "flex",
+					gap: 12,
+					overflowX: "auto",
+					scrollSnapType: "x mandatory",
+					margin: "0 -16px",
+					padding: "4px 16px 8px",
+				}}
+			>
+				{open &&
+					list.map((t) => (
+						<figure
+							key={t.id}
+							style={{
+								flex: "none",
+								margin: 0,
+								scrollSnapAlign: "center",
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								gap: 8,
+							}}
+						>
+							{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
+							<img
+								src={t.url ?? ""}
+								alt={t.name}
+								decoding="async"
 								style={{
-									flex: "none",
-									margin: 0,
-									scrollSnapAlign: "center",
-									display: "flex",
-									flexDirection: "column",
-									alignItems: "center",
-									gap: 8,
+									height: "min(52dvh, 400px)",
+									width: "auto",
+									aspectRatio: t.ratio,
+									objectFit: "contain",
+									display: "block",
+									borderRadius: 2,
+									boxShadow: "0 1px 3px rgb(20 24 20 / 0.14)",
+									background: "#fcfcfa",
 								}}
+							/>
+							<figcaption
+								style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}
 							>
-								{/* biome-ignore lint/performance/noImgElement: pratinjau template bertanda tangan R2. */}
-								<img
-									src={t.url ?? ""}
-									alt={t.name}
-									decoding="async"
-									style={{
-										height: "min(52dvh, 400px)",
-										width: "auto",
-										aspectRatio: t.ratio,
-										objectFit: "contain",
-										display: "block",
-										borderRadius: 2,
-										boxShadow: "0 1px 3px rgb(20 24 20 / 0.14)",
-										background: "#fcfcfa",
-									}}
-								/>
-								<figcaption
-									style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}
-								>
-									{t.name}
-								</figcaption>
-							</figure>
-						))}
-				</div>
+								{t.name}
+							</figcaption>
+						</figure>
+					))}
 			</div>
-		</dialog>
+		</Sheet>
 	);
 }
 
@@ -646,128 +589,127 @@ export function BackdropStep({ x }: { x: Ctx }) {
 	const s = x.s;
 	const bdName = BD_COLORS.find((c) => c[0] === s.bdColor)?.[3];
 	return (
-		<div style={col(10, { padding: "20px 16px 140px" })}>
-			{BACKDROPS.map((b) => (
-				<Fragment key={b.k}>
-					<button
-						type="button"
-						className="shrink"
-						aria-pressed={s.backdrop === b.k}
-						onClick={() => x.pick({ backdrop: b.k }, b.k !== "tetra")}
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: 14,
-							minHeight: 76,
-							padding: "12px 14px",
-							border: B,
-							borderRadius: 18,
-							...opt(s.backdrop === b.k),
-							textAlign: "left",
-						}}
-					>
-						<IconChip icon={b.icon} tint={b.tint} />
-						<span style={col(2, { flex: 1 })}>
-							<span style={{ fontSize: 15, fontWeight: 600 }}>{b.label}</span>
-							<span style={sub13}>{b.sub}</span>
-						</span>
-					</button>
-					{b.k === "tetra" && s.backdrop === "tetra" && (
-						<div
-							className="pop"
-							style={col(12, {
-								padding: 14,
-								border: B,
-								borderRadius: 18,
-								background: "#fcfcfa",
-							})}
+		<div style={col(16, { padding: "8px 16px 140px" })}>
+			{/* Satu grup daftar (Jakob); warna kain terbuka di bawah grup, bukan kotak di dalam kotak. */}
+			<div style={group}>
+				{BACKDROPS.map((b, i) => {
+					const on = s.backdrop === b.k;
+					return (
+						<button
+							key={b.k}
+							type="button"
+							aria-pressed={on}
+							onClick={() => x.pick({ backdrop: b.k }, b.k !== "tetra")}
+							style={{
+								...groupRow(on, i === 0),
+								minHeight: 64,
+								padding: "10px 12px",
+							}}
 						>
+							<IconChip icon={b.icon} tint={b.tint} />
+							<span style={col(2, { flex: 1, minWidth: 0 })}>
+								<span style={T.baris}>{b.label}</span>
+								<span style={T.sub}>{b.sub}</span>
+							</span>
 							<span
 								style={{
+									width: 18,
 									display: "flex",
-									justifyContent: "space-between",
-									alignItems: "baseline",
-									gap: 8,
+									justifyContent: "flex-end",
 								}}
 							>
-								<span style={{ fontSize: 15, fontWeight: 600 }}>
-									Warna kain
-								</span>
-								<span style={{ fontSize: 13, fontWeight: 600 }}>
-									{bdName ?? "Belum dipilih"}
-								</span>
+								{on && (
+									<Check
+										size={18}
+										strokeWidth={2.5}
+										aria-hidden
+										color="#3C705B"
+									/>
+								)}
 							</span>
-							<div
-								style={{
-									display: "grid",
-									gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-									gap: 10,
-								}}
-							>
-								{BD_COLORS.map(([k, , hex, label]) => {
-									const sel = s.bdColor === k;
-									return (
-										<button
-											key={k}
-											type="button"
-											aria-label={label}
-											aria-pressed={sel}
-											onClick={() => x.set({ bdColor: k })}
-											style={{
-												display: "flex",
-												flexDirection: "column",
-												alignItems: "center",
-												gap: 6,
-												padding: 0,
-												border: 0,
-												background: "transparent",
-											}}
-										>
-											<span
-												style={{
-													position: "relative",
-													width: "100%",
-													height: 64,
-													borderRadius: 12,
-													border: B,
-													background: `repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 9px,rgba(0,0,0,.10) 9px 13px,rgba(255,255,255,.14) 13px 16px),${hex}`,
-													boxShadow: sel
-														? "0 0 0 3px #F2F3EF,0 0 0 4.5px #23272B"
-														: "none",
-													transition: "box-shadow 150ms",
-													display: "flex",
-													alignItems: "center",
-													justifyContent: "center",
-													color: ["white", "silver", "gold"].includes(k)
-														? INK
-														: "#FCFCFA",
-													fontSize: 18,
-													fontWeight: 600,
-												}}
-											>
-												{sel ? "✓" : ""}
-											</span>
-											<span
-												style={{
-													fontSize: 12,
-													fontWeight: sel ? 800 : 600,
-													textAlign: "center",
-													lineHeight: 1.2,
-												}}
-											>
-												{label}
-											</span>
-										</button>
-									);
-								})}
-							</div>
-							<span style={{ fontSize: 12, lineHeight: 1.4, color: "#3D4347" }}>
-								Warna di layar bisa sedikit berbeda dengan kain aslinya.
-							</span>
-						</div>
-					)}
-				</Fragment>
-			))}
+						</button>
+					);
+				})}
+			</div>
+			{s.backdrop === "tetra" && (
+				<section className="pop" aria-label="Warna kain" style={col(10)}>
+					<span
+						style={{
+							display: "flex",
+							justifyContent: "space-between",
+							alignItems: "baseline",
+							gap: 8,
+						}}
+					>
+						<span style={T.bagian}>Warna kain</span>
+						<span style={{ ...T.sub, color: bdName ? INK : "#5A6166" }}>
+							{bdName ?? "Belum dipilih"}
+						</span>
+					</span>
+					<div
+						style={{
+							display: "grid",
+							gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+							gap: "12px 8px",
+						}}
+					>
+						{BD_COLORS.map(([k, , hex, label]) => {
+							const sel = s.bdColor === k;
+							const light = ["white", "silver", "gold"].includes(k);
+							return (
+								<button
+									key={k}
+									type="button"
+									aria-label={label}
+									aria-pressed={sel}
+									onClick={() => x.set({ bdColor: k })}
+									style={{
+										display: "flex",
+										flexDirection: "column",
+										alignItems: "center",
+										gap: 6,
+										padding: 0,
+										border: 0,
+										background: "transparent",
+									}}
+								>
+									<span
+										style={{
+											width: "100%",
+											height: 44,
+											borderRadius: 12,
+											border: B,
+											background: `repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 9px,rgba(0,0,0,.10) 9px 13px,rgba(255,255,255,.14) 13px 16px),${hex}`,
+											boxShadow: sel
+												? "0 0 0 2px #F2F3EF,0 0 0 3.5px #23272B"
+												: "none",
+											transition: "box-shadow 150ms",
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "center",
+											color: light ? INK : "#FCFCFA",
+										}}
+									>
+										{sel && <Check size={18} strokeWidth={2.5} aria-hidden />}
+									</span>
+									<span
+										style={{
+											...T.kecil,
+											fontWeight: sel ? 600 : 500,
+											textAlign: "center",
+										}}
+									>
+										{label}
+									</span>
+								</button>
+							);
+						})}
+					</div>
+					<span style={{ ...T.kecil, fontWeight: 400, color: "#5A6166" }}>
+						Warna di layar bisa sedikit berbeda dengan kain aslinya.
+					</span>
+				</section>
+			)}
 		</div>
 	);
 }
@@ -778,7 +720,7 @@ export function AddStep({ x }: { x: Ctx }) {
 	// Snapbook: tier jumlah tamu = satu kartu + pilih varian (DR-091 P3 #18), bukan 5 kartu.
 	const tiers = x.adds.filter((a) => a.addon_group === "guest_cam");
 	return (
-		<div style={col(10, { padding: "20px 16px 140px" })}>
+		<div style={col(8, { padding: "8px 16px 140px" })}>
 			{x.adds.map((a) => {
 				if (a.addon_group === "guest_cam")
 					return a.id === tiers[0].id ? (
@@ -795,21 +737,15 @@ export function AddStep({ x }: { x: Ctx }) {
 							display: "flex",
 							gap: 12,
 							alignItems: "flex-start",
-							padding: 12,
+							padding: "10px 12px",
 							border: B,
-							borderRadius: 18,
+							borderRadius: R.grup,
 							background: n ? "#D9E8DF" : "#FCFCFA",
 							boxShadow: n ? SEL : "none",
 							transition: "background 150ms,box-shadow 150ms",
 						}}
 					>
-						<IconChip
-							icon={a.c.icon}
-							tint={a.c.tint}
-							size={44}
-							radius={12}
-							iconSize={21}
-						/>
+						<IconChip icon={a.c.icon} tint={a.c.tint} />
 						<span style={col(2, { flex: 1, minWidth: 0 })}>
 							{/* Seluruh teks kartu = satu target ketuk untuk penjelasan (Fitts), bukan tautan kecil. */}
 							<button
@@ -833,14 +769,8 @@ export function AddStep({ x }: { x: Ctx }) {
 									textAlign: "left",
 								}}
 							>
-								<span style={{ fontSize: 15, fontWeight: 600 }}>
-									{a.c.name}
-								</span>
-								<span
-									style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}
-								>
-									{a.c.benefit}
-								</span>
+								<span style={T.baris}>{a.c.name}</span>
+								<span style={T.sub}>{a.c.benefit}</span>
 								<span
 									style={{
 										display: "flex",
@@ -854,7 +784,7 @@ export function AddStep({ x }: { x: Ctx }) {
 									<span
 										style={{
 											fontSize: 12,
-											fontWeight: 600,
+											fontWeight: 500,
 											textDecoration: "underline",
 											textUnderlineOffset: 2,
 										}}
@@ -890,13 +820,11 @@ export function AddStep({ x }: { x: Ctx }) {
 									{
 										"--s": ".92",
 										flex: "none",
-										width: 44,
-										height: 44,
+										width: H.ikon,
+										height: H.ikon,
 										border: B,
-										borderRadius: 12,
+										borderRadius: 999,
 										background: "#fcfcfa",
-										fontSize: 20,
-										fontWeight: 600,
 									} as CSSProperties
 								}
 							>
@@ -937,27 +865,19 @@ function SnapbookCard({ x, tiers }: { x: Ctx; tiers: Ctx["adds"] }) {
 				display: "flex",
 				flexDirection: "column",
 				gap: 12,
-				padding: 12,
+				padding: "10px 12px",
 				border: B,
-				borderRadius: 18,
+				borderRadius: R.grup,
 				background: on ? "#D9E8DF" : "#FCFCFA",
 				boxShadow: on ? SEL : "none",
 				transition: "background 150ms,box-shadow 150ms",
 			}}
 		>
 			<div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-				<IconChip
-					icon={tiers[0].c.icon}
-					tint={tiers[0].c.tint}
-					size={44}
-					radius={12}
-					iconSize={21}
-				/>
+				<IconChip icon={tiers[0].c.icon} tint={tiers[0].c.tint} />
 				<span style={col(2, { flex: 1, minWidth: 0 })}>
-					<span style={{ fontSize: 15, fontWeight: 600 }}>Snapbook</span>
-					<span style={{ fontSize: 13, lineHeight: 1.35, color: "#3D4347" }}>
-						{tiers[0].c.benefit}
-					</span>
+					<span style={T.baris}>Snapbook</span>
+					<span style={T.sub}>{tiers[0].c.benefit}</span>
 					<span
 						style={{
 							display: "flex",
@@ -1044,7 +964,7 @@ function SnapbookCard({ x, tiers }: { x: Ctx; tiers: Ctx["adds"] }) {
 							}}
 						>
 							<span
-								style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}
+								style={{ fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }}
 							>
 								{label(t)}
 							</span>

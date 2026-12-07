@@ -371,6 +371,12 @@ export function useBooking(p: Props) {
 		s.date && dObj
 			? `${DAYS[dObj.getDay()]}, ${s.date.d} ${MONTHS[s.date.m]}`
 			: "";
+	// Batas pelunasan klien = H-1 (S&K + due_date default bookings.ts).
+	const lunas =
+		s.date && !s.date.full ? new Date(s.date.y, s.date.m, s.date.d - 1) : null;
+	const lunasStr = lunas
+		? `${DAY3[lunas.getDay()]}, ${lunas.getDate()} ${MON3[lunas.getMonth()]} ${lunas.getFullYear()}`
+		: "";
 	const pfmt: Fmt =
 		pk && s.fmt && s.fmt !== "later" ? s.fmt : pk ? pk.c.fmt : "polaroid";
 	const pv: PvProps = {
@@ -903,6 +909,7 @@ export function useBooking(p: Props) {
 		setHeroCal,
 		dateLong,
 		dShort,
+		lunasStr,
 		busy,
 		manual,
 		setManual,

@@ -4,15 +4,17 @@
  * Primitif booking v4: contoh cetakan (Print Preview), chip ikon, stepper,
  * baris error, tombol berlapis. Nilai px persis prototipe docs/design/booking-v4.
  */
-import { type LucideIcon, Minus, Plus } from "lucide-react";
+import { type LucideIcon, Minus, Plus, X } from "lucide-react";
 import {
 	type CSSProperties,
 	type ReactNode,
 	type TextareaHTMLAttributes,
+	useEffect,
 	useLayoutEffect,
 	useRef,
 } from "react";
 import type { Fmt } from "./content";
+import { T } from "./steps-kit";
 
 export const INK = "#23272B";
 /** Booth v4 "Lembut": terpilih = isian sage + cincin dalam sage-deep; garis hairline; bayangan lembut. */
@@ -170,9 +172,9 @@ export function PrintPreview({
 export function IconChip({
 	icon: Icon,
 	tint,
-	size = 46,
-	radius = 13,
-	iconSize = 22,
+	size = 36,
+	radius = 11,
+	iconSize = 18,
 }: {
 	icon: LucideIcon;
 	tint: string;
@@ -230,7 +232,7 @@ export function Dot({
 				background: bg ?? (ok ? "#3C705B" : "#FCFCFA"),
 				color: fg ?? (ok ? "#fcfcfa" : INK),
 				fontSize: font,
-				fontWeight: isMono ? 600 : 800,
+				fontWeight: 600,
 				...(isMono ? mono : {}),
 				display: "flex",
 				alignItems: "center",
@@ -345,10 +347,10 @@ export function Stepper({
 				display: "flex",
 				alignItems: "center",
 				border: B,
-				borderRadius: 12,
+				borderRadius: 999,
 				overflow: "hidden",
 				background: "#fcfcfa",
-				height: 44,
+				height: 36,
 			}}
 		>
 			<button
@@ -366,7 +368,7 @@ export function Stepper({
 					opacity: decOff ? 0.3 : 1,
 				}}
 			>
-				<Minus size={18} strokeWidth={2.5} aria-hidden />
+				<Minus size={16} strokeWidth={2.25} aria-hidden />
 			</button>
 			<span
 				style={{
@@ -395,7 +397,7 @@ export function Stepper({
 					opacity: incOff ? 0.3 : 1,
 				}}
 			>
-				<Plus size={18} strokeWidth={2.5} aria-hidden />
+				<Plus size={16} strokeWidth={2.25} aria-hidden />
 			</button>
 		</span>
 	);
@@ -420,17 +422,17 @@ export function Notice({
 				display: "flex",
 				gap: 12,
 				alignItems: "center",
-				padding: "12px 14px",
+				padding: "10px 12px",
 				border: B,
-				borderRadius: 16,
+				borderRadius: 14,
 				background: ok ? "#D9E8DF" : "#F1D6C6",
 				boxShadow: shadow ? SEL : undefined,
 			}}
 		>
-			<Dot size={30} font={14} ok={ok}>
+			<Dot size={24} font={12} ok={ok}>
 				✕
 			</Dot>
-			<span style={{ fontSize: 15, lineHeight: 1.35 }}>{children}</span>
+			<span style={{ fontSize: 14, lineHeight: "20px" }}>{children}</span>
 		</div>
 	);
 }
@@ -456,11 +458,11 @@ export function Cta({
 			disabled={disabled}
 			onClick={onClick}
 			style={{
-				height: 56,
+				height: 48,
 				border: 0,
 				background: disabled ? "#EEF0EB" : "#23272B",
 				color: disabled ? "#8A9095" : "#F6F7F3",
-				fontSize: 17,
+				fontSize: 15,
 				fontWeight: 600,
 				...style,
 				borderRadius: 999,
@@ -468,5 +470,68 @@ export function Cta({
 		>
 			{children}
 		</button>
+	);
+}
+
+/** Lembar bawah (HP) / dialog tengah (desktop) dari <dialog> native: fokus & Esc diurus browser. */
+export function Sheet({
+	id,
+	title,
+	open,
+	onClose,
+	children,
+}: {
+	id: string;
+	title: string;
+	open: boolean;
+	onClose: () => void;
+	children: ReactNode;
+}) {
+	const ref = useRef<HTMLDialogElement>(null);
+	useEffect(() => {
+		const d = ref.current;
+		if (!d) return;
+		if (open && !d.open) d.showModal();
+		if (!open && d.open) d.close();
+	}, [open]);
+	return (
+		<dialog
+			ref={ref}
+			className="bk-sheet"
+			aria-labelledby={id}
+			onClose={onClose}
+		>
+			<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: 12,
+					}}
+				>
+					<h2 id={id} style={{ margin: 0, ...T.bagian }}>
+						{title}
+					</h2>
+					<button
+						type="button"
+						className="ico shrink"
+						aria-label="Tutup"
+						onClick={onClose}
+						style={{
+							flex: "none",
+							width: 44,
+							height: 44,
+							border: 0,
+							borderRadius: 999,
+							background: "#EEF0EB",
+						}}
+					>
+						<X size={18} strokeWidth={2} aria-hidden />
+					</button>
+				</div>
+				{children}
+			</div>
+		</dialog>
 	);
 }

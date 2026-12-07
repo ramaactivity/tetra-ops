@@ -15,7 +15,8 @@ import { Intro } from "./intro";
 import { LeftPanel, questions } from "./left-panel";
 import { PHASE } from "./logic";
 import { Steps } from "./steps";
-import { B, Cta, INK, PrintPreview } from "./ui";
+import { T } from "./steps-kit";
+import { B, Cta, INK } from "./ui";
 import { type Ctx, type Props, useBooking } from "./use-booking";
 
 export type { Ctx } from "./use-booking";
@@ -27,12 +28,8 @@ export function BookingWizard(props: Props) {
 	const s = x.s;
 	const ph = PHASE[s.screen] ?? 0;
 	const stageBg = PCOL[ph];
-	const bg =
-		s.screen === "intro"
-			? "#F2F3EF"
-			: s.screen === "done"
-				? "#D9E8DF"
-				: stageBg;
+	// HP: latar kertas polos; warna fase hanya di panel kiri desktop.
+	const bg = s.screen === "done" ? "#D9E8DF" : "#F2F3EF";
 	return (
 		<div className="bk bk-app" style={{ background: bg }}>
 			{x.offline && (
@@ -86,7 +83,7 @@ export function BookingWizard(props: Props) {
 function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 	const [t, h] = questions(x);
 	return (
-		<div style={{ flex: "none", padding: "0 8px 16px", borderBottom: B }}>
+		<div style={{ flex: "none", padding: "0 8px 12px" }}>
 			<div
 				style={{
 					display: "grid",
@@ -157,71 +154,19 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 					<span style={{ justifySelf: "end", width: 44 }} />
 				)}
 			</div>
+			{/* Judul di latar halaman: tanpa pita warna & thumbnail berulang (v5.1, maks 3 lapis teks). */}
 			<div
+				key={x.s.screen}
+				className={x.dir > 0 ? "step-f" : "step-b"}
 				style={{
 					display: "flex",
-					gap: 12,
-					alignItems: "center",
-					padding: "6px 12px 0",
-					minHeight: 122,
+					flexDirection: "column",
+					gap: 4,
+					padding: "4px 8px 0",
 				}}
 			>
-				<div
-					key={x.s.screen}
-					className={x.dir > 0 ? "step-f" : "step-b"}
-					style={{
-						flex: 1,
-						minWidth: 0,
-						display: "flex",
-						flexDirection: "column",
-						gap: 6,
-					}}
-				>
-					<span
-						style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em" }}
-					>
-						{PHASES[ph].toUpperCase()}
-					</span>
-					<h1
-						style={{
-							margin: 0,
-							fontSize: 25,
-							lineHeight: 1.12,
-							fontWeight: 600,
-							letterSpacing: "-.035em",
-							textWrap: "balance",
-						}}
-					>
-						{t}
-					</h1>
-					{h && (
-						<p
-							style={{
-								margin: 0,
-								fontSize: 14,
-								lineHeight: 1.4,
-								color: "#3D4347",
-							}}
-						>
-							{h}
-						</p>
-					)}
-				</div>
-				{/* Layar ukuran cetak sudah punya panggungnya sendiri: jangan tampil dobel. */}
-				{x.s.screen !== "fmt" && (
-					<div
-						style={{
-							flex: "none",
-							width: 100,
-							display: "flex",
-							justifyContent: "center",
-						}}
-					>
-						<div key={x.pvKey} className={x.bumpCls}>
-							<PrintPreview {...x.pv} zoom={0.34} rot="4deg" />
-						</div>
-					</div>
-				)}
+				<h1 style={{ margin: 0, ...T.judul, textWrap: "balance" }}>{t}</h1>
+				{h && <p style={{ margin: 0, ...T.sub }}>{h}</p>}
 			</div>
 		</div>
 	);
@@ -279,13 +224,13 @@ function BottomBar({ x }: { x: Ctx }) {
 						}}
 						style={{
 							flex: 1,
-							height: 56,
+							height: 48,
 							border: "1.5px solid #E1E4DE",
 							borderRadius: 999,
 							background: "#EEF0EB",
-							color: "#8A9095",
-							fontSize: 16,
-							fontWeight: 600,
+							color: "#7A8085",
+							fontSize: 15,
+							fontWeight: 500,
 						}}
 					>
 						{b.label}

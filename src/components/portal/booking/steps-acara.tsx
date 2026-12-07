@@ -13,7 +13,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import { CITIES, TIMES } from "./content";
 import type { YMD } from "./logic";
-import { col, inputStyle, link, sub13 } from "./steps-kit";
+import { col, H, inputStyle, link, R, sub13, T } from "./steps-kit";
 import {
 	B,
 	Dot,
@@ -31,13 +31,14 @@ import type { Ctx } from "./use-booking";
 // ── 1a Jenis acara ──────────────────────────────────────────────────────────
 
 export function TypeStep({ x }: { x: Ctx }) {
+	// Petak 64 px berikon (v5.1): 8 pilihan muat tanpa digulir di HP 390 (Hick, Fitts).
 	return (
 		<div
 			style={{
-				padding: "20px 16px 168px",
+				padding: "8px 16px 140px",
 				display: "grid",
 				gridTemplateColumns: "repeat(2,minmax(0,1fr))",
-				gap: 10,
+				gap: 8,
 			}}
 		>
 			{x.events.map((e) => {
@@ -51,39 +52,30 @@ export function TypeStep({ x }: { x: Ctx }) {
 						onClick={() => x.pick({ event: e.id })}
 						style={
 							{
-								"--s": ".96",
-								position: "relative",
+								"--s": ".97",
 								display: "flex",
-								flexDirection: "column",
-								justifyContent: "space-between",
-								gap: 16,
-								minHeight: 112,
-								...(e.id === "other"
-									? {
-											gridColumn: "1 / -1",
-											minHeight: 76,
-											flexDirection: "row",
-											alignItems: "center",
-											justifyContent: "flex-start",
-										}
-									: {}),
-								padding: 14,
+								alignItems: "center",
+								gap: 10,
+								minHeight: 64,
+								padding: "10px 12px",
 								border: B,
-								borderRadius: 18,
+								borderRadius: R.grup,
 								...opt(sel),
 								textAlign: "left",
+								...(e.id === "other" ? { gridColumn: "1 / -1" } : {}),
 							} as CSSProperties
 						}
 					>
 						<IconChip icon={e.icon} tint={e.tint} />
-						<span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25 }}>
+						<span
+							style={{
+								fontSize: 14,
+								lineHeight: "18px",
+								fontWeight: sel ? 600 : 500,
+							}}
+						>
 							{e.label}
 						</span>
-						{sel && (
-							<span style={{ position: "absolute", right: 10, top: 10 }}>
-								<Dot size={26} font={13} ok />
-							</span>
-						)}
 					</button>
 				);
 			})}
@@ -136,7 +128,7 @@ export function MonthCal({
 					>
 						‹
 					</button>
-					<span style={{ fontSize: 16, fontWeight: 600 }}>
+					<span style={T.baris}>
 						{x.monthName(m)} {y}
 					</span>
 					<button
@@ -194,7 +186,7 @@ export function MonthCal({
 								aria-label={`${d} ${x.monthName(m)}${full ? ", penuh" : ""}`}
 								onClick={() => onPick({ y, m, d, full })}
 								style={{
-									height: 44,
+									height: 40,
 									padding: 0,
 									border: sel ? B : "1.5px solid transparent",
 									borderRadius: 999,
@@ -207,7 +199,7 @@ export function MonthCal({
 									textDecoration: full ? "line-through" : "none",
 									...mono,
 									fontSize: 15,
-									fontWeight: sel ? 800 : 500,
+									fontWeight: sel ? 600 : 400,
 									transition: "background 120ms",
 								}}
 							>
@@ -272,32 +264,32 @@ export function DateStep({ x }: { x: Ctx }) {
 							display: "flex",
 							gap: 12,
 							alignItems: "center",
-							padding: "12px 14px",
+							padding: "10px 12px",
 							border: B,
-							borderRadius: 16,
+							borderRadius: R.grup,
 							background: "#D9E8DF",
 							boxShadow: SEL,
 						}}
 					>
-						<Dot size={30} font={14} ok />
+						<Dot size={22} font={11} ok />
 						<span style={col(1, { flex: 1 })}>
 							<span style={{ fontSize: 15, fontWeight: 600 }}>
 								{x.dateLong}
 							</span>
-							<span style={{ fontSize: 13 }}>Tanggal masih tersedia</span>
+							<span style={T.sub}>Tanggal masih tersedia</span>
 						</span>
 						<button
 							type="button"
 							onClick={() => x.set({ calShut: false })}
 							style={{
 								flex: "none",
-								height: 40,
+								height: 32,
 								padding: "0 12px",
 								border: B,
 								borderRadius: 999,
 								background: "#fcfcfa",
 								fontSize: 13,
-								fontWeight: 600,
+								fontWeight: 500,
 							}}
 						>
 							Ubah
@@ -349,7 +341,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 					borderRadius: 12,
 					overflow: "hidden",
 					background: "#fcfcfa",
-					height: 52,
+					height: 44,
 				}}
 			>
 				<button
@@ -373,7 +365,7 @@ function TimeBlock({ x }: { x: Ctx }) {
 						width: 46,
 						textAlign: "center",
 						...mono,
-						fontSize: 22,
+						fontSize: 17,
 						fontWeight: 600,
 					}}
 				>
@@ -409,8 +401,8 @@ function TimeBlock({ x }: { x: Ctx }) {
 					padding: "0 4px",
 				}}
 			>
-				<span style={{ fontSize: 17, fontWeight: 600 }}>Jam mulai</span>
-				<span style={{ fontSize: 12, color: "#3D4347" }}>
+				<span style={T.baris}>Jam mulai</span>
+				<span style={{ ...T.kecil, fontWeight: 400, color: "#5A6166" }}>
 					Kami cek slot booth-nya
 				</span>
 			</div>
@@ -431,13 +423,13 @@ function TimeBlock({ x }: { x: Ctx }) {
 						style={
 							{
 								"--s": ".95",
-								height: 48,
+								height: H.chip,
 								border: B,
-								borderRadius: 14,
+								borderRadius: 999,
 								...opt(s.time === t),
 								...mono,
-								fontSize: 16,
-								fontWeight: 600,
+								fontSize: 14,
+								fontWeight: s.time === t ? 600 : 500,
 							} as CSSProperties
 						}
 					>
@@ -448,12 +440,12 @@ function TimeBlock({ x }: { x: Ctx }) {
 					type="button"
 					onClick={() => x.setManual(true)}
 					style={{
-						height: 48,
+						height: H.chip,
 						border: "1.5px solid #E1E4DE",
 						borderRadius: 999,
 						background: manualUsed ? "#D9E8DF" : "transparent",
 						fontSize: 13,
-						fontWeight: 600,
+						fontWeight: 500,
 						whiteSpace: "nowrap",
 					}}
 				>
@@ -600,7 +592,8 @@ export function Numbered({
 				style={col(6, { flex: "none", alignItems: "center", paddingTop: 2 })}
 			>
 				<Dot
-					size={30}
+					size={22}
+					font={11}
 					mono
 					ok={ok}
 					bg={ok ? "#3C705B" : lock ? "#FCFCFA" : INK}
@@ -648,7 +641,7 @@ export function Label({
 				<span
 					style={{
 						fontSize: 12,
-						fontWeight: 600,
+						fontWeight: 500,
 						color: rightMuted ? "#5A6166" : INK,
 						whiteSpace: "nowrap",
 					}}
@@ -686,13 +679,13 @@ export function CityStep({ x }: { x: Ctx }) {
 							type="button"
 							onClick={() => x.set({ city: c })}
 							style={{
-								height: 36,
-								padding: "0 12px",
+								height: H.chip,
+								padding: "0 14px",
 								border: B,
 								borderRadius: 999,
 								background: s.city === c ? "#C3DACB" : "#FCFCFA",
 								fontSize: 13,
-								fontWeight: 600,
+								fontWeight: 500,
 								transition: "background 120ms",
 							}}
 						>
@@ -734,7 +727,7 @@ export function CityStep({ x }: { x: Ctx }) {
 								display: "flex",
 								alignItems: "center",
 								gap: 10,
-								height: 50,
+								height: 44,
 								padding: "0 14px",
 								border: B,
 								borderRadius: 999,
@@ -768,13 +761,13 @@ export function CityStep({ x }: { x: Ctx }) {
 								placeholder="Tempel link dari tombol Bagikan"
 								aria-label="Link Google Maps"
 								style={{
-									height: 52,
+									height: H.isian,
 									border: "1.5px solid #E1E4DE",
 									borderRadius: 14,
 									background: "#fcfcfa",
 									padding: "0 14px 0 42px",
 									fontSize: 16,
-									fontWeight: 600,
+									fontWeight: 400,
 									width: "100%",
 								}}
 							/>
