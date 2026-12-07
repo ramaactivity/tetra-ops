@@ -4,7 +4,14 @@
 import { Plus } from "lucide-react";
 import { type CSSProperties, Fragment } from "react";
 import { noBackdrop } from "@/lib/portal/core";
-import { BACKDROPS, BD_COLORS, FMTD, FMTS, type Fmt } from "./content";
+import {
+	BACKDROPS,
+	BD_COLORS,
+	FMT_SCALE,
+	FMTD,
+	FMTS,
+	type Fmt,
+} from "./content";
 import { col, link, sub13 } from "./steps-kit";
 import {
 	B,
@@ -265,17 +272,25 @@ export function FmtStep({ x }: { x: Ctx }) {
 						</span>
 						<div
 							style={{
+								position: "relative",
 								display: "flex",
 								alignItems: "flex-end",
 								justifyContent: "center",
 								gap: 14,
-								height: 150,
-								borderBottom: B,
-								paddingBottom: 8,
-								position: "relative",
+								paddingLeft: 24,
 							}}
 						>
-							<Ruler size={10} left={5} />
+							<Ruler h={330 * 0.42} bottom={24} size={10} />
+							<span
+								aria-hidden
+								style={{
+									position: "absolute",
+									left: 24,
+									right: 0,
+									bottom: 24,
+									borderTop: B,
+								}}
+							/>
 							{FMTS.map(([k], i) => (
 								<div
 									key={k}
@@ -285,26 +300,31 @@ export function FmtStep({ x }: { x: Ctx }) {
 											"--i": i,
 											opacity: x.fmtOp(k),
 											transition: "opacity 200ms",
+											display: "flex",
+											flexDirection: "column",
+											alignItems: "center",
+											gap: 8,
 										} as CSSProperties
 									}
 								>
-									<PrintPreview {...x.pv} fmt={k} zoom={0.42} rot="0deg" />
+									<PrintPreview
+										{...x.pv}
+										fmt={k}
+										zoom={0.42 * FMT_SCALE[k]}
+										rot="0deg"
+									/>
+									<span
+										style={{
+											...mono,
+											fontSize: 11,
+											lineHeight: "16px",
+											whiteSpace: "nowrap",
+										}}
+									>
+										{FMTD[k][0]}
+									</span>
 								</div>
 							))}
-						</div>
-						<div
-							style={{
-								display: "grid",
-								gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-								gap: 8,
-								textAlign: "center",
-								...mono,
-								fontSize: 11,
-							}}
-						>
-							<span>5 × 15 cm</span>
-							<span>10 × 15 cm</span>
-							<span>bingkai polaroid</span>
 						</div>
 					</div>
 				</div>
@@ -413,32 +433,53 @@ export function FmtStep({ x }: { x: Ctx }) {
 	);
 }
 
-export function Ruler({ size, left }: { size: number; left: number }) {
+/** Penggaris 15 cm di kiri perbandingan ukuran: garis bertanda + label tegak (tidak tertutup cetakan). */
+export function Ruler({
+	h,
+	bottom,
+	size,
+}: {
+	/** Tinggi 15 cm dalam px (330 × zoom). */
+	h: number;
+	bottom: number;
+	size: number;
+}) {
 	return (
-		<>
+		<span
+			aria-hidden
+			style={{
+				position: "absolute",
+				left: 0,
+				bottom,
+				height: h,
+				display: "flex",
+				gap: 3,
+			}}
+		>
 			<span
 				style={{
-					position: "absolute",
-					left: 0,
-					top: 0,
-					bottom: size === 10 ? 8 : 12,
-					borderLeft: "1px solid #E1E4DE",
-				}}
-			/>
-			<span
-				style={{
-					position: "absolute",
-					left,
-					top: size === 10 ? 0 : 2,
+					writingMode: "vertical-rl",
+					transform: "rotate(180deg)",
+					textAlign: "center",
 					...mono,
 					fontSize: size,
+					color: "#5A6166",
 				}}
 			>
 				15 cm
 			</span>
-		</>
+			<span
+				style={{
+					width: 5,
+					borderTop: RULE,
+					borderBottom: RULE,
+					borderLeft: RULE,
+				}}
+			/>
+		</span>
 	);
 }
+const RULE = "1px solid #9AA19D";
 
 export function BackdropBlock({
 	x,

@@ -537,9 +537,20 @@ export const FMTD: Record<Fmt, [string, string]> = {
 		"Ukuran foto standar. Muat 1–2 foto dengan ruang desain frame lebih luas.",
 	],
 	polaroid: [
-		"bingkai polaroid",
+		"7,6 × 10 cm",
 		"Satu foto dengan bingkai putih lebar di bawah, gaya kamera instan.",
 	],
+};
+
+/**
+ * Skala gambar contoh terhadap tinggi 15 cm (kanvas resmi 300 dpi: 2R 600×1800,
+ * 4R 1200×1800, polaroid 900×1200 = 7,6 × 10,2 cm). PrintPreview menggambar
+ * semua format setinggi 330 px, jadi polaroid dikecilkan supaya perbandingannya jujur.
+ */
+export const FMT_SCALE: Record<Fmt, number> = {
+	strip: 1,
+	"4r": 1,
+	polaroid: 10.16 / 15.24,
 };
 
 export const THEMES: Array<[string, string]> = [

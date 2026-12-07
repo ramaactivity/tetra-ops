@@ -4,7 +4,7 @@
 import { Calendar, LockKeyhole } from "lucide-react";
 import type { CSSProperties } from "react";
 import "./booking.css";
-import { FMTD, FMTS, PHASES, THEMES } from "./content";
+import { FMT_SCALE, FMTD, FMTS, PHASES, THEMES } from "./content";
 import { Logo } from "./intro";
 import { dig, rp, type Screen, waFmt } from "./logic";
 import { DASH_TILES, Ruler, sortTemplates } from "./steps";
@@ -266,7 +266,7 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 								padding: "0 0 12px 30px",
 							}}
 						>
-							<Ruler size={12} left={8} />
+							<Ruler h={330 * 0.6} bottom={12} size={12} />
 							{FMTS.map(([k], i) => (
 								<div
 									key={k}
@@ -279,7 +279,12 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 										} as CSSProperties
 									}
 								>
-									<PrintPreview {...x.pv} fmt={k} zoom={0.6} rot="0deg" />
+									<PrintPreview
+										{...x.pv}
+										fmt={k}
+										zoom={0.6 * FMT_SCALE[k]}
+										rot="0deg"
+									/>
 								</div>
 							))}
 						</div>

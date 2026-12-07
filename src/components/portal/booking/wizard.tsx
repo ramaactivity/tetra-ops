@@ -7,10 +7,11 @@
  * localStorage; harga & slot dicek ulang server saat kirim (createDraftBooking).
  * State & aksi ada di use-booking.tsx; layar di steps*.tsx, intro.tsx, done.tsx, left-panel.tsx.
  */
+import { MessageCircle } from "lucide-react";
 import "./booking.css";
 import { PCOL, PHASES } from "./content";
 import { Done } from "./done";
-import { AskAdminFab, Intro } from "./intro";
+import { Intro } from "./intro";
 import { LeftPanel, questions } from "./left-panel";
 import { PHASE } from "./logic";
 import { Steps } from "./steps";
@@ -74,7 +75,6 @@ export function BookingWizard(props: Props) {
 								</div>
 							</div>
 							<BottomBar x={x} />
-							<AskAdminFab x={x} />
 						</div>
 					</div>
 				</div>
@@ -90,7 +90,8 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 			<div
 				style={{
 					display: "grid",
-					gridTemplateColumns: "48px minmax(0,1fr) 48px",
+					// Tanya admin di kanan atas (sama dengan desktop) — tidak menutupi konten.
+					gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)",
 					alignItems: "center",
 					height: 48,
 				}}
@@ -111,7 +112,8 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 					←
 				</button>
 				<div
-					aria-hidden
+					role="img"
+					aria-label={`Langkah ${ph + 1} dari 4`}
 					style={{ display: "flex", justifyContent: "center", gap: 5 }}
 				>
 					{PHASES.map((l, i) => (
@@ -128,9 +130,32 @@ function MobileHeader({ x, ph }: { x: Ctx; ph: number }) {
 						/>
 					))}
 				</div>
-				<span style={{ textAlign: "center", ...mono, fontSize: 12 }}>
-					{ph + 1}/4
-				</span>
+				{x.askAdmin && x.s.screen !== "otp" ? (
+					<a
+						href={x.askAdmin}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="press"
+						style={{
+							justifySelf: "end",
+							height: 44,
+							padding: "0 12px 0 10px",
+							display: "flex",
+							alignItems: "center",
+							gap: 6,
+							borderRadius: 999,
+							fontSize: 13,
+							fontWeight: 600,
+							color: INK,
+							textDecoration: "none",
+						}}
+					>
+						<MessageCircle size={16} strokeWidth={2} aria-hidden />
+						Tanya admin
+					</a>
+				) : (
+					<span style={{ justifySelf: "end", width: 44 }} />
+				)}
 			</div>
 			<div
 				style={{

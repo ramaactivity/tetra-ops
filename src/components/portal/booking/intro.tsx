@@ -179,10 +179,11 @@ export function Intro({ x }: { x: Ctx }) {
 								textWrap: "balance",
 							}}
 						>
-							Amankan tanggalmu. Kenangannya kami yang cetak.
+							Booking Tetra Photobooth di sini.
 						</h1>
 						<p style={{ margin: 0, fontSize: 15, color: "#3D4347" }}>
-							Sekitar 2 menit. Tanggal terkunci setelah DP.
+							Cek tanggal, pilih paket, lalu bayar DP untuk mengunci tanggalmu.
+							Sekitar 2 menit.
 						</p>
 					</div>
 				</div>
@@ -390,7 +391,7 @@ export function Intro({ x }: { x: Ctx }) {
 								textWrap: "balance",
 							}}
 						>
-							Amankan tanggalmu. Kenangannya kami yang cetak.
+							Booking Tetra Photobooth di sini.
 						</h1>
 						<p
 							style={{
@@ -401,7 +402,8 @@ export function Intro({ x }: { x: Ctx }) {
 								maxWidth: 440,
 							}}
 						>
-							Sekitar 2 menit. Tanggal terkunci setelah DP.
+							Cek tanggal, pilih paket, lalu bayar DP untuk mengunci tanggalmu.
+							Sekitar 2 menit.
 						</p>
 						{r ? (
 							<div
@@ -559,44 +561,6 @@ export function Intro({ x }: { x: Ctx }) {
 				</div>
 			</div>
 		</>
-	);
-}
-
-/** Tombol "Tanya admin" mengambang di layar langkah (HP); pesan WA membawa ringkasan pilihan. */
-export function AskAdminFab({ x }: { x: Ctx }) {
-	// Kontak punya kartu "Kirim rincian"; OTP sudah mengarah ke WA.
-	if (!x.askAdmin || x.s.screen === "otp" || x.s.screen === "contact")
-		return null;
-	return (
-		<div className="only-m">
-			<a
-				href={x.askAdmin}
-				target="_blank"
-				rel="noopener noreferrer"
-				className="press"
-				style={{
-					position: "absolute",
-					right: 16,
-					bottom: x.bar.show ? 108 : 24,
-					zIndex: 4,
-					height: 44,
-					padding: "0 16px 0 12px",
-					display: "flex",
-					alignItems: "center",
-					gap: 8,
-					borderRadius: 999,
-					background: "#fcfcfa",
-					boxShadow:
-						"0 2px 6px rgb(35 45 40 / 0.08), 0 16px 32px -12px rgb(35 45 40 / 0.28)",
-					fontSize: 14,
-					fontWeight: 600,
-					textDecoration: "none",
-				}}
-			>
-				<MessageCircle size={18} strokeWidth={2} aria-hidden />
-				Tanya admin
-			</a>
-		</div>
 	);
 }
 
