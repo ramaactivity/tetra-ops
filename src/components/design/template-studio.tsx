@@ -1,8 +1,11 @@
 "use client";
 
 import {
+	BookPlus,
 	ExternalLink,
+	FileDown,
 	ImagePlus,
+	Images,
 	LayoutTemplate,
 	Maximize2,
 	MoreHorizontal,
@@ -35,6 +38,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import {
 	deleteDesignTemplate,
+	gantiFotoContoh,
+	masukKatalog,
 	setKatalogKodeLengkap,
 	syncBoothTemplates,
 	updateDesignTemplate,
@@ -81,6 +86,7 @@ const STATUS = [
 	["tampil", "Tampil di portal"],
 	["sembunyi", "Disembunyikan"],
 	["unggulan", "Unggulan"],
+	["tanpa_kode", "Belum masuk katalog"],
 ] as const;
 
 const chip = (on: boolean) =>
@@ -142,7 +148,9 @@ export function TemplateStudio({
 					? !t.is_active
 					: status === "unggulan"
 						? t.featured
-						: true,
+						: status === "tanpa_kode"
+							? !t.kode
+							: true,
 		)
 		.filter((t) =>
 			`${t.kode ?? ""} ${t.name} ${t.category ?? ""}`
@@ -282,7 +290,8 @@ export function TemplateStudio({
 								Link galeri katalog untuk klien
 							</p>
 							<p className="type-caption text-muted-foreground">
-								Tidak muncul di website. Kirim ke klien kalau perlu.
+								Tidak muncul di website. Kirim link atau PDF-nya ke klien kalau
+								perlu. PDF selalu ikut isi katalog terbaru.
 							</p>
 						</div>
 						<a
@@ -293,6 +302,15 @@ export function TemplateStudio({
 						>
 							<ExternalLink className="size-4" aria-hidden />
 							Buka
+						</a>
+						<a
+							href={`${katalogUrl}/pdf`}
+							target="_blank"
+							rel="noopener"
+							className="border-border-default hover:bg-secondary inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium"
+						>
+							<FileDown className="size-4" aria-hidden />
+							PDF
 						</a>
 						<button
 							type="button"
@@ -511,6 +529,20 @@ export function TemplateStudio({
 											<DropdownMenuItem onClick={() => setEditing(t)}>
 												<Pencil className="size-4" /> Ubah nama, kode & tema
 											</DropdownMenuItem>
+											{!t.kode && (
+												<DropdownMenuItem
+													onClick={() => run(() => masukKatalog(t.id))}
+												>
+													<BookPlus className="size-4" /> Masukkan ke katalog
+												</DropdownMenuItem>
+											)}
+											{t.source === "manual" && (
+												<DropdownMenuItem
+													onClick={() => run(() => gantiFotoContoh(t.id))}
+												>
+													<Images className="size-4" /> Ganti foto contoh
+												</DropdownMenuItem>
+											)}
 											<DropdownMenuItem
 												variant="destructive"
 												onClick={async () => {

@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { isiFotoContoh } from "@/lib/design/fill-preview";
 import { normalKode, ukuranKode } from "@/lib/design/template-name";
 import { nomorKlienUtama } from "@/lib/portal/core";
 import {
@@ -354,7 +356,7 @@ export async function createDesignTemplate(raw: unknown): Promise<Result> {
 			};
 		}
 	}
-	const { error } = await createAdminClient()
+	const { data: baru, error } = await createAdminClient()
 		.from("design_templates")
 		.insert({
 			name: p.data.name,
@@ -368,13 +370,83 @@ export async function createDesignTemplate(raw: unknown): Promise<Result> {
 			booth_layout_id: p.data.boothLayoutId || null,
 			booth_preset_id: p.data.boothPresetId || null,
 			kode: k.kode,
-		});
+		})
+		.select("id")
+		.single();
 	if (error) {
 		if (error.code === "23505") await r2Delete([p.data.previewPath]);
 		return { ok: false, error: kodeDobel(error, k.kode) };
 	}
+	// Contoh berisi foto acara dibuat setelah respons terkirim (unggah massal tetap cepat).
+	after(async () => {
+		const r = await isiFotoContoh(baru.id as string);
+		if (!r.ok)
+			console.error("[createDesignTemplate] isi foto", baru.id, r.error);
+	});
 	revalidatePath("/design/templates");
 	return { ok: true };
+}
+
+/** Ganti foto di contoh desain (pilihan foto acak baru dari tema yang sama). */
+export async function gantiFotoContoh(
+	id: string,
+): Promise<Result & { note?: string }> {
+	await requireOwnerLevel();
+	if (!z.uuid().safeParse(id).success)
+		return { ok: false, error: "Template tidak ditemukan." };
+	const r = await isiFotoContoh(id, crypto.randomUUID());
+	if (!r.ok) return r;
+	if (!r.filled)
+		return {
+			ok: false,
+			error:
+				"Frame ini tidak punya kotak foto transparan, jadi tidak bisa diisi otomatis.",
+		};
+	revalidatePath("/design/templates");
+	return { ok: true, note: "Foto contoh diganti" };
+}
+
+/**
+ * Masukkan template ke katalog: kode berikutnya untuk ukurannya (mis. 2R-86),
+ * urutan paling belakang, langsung tampil.
+ */
+export async function masukKatalog(
+	id: string,
+): Promise<Result & { note?: string }> {
+	await requireOwnerLevel();
+	if (!z.uuid().safeParse(id).success)
+		return { ok: false, error: "Template tidak ditemukan." };
+	const admin = createAdminClient();
+	const [{ data: t }, { data: semua }] = await Promise.all([
+		admin
+			.from("design_templates")
+			.select("frame_size, kode")
+			.eq("id", id)
+			.maybeSingle(),
+		admin.from("design_templates").select("kode, sort").not("kode", "is", null),
+	]);
+	if (!t) return { ok: false, error: "Template tidak ditemukan." };
+	if (t.kode) return { ok: false, error: `Sudah di katalog (${t.kode}).` };
+	const awal = t.frame_size === "polaroid" ? "PL" : (t.frame_size as string);
+	const nomor = (semua ?? [])
+		.map((r) => r.kode as string)
+		.filter((k) => k.startsWith(`${awal}-`))
+		.map((k) => Number.parseInt(k.slice(3), 10) || 0);
+	const kode = `${awal}-${String(Math.max(0, ...nomor) + 1).padStart(2, "0")}`;
+	const sort =
+		Math.max(0, ...(semua ?? []).map((r) => (r.sort as number) ?? 0)) + 1;
+	const { error } = await admin
+		.from("design_templates")
+		.update({
+			kode,
+			sort,
+			is_active: true,
+			updated_at: new Date().toISOString(),
+		})
+		.eq("id", id);
+	if (error) return { ok: false, error: kodeDobel(error, kode) };
+	revalidatePath("/design/templates");
+	return { ok: true, note: `Masuk katalog sebagai ${kode}` };
 }
 
 export async function setDesignTemplateActive(

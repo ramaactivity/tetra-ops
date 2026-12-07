@@ -4,6 +4,7 @@ import {
 } from "@/components/design/template-studio";
 import { Container } from "@/components/layout/container";
 import { portalBase } from "@/lib/app-url";
+import { shownPath } from "@/lib/design/template-name";
 import { signedUrls } from "@/lib/portal/design-server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export default async function DesignTemplatesPage() {
 			supabase
 				.from("design_templates")
 				.select(
-					"id, kode, name, category, frame_size, orientation, preview_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at",
+					"id, kode, name, category, frame_size, orientation, preview_path, preview_filled_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at",
 				)
 				.order("featured", { ascending: false })
 				.order("sort")
@@ -41,9 +42,7 @@ export default async function DesignTemplatesPage() {
 	const cfg = new Map((katalog ?? []).map((r) => [r.key as string, r.value]));
 	const rows = data ?? [];
 	const urls = await signedUrls(
-		rows
-			.map((t) => t.preview_path as string | null)
-			.filter((p): p is string => !!p),
+		rows.map((t) => shownPath(t)).filter((p): p is string => !!p),
 	);
 	const usage = new Map<string, number>();
 	for (const u of used ?? [])
@@ -68,7 +67,7 @@ export default async function DesignTemplatesPage() {
 		orientation: t.orientation as string,
 		url:
 			(t.preview_url as string | null) ??
-			(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
+			(shownPath(t) ? (urls.get(shownPath(t) as string) ?? null) : null),
 		source: t.source as "manual" | "booth",
 		text_mode: t.text_mode as "native" | "baked",
 		slot_count: (t.slot_count as number | null) ?? null,
