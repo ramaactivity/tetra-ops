@@ -61,6 +61,14 @@
 > Sisa audit 6 hukum HERMES (docs HERMES AUDIT-6-HUKUM-BOOKING-WEB-2026-12-07.md): venue "Boleh menyusul" vs missingForDp,
 > done.tsx "Lengkapi 3 data", nama pengirim di form DP, copy "Gratis".
 >
+> **Update 2026-12-07 (malam) — sisa katalog dibereskan (3374d0b7):** template baru otomatis dibuatkan contoh berisi
+> foto (src/lib/design/fill-preview.ts via after() di createDesignTemplate; slot = area transparan; foto dari R2
+> `templates/_contoh/<sesi>_<n>.jpg`, daftar sesi & tema di file itu; tema dari kode katalog → kategori → kata di nama;
+> sudah diuji unggah asli di produksi). Menu template: "Ganti foto contoh" + "Masukkan ke katalog" (kode berikutnya per
+> ukuran); chip "Belum masuk katalog" (16 template). PDF katalog dari sistem: `/katalog/<token>/pdf` (15 hlm A4, ±4,7 MB,
+> cache R2 `templates/_katalog/`, dingin ±17 dtk), tombol PDF di Template Frame — PDF bot di VPS masih versi lama, perlu
+> diganti sesi HERMES (atau bot kirim link galeri). 2R-10 diisi manual (kotak foto berwarna, bukan transparan).
+>
 > **Update 2026-12-07 (sore) — katalog frame selesai + galeri online + contoh berisi foto:** 49 kode gambar PDF diperbesar
 > ulang pakai AI (Real-ESRGAN animevideov3; tagline mungil tetap tak terbaca, di sumber pun begitu). Saklar
 > `design.katalog_kode_lengkap` ON. Galeri rahasia `booking.tetraphoto.com/katalog/<token>` (30d08650, 12dce33c): token di
