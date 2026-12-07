@@ -6,6 +6,19 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 (4) — booking v5.1 + v5.3 LIVE (274af0f5, 39c13f16, c9c86cce, a19aca4e):** DR-095 izin foto
+> (events.photo_consent, tampil + bisa diisi admin; crash detail event tanpa venue diperbaiki). v5.1: token ukuran HP
+> T/H/R di steps-kit (acuan Atapura), grup daftar ala iOS, berat 700/800 hilang, Sheet bersama di ui.tsx; ringkasan
+> uang dikelompokkan + baris **Pelunasan paling lambat H-1** (x.lunasStr), layar sukses langkah 4 "Lunasi sebelum acara",
+> S&K jadi lembar di halaman (SYARAT di content.ts = sumber yang sama dengan /booking/syarat). v5.3 layar paket = **menu
+> GoFood** (chip kategori Terlaris/Spot tematik/Tanpa booth, urutan tetap Photobooth Cetak → Mingle → Video 360 → Photo
+> Stage) + **lembar varian ala Shopee** (fitur, pilihan Photo Stage gabung/saja, chip durasi, jumlah booth, harga di tombol)
+> — **layar durasi dihapus dari alur**. Rama minta pola marketplace juga di halaman lain; keputusannya "sesuai rekomendasi":
+> NEXT berurutan B Ringkasan → Checkout ala Shopee/Tokopedia, C Sukses → "Menunggu pembayaran", D halaman bayar DP/lunas di
+> /akun/booking/[kode] (pilih rekening ala metode bayar + status ala lacak pesanan; belum kena v5.1), A Tambahan → topping
+> GoFood. Rancangan: docs/design/booking-v5-alur-hp.md (v5.2/v5.3). Pertanyaan terbuka ke Rama: target pelunasan internal
+> H-3 (kartu kesiapan/digest) vs H-1 klien; S&K website §8 opt-out vs centang opt-in. Booking demo 846R9W/MHJ3Y6 dibiarkan.
+>
 > **Update 2026-12-07 (3) — booking v5 M1 LIVE (a8dcf38a, 9dfc09f7):** layar Ukuran cetak = satu alas bergaris cm (cetakan
 > terpilih skala asli di pojok 0, ukuran lain garis putus-putus di bawahnya, angka cm di sumbu; pil bersegmen; "Lihat N contoh
 > desain" membuka lembar bawah). Backdrop jadi layar sendiri untuk semua booth; layar info desain & dashboard dihapus dari
