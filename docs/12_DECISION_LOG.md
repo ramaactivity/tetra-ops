@@ -2057,3 +2057,22 @@ Bot WA sudah mengumpulkan data acara di chat, lalu klien harus mengetik ulang se
 4. Membuka link tidak membuat sesi. Sesi dibuat setelah booking hanya kalau nomor belum punya booking lain (link diteruskan tak membuka dasbor/harga lama).
 5. Satu fungsi `createBookingLink` untuk bot & admin; idempoten per kartu Booking Masuk (link lama dicabut, isian digabung). Booking web ditautkan ke kartunya (`booking_inbox.client_booking_id`).
 6. NEXT: kartu Booking Masuk (garis status, edit isian oleh admin, buat/kirim ulang/cabut, penanda nyangkut 24 jam) + baris corong — kolom `created_by`, `opened_at`, `used_at` sudah ada.
+
+## DR-095: Izin foto acara ditampilkan Tetra (Rama 7 Des 2026)
+
+### Context
+Rama minta centang izin foto di form booking. Centangnya sudah ada (`client_bookings.detail.izin_portofolio`), tapi teksnya
+"untuk portofolio", nilainya tidak tampil di admin, dan hilang saat booking web dikonversi jadi event.
+
+### Decision
+1. Kolom `events.photo_consent boolean` (NULL = belum ditanya, true = boleh, false = tidak). Migration
+   `20261207b_event_photo_consent.sql` (aditif, sudah diterapkan). Event lama tetap NULL (25 event bertaut booking web tidak
+   punya data izin — tidak ada isian mundur).
+2. Konversi booking web (`portal-admin` → `createBooking`, jalur yang sama dengan form) membawa izin: dicentang → boleh,
+   tidak dicentang → tidak, kunci tidak ada → belum ditanya.
+3. Form booking admin: pilihan "Foto boleh ditampilkan" (Belum ditanya · Boleh · Tidak) untuk booking dari chat; tampil di
+   detail event (kartu Klien & Acara). Kunci tidak dikirim (bot, MCP lama) = kolom tidak disentuh.
+4. Teks ke klien halus, tanpa kata "promosi" (Rama: "biar klien tidak terintimidasi"): "Boleh, beberapa foto dari acaraku ikut
+   ditampilkan di Instagram dan galeri Tetra Photobooth. Opsional." Tidak tercentang otomatis (UU PDP: izin dari klien).
+5. Catatan terbuka: pasal 8 S&K website masih model "boleh kecuali klien menolak" — beda dengan centang opsional; perlu
+   keputusan Rama sebelum diselaraskan.

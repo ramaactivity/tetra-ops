@@ -150,6 +150,9 @@ async function bookingFormData(s: Sub): Promise<FormData> {
 		include_flashdisk_pouch: "on",
 		addons_json: JSON.stringify(b.addons),
 		guest_card_design: d.guest_card_design ?? "",
+		// Centang izin foto di wizard (opsional): dicentang = boleh, tidak = tidak diizinkan; booking lama tanpa kunci = belum ditanya.
+		photo_consent:
+			d.izin_portofolio === undefined ? "" : d.izin_portofolio ? "yes" : "no",
 	};
 	// Dipesan WO/vendor (DR-028): channel vendor + skema komisi default kontaknya,
 	// sama seperti form booking mengisi otomatis dari master vendor.

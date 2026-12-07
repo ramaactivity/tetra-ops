@@ -93,6 +93,19 @@ const BookingInputSchema = z.object({
 		.max(400)
 		.optional()
 		.transform((v) => (v === undefined ? undefined : parseInstagram(v))),
+	// Izin foto ditampilkan Tetra: "yes" | "no" | "" (belum ditanya). undefined = tidak dikirim.
+	photo_consent: z
+		.enum(["yes", "no", ""])
+		.optional()
+		.transform((v) =>
+			v === undefined
+				? undefined
+				: v === "yes"
+					? true
+					: v === "no"
+						? false
+						: null,
+		),
 	// WA pemilik acara bila beda dari pembooking (client_wa). undefined = tidak dikirim.
 	klien_wa: z
 		.string()
@@ -371,6 +384,7 @@ const FORM_KEYS = [
 	"client_org",
 	"event_title",
 	"client_instagram",
+	"photo_consent",
 	"klien_wa",
 	"client_wa",
 	"service_type",
@@ -437,6 +451,9 @@ function parseFormData(formData: FormData) {
 			? raw.client_instagram
 			: undefined,
 		klien_wa: formData.has("klien_wa") ? raw.klien_wa : undefined,
+		photo_consent: formData.has("photo_consent")
+			? raw.photo_consent
+			: undefined,
 		include_flashdisk_pouch: formData.get("include_flashdisk_pouch") === "on",
 		event_date_is_estimate: formData.get("event_date_is_estimate") === "on",
 	});
@@ -924,6 +941,9 @@ function buildEventPayload(
 			: {}),
 		...(input.klien_wa !== undefined
 			? { klien_wa: input.klien_wa || null }
+			: {}),
+		...(input.photo_consent !== undefined
+			? { photo_consent: input.photo_consent }
 			: {}),
 		client_wa: input.client_wa,
 		service_type: input.service_type,

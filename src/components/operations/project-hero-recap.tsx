@@ -69,7 +69,8 @@ interface ProjectHeroRecapProps {
 	endTime: string | null;
 	/** Raw events.session_segments JSONB — drives the multi-sesi (jeda) display. */
 	sessionSegments?: unknown;
-	venueName: string;
+	/** venue_name boleh kosong (venue menyusul) — jangan anggap selalu terisi. */
+	venueName: string | null;
 	venueCity: string | null;
 	venueAddress: string | null;
 	packageName: string | null;
@@ -254,8 +255,9 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 					<div className="mt-4 space-y-2.5 border-t border-border-subtle pt-4">
 						<RecapLine
 							icon={MapPin}
-							primary={venueName}
+							primary={venueName || "Venue belum diisi"}
 							secondary={venueDetail || null}
+							muted={!venueName}
 						/>
 						<RecapLine icon={Package2} primary={packageName ?? "—"} />
 						<RecapLine

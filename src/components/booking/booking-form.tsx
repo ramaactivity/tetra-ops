@@ -107,6 +107,7 @@ const FIELD_LABELS: Record<string, string> = {
 	client_wa: "WA Pembooking",
 	client_email: "Email Klien",
 	client_instagram: "Instagram klien",
+	photo_consent: "Foto boleh ditampilkan",
 	klien_wa: "WA klien",
 	service_type: "Jenis layanan",
 	package_id: "Paket",
@@ -254,6 +255,8 @@ export type BookingFormDefaults = Partial<{
 	event_title: string;
 	/** "@a, @b" — disimpan sebagai events.client_instagram (tanpa @). */
 	client_instagram: string;
+	/** events.photo_consent: "yes" | "no" | "" (belum ditanya). */
+	photo_consent: string;
 	client_wa: string;
 	/** WA pemilik acara bila beda dari pembooking (mis. lewat WO). */
 	klien_wa: string;
@@ -650,6 +653,7 @@ export function BookingForm({
 	const [clientInstagram, setClientInstagram] = useState(
 		get("client_instagram"),
 	);
+	const [photoConsent, setPhotoConsent] = useState(get("photo_consent", ""));
 	const [klienWa, setKlienWa] = useState(get("klien_wa"));
 	const [clientName, setClientName] = useState(get("client_name"));
 	const [clientNameTouched, setClientNameTouched] = useState(() => {
@@ -2696,6 +2700,39 @@ export function BookingForm({
 								spellCheck={false}
 								className={inputClass}
 							/>
+						</Field>
+
+						<Field
+							label="Foto boleh ditampilkan"
+							name="photo_consent"
+							error={err("photo_consent")}
+							tooltip="Izin klien supaya beberapa foto acaranya boleh ditampilkan di Instagram & galeri Tetra. Booking dari web terisi otomatis dari centang klien."
+							hint="Kalau klien belum ditanya, biarkan Belum ditanya."
+						>
+							<div className="flex flex-wrap gap-2">
+								{(
+									[
+										["", "Belum ditanya"],
+										["yes", "Boleh"],
+										["no", "Tidak"],
+									] as const
+								).map(([v, l]) => (
+									<button
+										key={v || "none"}
+										type="button"
+										onClick={() => setPhotoConsent(v)}
+										aria-pressed={photoConsent === v}
+										className={`h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+											photoConsent === v
+												? "border-transparent bg-foreground text-background"
+												: "border-border-default bg-card hover:bg-secondary"
+										}`}
+									>
+										{l}
+									</button>
+								))}
+							</div>
+							<input type="hidden" name="photo_consent" value={photoConsent} />
 						</Field>
 
 						<Field

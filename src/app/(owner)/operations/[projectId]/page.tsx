@@ -113,7 +113,7 @@ export default async function EventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, client_email, client_instagram, is_compliment,
+			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, client_email, client_instagram, photo_consent, is_compliment,
 			pic_name, pic_wa, pic_contact_id, extra_pics,
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
@@ -1016,6 +1016,15 @@ export default async function EventDetailPage({
 										</span>
 									</DetailRow>
 								) : null}
+								<DetailRow label="Foto boleh ditampilkan">
+									{event.photo_consent === true ? (
+										"Boleh"
+									) : event.photo_consent === false ? (
+										"Tidak"
+									) : (
+										<span className="text-muted-foreground">Belum ditanya</span>
+									)}
+								</DetailRow>
 								{event.client_email && (
 									<DetailRow label="Email">
 										<a
