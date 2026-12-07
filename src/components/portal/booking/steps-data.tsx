@@ -72,7 +72,7 @@ export function TitleStep({ x }: { x: Ctx }) {
 					onKeyDown={x.onEnter}
 					maxLength={40}
 					enterKeyHint="next"
-					placeholder={x.ev ? `Contoh: ${x.ev.ph}` : "Contoh: Rina & Dimas"}
+					placeholder={x.ev ? `Contoh: ${x.ev.ph}` : "Contoh: Kamu & Dia"}
 					aria-label="Nama di cetakan"
 					aria-invalid={!!err}
 					style={{

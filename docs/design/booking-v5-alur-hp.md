@@ -200,3 +200,22 @@ Rama minta pola marketplace dipakai juga di halaman lain. Urutan yang gua pilih:
   (draf memang tidak mengunci slot).
 - Linimasa ala lacak pesanan: Booking terkirim → Lengkapi data & bayar DP → Tanggal terkunci →
   Lunasi sebelum acara. Satu ajakan utama: "Lengkapi data & bayar DP" (Hick, Peak-End).
+
+### v5.5 — upload bukti DP langsung + perayaan DP diterima (Rama 7 Des 2026, pola BadminFun)
+
+Rama: "foto cetak keluar dari printer paling atas di halaman terakhir jelek banget" · "harus ada
+tombol upload buat kirim bukti DP via web, ga cuma lewat WA, kaya di BadminFun" · "setelah admin klik
+konfirmasi harusnya ada halaman pemberitahuan bahwa sudah dikonfirmasi" · contoh nama pakai istilah
+lucu ("Kamu & Dia"), bukan nama orang.
+
+- **Layar sukses**: hero printer dihapus di HP (ruang untuk bayar, Hick); di laptop cetakan tampil
+  sebagai kartu tenang tanpa printer. Urutan kartu ala BadminFun: kode → DP minimal → rekening + Salin
+  → tombol utama **Upload bukti transfer** (pilih foto/PDF → pratinjau nama file → Kirim bukti).
+  Selesai kirim: "Bukti DP terkirim, tinggal dicek admin", tombol jadi "Lihat booking saya".
+  Tanpa sesi (klien lama lewat link bot) → pesan + tombol masuk. Chat WA tetap ada sebagai cadangan.
+- Logika upload satu sumber (`proof.ts`): dipakai layar sukses dan kartu DP di halaman akun.
+- **Perayaan DP diterima** (halaman akun): sekali per booking per HP (localStorage), hanya kalau
+  booking resmi, acara belum lewat, dan pembayaran pertama event tercatat ≤ 14 hari lalu
+  (`events.created_at` tidak dipakai: ikut ter-reset impor, event yang sudah selesai pun "dibuat 5 Des"). Isi: "DP diterima, tanggalmu terkunci!", tanggal
+  & paket, ajakan berikutnya (pilih desain frame). Peak-End: momen puncak setelah bayar.
+- Contoh nama "Rina & Dimas" → "Kamu & Dia".

@@ -158,7 +158,12 @@ export type Props = {
 	signedName: string | null;
 	adminWa: string | null;
 	/** Rekening penerima DP (bank_accounts default terima). */
-	bank?: { bank: string; number: string; holder: string } | null;
+	bank?: {
+		id: string;
+		bank: string;
+		number: string;
+		holder: string;
+	} | null;
 	/** Template Frame aktif (pratinjau bertanda tangan). Kosong = pakai tema contoh. */
 	templates?: Array<{
 		id: string;

@@ -5,38 +5,19 @@
  * bisa disalin, nominal DP besar, batas bayar, lalu langkah berikutnya seperti
  * lacak pesanan. Puncak = cetakan bernama acaranya, akhir = satu tombol (Peak-End).
  */
-import { Check, Copy, Lock } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, FileCheck, Lock, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 import "./booking.css";
 import { Logo } from "./intro";
+import { proofError, sendDpProof } from "./proof";
 import { col, R, T } from "./steps-kit";
-import { B, Cta, Dot, INK, mono, PrintPreview, Rekening } from "./ui";
+import { B, Cta, Dot, ErrLine, INK, mono, PrintPreview, Rekening } from "./ui";
 import type { Ctx } from "./use-booking";
 
 // ── Sukses ──────────────────────────────────────────────────────────────────
 
 export function Done({ x }: { x: Ctx }) {
-	const open = () => x.router.push(`/akun/booking/${x.code}`);
-	const chat = x.adminWa
-		? `https://wa.me/${x.adminWa}?text=${encodeURIComponent(`Halo Tetra, saya baru booking dengan kode ${x.code}.`)}`
-		: null;
-	const chatLink = (
-		<a
-			href={chat ?? undefined}
-			target="_blank"
-			rel="noopener noreferrer"
-			style={{
-				height: 44,
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				fontSize: 14,
-				fontWeight: 500,
-			}}
-		>
-			Chat admin di WhatsApp
-		</a>
-	);
+	const [sent, setSent] = useState(false);
 	return (
 		<>
 			<div className="only-m">
@@ -46,53 +27,11 @@ export function Done({ x }: { x: Ctx }) {
 						flex: 1,
 						minHeight: 0,
 						overflowY: "auto",
-						display: "flex",
-						flexDirection: "column",
 						background: "#F2F3EF",
+						padding: "24px 16px 170px",
 					}}
 				>
-					<div
-						style={{
-							height: 230,
-							flex: "none",
-							position: "relative",
-							overflow: "hidden",
-							borderBottom: B,
-							background: "#D9E8DF",
-						}}
-					>
-						<div
-							style={{
-								position: "absolute",
-								left: 40,
-								right: 40,
-								top: 14,
-								height: 16,
-								borderRadius: 8,
-								background: INK,
-								zIndex: 2,
-							}}
-						/>
-						<div
-							style={{
-								position: "absolute",
-								left: 0,
-								right: 0,
-								top: 22,
-								bottom: 0,
-								overflow: "hidden",
-								display: "flex",
-								justifyContent: "center",
-							}}
-						>
-							<div className="emerge">
-								<PrintPreview {...x.pv} zoom={0.66} rot="0deg" />
-							</div>
-						</div>
-					</div>
-					<div style={{ padding: "20px 16px 150px" }}>
-						<Body x={x} />
-					</div>
+					<Body x={x} sent={sent} />
 				</div>
 				<div
 					style={{
@@ -104,14 +43,10 @@ export function Done({ x }: { x: Ctx }) {
 							"10px 16px max(16px, calc(8px + env(safe-area-inset-bottom)))",
 						background: "#F2F3EF",
 						borderTop: B,
-						display: "flex",
-						flexDirection: "column",
-						gap: 4,
 						zIndex: 3,
 					}}
 				>
-					<Cta onClick={open}>Lengkapi data &amp; kirim bukti DP</Cta>
-					{chat && chatLink}
+					<Actions x={x} sent={sent} onSent={() => setSent(true)} />
 				</div>
 			</div>
 			<div className="only-d">
@@ -123,45 +58,29 @@ export function Done({ x }: { x: Ctx }) {
 						gridTemplateColumns: "600px minmax(0,1fr)",
 					}}
 				>
+					{/* Kartu cetakan tenang (tanpa printer): kenang-kenangan, bukan fokus. */}
 					<div
 						style={{
 							position: "relative",
 							overflow: "hidden",
 							borderRight: B,
 							background: "#D9E8DF",
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							justifyContent: "center",
+							gap: 14,
 						}}
 					>
-						<div style={{ position: "absolute", left: 56, top: 28, zIndex: 3 }}>
+						<div style={{ position: "absolute", left: 56, top: 28 }}>
 							<Logo h={24} />
 						</div>
-						<div
-							style={{
-								position: "absolute",
-								left: 90,
-								right: 90,
-								top: 130,
-								height: 20,
-								borderRadius: 10,
-								background: INK,
-								zIndex: 2,
-							}}
-						/>
-						<div
-							style={{
-								position: "absolute",
-								left: 0,
-								right: 0,
-								top: 140,
-								bottom: 0,
-								overflow: "hidden",
-								display: "flex",
-								justifyContent: "center",
-							}}
-						>
-							<div className="emerge">
-								<PrintPreview {...x.pv} zoom={1.35} rot="0deg" />
-							</div>
+						<div className="emerge">
+							<PrintPreview {...x.pv} zoom={1.1} rot="-2deg" />
 						</div>
+						<span style={{ ...T.kecil, color: "#3C705B" }}>
+							Contoh cetakan acaramu
+						</span>
 					</div>
 					<div
 						className="step-f"
@@ -176,9 +95,8 @@ export function Done({ x }: { x: Ctx }) {
 						}}
 					>
 						<div style={col(16, { width: "100%", maxWidth: 480 })}>
-							<Body x={x} />
-							<Cta onClick={open}>Lengkapi data &amp; kirim bukti DP</Cta>
-							{chat && chatLink}
+							<Body x={x} sent={sent} />
+							<Actions x={x} sent={sent} onSent={() => setSent(true)} />
 						</div>
 					</div>
 				</div>
@@ -187,7 +105,156 @@ export function Done({ x }: { x: Ctx }) {
 	);
 }
 
-function Body({ x }: { x: Ctx }) {
+const SESI_HABIS = "Sesi berakhir. Masuk lagi, ya.";
+
+/**
+ * Tombol bawah ala BadminFun: Upload bukti transfer → pratinjau file → Kirim.
+ * Bukti masuk antrean admin yang sama dengan halaman akun (proof.ts).
+ */
+function Actions({
+	x,
+	sent,
+	onSent,
+}: {
+	x: Ctx;
+	sent: boolean;
+	onSent: () => void;
+}) {
+	const fileRef = useRef<HTMLInputElement>(null);
+	const [file, setFile] = useState<File | null>(null);
+	const [err, setErr] = useState("");
+	const [busy, setBusy] = useState(false);
+	const open = () => x.router.push(`/akun/booking/${x.code}`);
+	const chat = x.adminWa
+		? `https://wa.me/${x.adminWa}?text=${encodeURIComponent(`Halo Tetra, saya baru booking dengan kode ${x.code}.`)}`
+		: null;
+	const pick = (f: File | undefined) => {
+		if (fileRef.current) fileRef.current.value = "";
+		if (!f) return;
+		const e = proofError(f);
+		setErr(e ?? "");
+		if (!e) setFile(f);
+	};
+	const send = async () => {
+		if (!file || !x.bank || !x.code) return;
+		setBusy(true);
+		setErr("");
+		try {
+			await sendDpProof(x.code, file, x.dp, x.bank.id);
+			onSent();
+		} catch (e) {
+			setErr(e instanceof Error ? e.message : "Gagal mengirim. Coba lagi, ya.");
+		}
+		setBusy(false);
+	};
+	return (
+		<div style={col(8)}>
+			<input
+				ref={fileRef}
+				type="file"
+				accept="image/*,application/pdf"
+				hidden
+				onChange={(e) => pick(e.target.files?.[0])}
+			/>
+			{file && !sent && (
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						gap: 10,
+						padding: "8px 8px 8px 12px",
+						border: B,
+						borderRadius: R.grup,
+						background: "#FCFCFA",
+					}}
+				>
+					<FileCheck size={18} strokeWidth={2} aria-hidden />
+					<span
+						style={{
+							...T.sub,
+							color: INK,
+							flex: 1,
+							minWidth: 0,
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap",
+						}}
+					>
+						{file.name}
+					</span>
+					<button
+						type="button"
+						onClick={() => fileRef.current?.click()}
+						disabled={busy}
+						style={{
+							height: 36,
+							padding: "0 14px",
+							border: B,
+							borderRadius: 999,
+							background: "#FCFCFA",
+							fontSize: 13,
+							fontWeight: 500,
+						}}
+					>
+						Ganti
+					</button>
+				</div>
+			)}
+			{err && (
+				<ErrLine
+					text={
+						err === SESI_HABIS
+							? "Masuk dulu pakai nomor WhatsApp-mu, lalu kirim buktinya dari halaman booking."
+							: err
+					}
+				/>
+			)}
+			{sent || !x.bank ? (
+				<Cta onClick={open}>
+					{sent ? "Lihat booking saya" : "Lengkapi data & kirim bukti DP"}
+				</Cta>
+			) : err === SESI_HABIS ? (
+				<Cta onClick={open}>Masuk untuk kirim bukti</Cta>
+			) : file ? (
+				<Cta onClick={send} disabled={busy}>
+					{busy ? "Mengirim bukti…" : `Kirim bukti · ${x.dpStr}`}
+				</Cta>
+			) : (
+				<Cta onClick={() => fileRef.current?.click()}>
+					<span
+						style={{
+							display: "inline-flex",
+							alignItems: "center",
+							gap: 8,
+						}}
+					>
+						<Upload size={18} strokeWidth={2} aria-hidden />
+						Upload bukti transfer
+					</span>
+				</Cta>
+			)}
+			{chat && (
+				<a
+					href={chat}
+					target="_blank"
+					rel="noopener noreferrer"
+					style={{
+						height: 40,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						fontSize: 14,
+						fontWeight: 500,
+					}}
+				>
+					Chat admin di WhatsApp
+				</a>
+			)}
+		</div>
+	);
+}
+
+function Body({ x, sent }: { x: Ctx; sent: boolean }) {
 	const [copied, setCopied] = useState(false);
 	const copy = () => {
 		navigator.clipboard?.writeText(x.code ?? "").then(() => {
@@ -203,10 +270,19 @@ function Body({ x }: { x: Ctx }) {
 		},
 		{
 			t: "Transfer DP & kirim bukti",
-			s: "Lengkapi nama acara & venue, lalu unggah bukti transfer.",
-			now: true,
+			s: sent
+				? "Bukti terkirim, tinggal dicek admin."
+				: "Transfer ke rekening di atas, lalu upload buktinya di sini.",
+			done: sent,
+			now: !sent,
 		},
-		{ t: "Tanggal terkunci", s: "Begitu admin memverifikasi DP kamu." },
+		{
+			t: "Tanggal terkunci",
+			s: sent
+				? "Admin sedang mengecek. Kabarnya lewat WhatsApp."
+				: "Begitu admin memverifikasi DP kamu.",
+			now: sent,
+		},
 		{
 			t: "Lunasi sebelum acara",
 			s: x.lunasStr
@@ -222,7 +298,11 @@ function Body({ x }: { x: Ctx }) {
 				</span>
 				<span style={col(2)}>
 					<h1 style={{ margin: 0, ...T.judul }}>Booking terkirim!</h1>
-					<span style={T.sub}>Menunggu pembayaran DP</span>
+					<span style={T.sub}>
+						{sent
+							? "Bukti DP terkirim · tinggal dicek admin"
+							: "Menunggu pembayaran DP"}
+					</span>
 				</span>
 			</div>
 			{/* Kartu bayar ala "Menunggu Pembayaran": kode + nominal + batas (Miller: 3 kelompok). */}

@@ -2,6 +2,7 @@ import { Briefcase, Eye, Sparkles, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MON3, PKG } from "@/components/portal/booking/content";
+import { DpDiterima } from "@/components/portal/booking/dp-diterima";
 import {
 	type BankInfo,
 	DataAcara,
@@ -184,7 +185,7 @@ export default async function BookingDetailPage({
 			? admin
 					.from("events")
 					.select(
-						"project_id, grand_total, total_paid, remaining_balance, due_date, design_status, vendor_commission_mode",
+						"project_id, grand_total, total_paid, remaining_balance, due_date, design_status, vendor_commission_mode, firstPay:payments(created_at)",
 					)
 					.eq("id", b.event_id)
 					.maybeSingle()
@@ -244,6 +245,7 @@ export default async function BookingDetailPage({
 		due_date: string | null;
 		design_status: string | null;
 		vendor_commission_mode: string | null;
+		firstPay: Array<{ created_at: string }> | null;
 	} | null;
 	const product = catalog.products.find((p) => p.category === b.service_type);
 	// Dashboard bersama WO ↔ klien: siapa membayar & siapa melihat harga.
@@ -1415,6 +1417,27 @@ export default async function BookingDetailPage({
 			chatUrl={chat}
 			guideHref={`${base}?${tab === "ringkasan" ? "" : `tab=${tab}&`}panduan=1`}
 		>
+			{/* DP baru diterima (pembayaran pertama ≤14 hari, acara belum lewat) →
+			    pemberitahuan sekali per HP. events.created_at tidak dipakai: ikut ter-reset impor. */}
+			{resmi &&
+				days >= 0 &&
+				(ev?.firstPay ?? []).some(
+					(p) => Date.now() - Date.parse(p.created_at) < 14 * 86_400_000,
+				) &&
+				!(ev?.firstPay ?? []).some(
+					(p) => Date.now() - Date.parse(p.created_at) >= 14 * 86_400_000,
+				) && (
+					<DpDiterima
+						code={b.public_code}
+						date={dShort}
+						pkg={pkgName}
+						next={
+							designDone
+								? { label: "Lihat booking", href: base }
+								: { label: "Lanjut pilih desain frame", href: to("desain") }
+						}
+					/>
+				)}
 			<Onboarding
 				role={
 					b.role === "wo"

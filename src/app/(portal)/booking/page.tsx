@@ -40,7 +40,7 @@ export default async function BookingPage({
 		// Rekening DP (sama dengan halaman akun): tampil + Salin di layar sukses.
 		createAdminClient()
 			.from("bank_accounts")
-			.select("bank_name, account_number, account_holder")
+			.select("id, bank_name, account_number, account_holder")
 			.eq("is_active", true)
 			.eq("account_kind", "bank")
 			.not("account_number", "is", null)
@@ -112,6 +112,7 @@ export default async function BookingPage({
 			bank={
 				bank.data
 					? {
+							id: bank.data.id as string,
 							bank: bank.data.bank_name as string,
 							number: bank.data.account_number as string,
 							holder: bank.data.account_holder as string,

@@ -21,16 +21,12 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
-import {
-	requestProofUpload,
-	saveBookingDetail,
-	submitDpTransfer,
-} from "@/lib/actions/portal-booking";
-import { compressImage } from "@/lib/crew/image-compression";
+import { saveBookingDetail } from "@/lib/actions/portal-booking";
 import { type Detail, parseInstagram } from "@/lib/portal/core";
 import "./booking.css";
 import { GUESTS } from "./content";
 import { dig, waFmt } from "./logic";
+import { proofError, sendDpProof } from "./proof";
 import {
 	B,
 	Cta,
@@ -51,7 +47,6 @@ export type BankInfo = {
 } | null;
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
-const PROOF_OK = /\.(jpe?g|png|heic|heif|webp|pdf)$/i;
 
 /**
  * Data acara di dashboard klien: 3 data wajib sebelum DP (= missingForDp di
@@ -236,14 +231,9 @@ export function DpCard({
 
 	function pick(f: File | undefined) {
 		if (!f) return;
-		if (!PROOF_OK.test(f.name))
-			return setFileErr(
-				"Format belum didukung. Pakai JPG, PNG, HEIC, atau PDF.",
-			);
-		if (f.size > 10 * 1048576)
-			return setFileErr("File lebih dari 10 MB. Coba kompres dulu.");
-		setFileErr("");
-		setFile(f);
+		const err = proofError(f);
+		setFileErr(err ?? "");
+		if (!err) setFile(f);
 	}
 
 	async function send() {
@@ -251,25 +241,7 @@ export function DpCard({
 		setBusy(true);
 		setFileErr("");
 		try {
-			const f =
-				file.type.startsWith("image/") && file.type !== "image/heic"
-					? await compressImage(file, { targetMaxBytes: 2 * 1024 * 1024 })
-					: file;
-			const up = await requestProofUpload(code, { type: f.type, size: f.size });
-			if (!up.ok) throw new Error(up.error);
-			const put = await fetch(up.uploadUrl, {
-				method: "PUT",
-				body: f,
-				headers: { "content-type": f.type },
-			});
-			if (!put.ok)
-				throw new Error("Upload bukti gagal. Cek koneksi lalu coba lagi.");
-			const r = await submitDpTransfer(code, {
-				amount: dp,
-				bankAccountId: bank.id,
-				path: up.path,
-			});
-			if (!r.ok) throw new Error(r.error);
+			await sendDpProof(code, file, dp, bank.id);
 			setDone(true);
 			router.refresh();
 		} catch (e) {

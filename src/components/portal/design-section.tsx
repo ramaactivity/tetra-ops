@@ -277,7 +277,7 @@ function DesignCard({
 									[
 										"teks_frame",
 										auto ? "Teks utama" : "Teks di frame",
-										"mis. Rina & Dimas",
+										"mis. Kamu & Dia",
 									],
 									...(auto
 										? ([

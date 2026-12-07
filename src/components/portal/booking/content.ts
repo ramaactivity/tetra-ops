@@ -65,10 +65,10 @@ export const EVENTS: EventKind[] = [
 		label: "Wedding",
 		icon: Heart,
 		tint: "#F7E7DD",
-		ph: "Rina & Dimas",
+		ph: "Kamu & Dia",
 		kicker: "THE WEDDING OF",
 		rec: ["photostage_combo", "Cocok untuk wedding"],
-		ideas: ["Rina & Dimas", "The Wedding of R & D"],
+		ideas: ["Kamu & Dia", "The Wedding of K & D"],
 	},
 	{
 		id: "eng",
@@ -76,10 +76,10 @@ export const EVENTS: EventKind[] = [
 		label: "Engagement",
 		icon: Gem,
 		tint: "#F7E7DD",
-		ph: "Rina & Dimas",
+		ph: "Kamu & Dia",
 		kicker: "ENGAGEMENT OF",
 		rec: ["photobooth_classic", "Cocok untuk engagement"],
-		ideas: ["Rina & Dimas", "The Wedding of R & D"],
+		ideas: ["Kamu & Dia", "Akhirnya Dilamar!"],
 	},
 	{
 		id: "bday",
@@ -87,10 +87,10 @@ export const EVENTS: EventKind[] = [
 		label: "Ulang tahun / Sweet 17",
 		icon: Cake,
 		tint: "#EEF0EB",
-		ph: "Sweet 17 Karina",
+		ph: "Sweet 17 Si Paling Ultah",
 		kicker: "",
 		rec: ["magazine_combo", "Cocok untuk ulang tahun"],
-		ideas: ["Sweet 17 Karina", "Happy Birthday Alya"],
+		ideas: ["Sweet 17 Si Paling Ultah", "Happy Birthday Bestie"],
 	},
 	{
 		id: "corp",
@@ -123,7 +123,7 @@ export const EVENTS: EventKind[] = [
 		ph: "Wisuda Angkatan 2026",
 		kicker: "",
 		rec: ["photobooth_classic", "Cocok untuk wisuda"],
-		ideas: ["Rina & Dimas", "The Wedding of R & D"],
+		ideas: ["Wisuda Angkatan 2026", "Akhirnya Wisuda!"],
 	},
 	{
 		id: "gov",
@@ -156,7 +156,7 @@ export const EVENTS: EventKind[] = [
 		ph: "Nama acaramu",
 		kicker: "",
 		rec: ["photobooth_classic", "Paling laris"],
-		ideas: ["Rina & Dimas", "The Wedding of R & D"],
+		ideas: ["Nama acaramu", "Momen Seru Kita"],
 	},
 ];
 
