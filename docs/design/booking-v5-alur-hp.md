@@ -49,3 +49,91 @@ Dihapus dari urutan: layar "info desain" dan "info dashboard" (tidak menanyakan 
 - **M2**: jalur A "Cek data dari chat" + layar sukses = form DP + aturan venue + nama pengirim.
 - **M3**: kartu Booking Masuk untuk link (status, edit isian admin, kirim ulang/cabut, penanda nyangkut) + baris corong.
 Tiap milestone diuji di HP 390 & 360 dulu (ketuk sungguhan sampai kirim pakai nomor demo), baru desktop 1230.
+
+---
+
+# v5.1 — Audit ukuran & sistem huruf HP (7 Des 2026, menunggu ACC Rama)
+
+Pemicu: Rama 7 Des — "chip dan pill terlalu besar untuk mobile, tidak proporsional, teks tidak punya hierarki & aturan
+tipografi yang jelas, layout berantakan, AI slop; cek Atapura Ops". Acuan: `~/Proyek/Atapura Ops/DESIGN.md` (sistem HP yang
+sudah lolos penilaian Rama setelah versi pertama dinilai 3/10 karena "huruf & komponen terlalu besar, memaksakan tampilan
+desktop di HP") + enam hukum (`~/.claude/HUKUM-DESAIN.md`).
+
+## Temuan (dihitung dari kode `src/components/portal/booking/*`, dipotret di 390 px)
+| Hal | Sekarang | Masalah |
+|---|---|---|
+| Ukuran huruf | **19 ukuran** (10–76 px); 11 ukuran berdesakan di 12–20 | Selisih 1–2 px = tidak terbaca sebagai tingkat. Isi teks HP 15–19 px (Atapura: isi maks 15) |
+| Bobot huruf | **600 dipakai 140×, 400 hanya 1×**, ada 800 | Semua tebal → tidak ada yang menonjol (Hick: mata harus memilih sendiri) |
+| Tinggi kontrol | **11 tinggi** (40/44/46/48/50/52/54/56/58/60/64) | Tombol bawah 56, isian 54 (teks 17), chip jam 52 (teks 17), baris durasi 58, swatch 64 |
+| Radius / jarak | **15 radius**, **17 nilai jarak** | Tidak ada token; tiap layar mengarang angkanya sendiri |
+| Kepala layar HP | Pita pastel ±190 px (22% layar) + label fase kapital + judul 25 + sub + **thumbnail cetakan yang sama di 10 layar** | Dekorasi berulang memakan layar; thumbnail = frame tampil dobel (keluhan Rama sebelumnya) |
+| Jenis acara | Kartu 2 kolom ±128 px, 8 pilihan → harus digulir | Hick/Fitts: pilihan terpotong di bawah lipatan |
+| Kotak dalam kotak | Panel warna kain di dalam daftar kartu; tiap pilihan kartu bergaris sendiri | Atapura melarang; pakai grup daftar (gaya Pengaturan iOS) |
+| Ringkasan | Link "Ubah" diulang 12× | Kebisingan; konvensi iOS = seluruh baris bisa diketuk + chevron |
+
+## Usulan sistem (satu sumber: token di `steps-kit.ts`, semua layar memakainya)
+
+### Huruf — hierarki dari ukuran & warna, bukan ketebalan (Miller, Hick)
+| Token | HP (ukuran/baris, bobot) | Dipakai untuk |
+|---|---|---|
+| `judul` | 22 / 28, 600, −0,02em | Pertanyaan layar (maks 2 baris) |
+| `bagian` | 17 / 22, 600 | Judul lembar bawah, judul kelompok besar, total |
+| `baris` | 15 / 20, 500 | Nama pilihan (paket, jam, backdrop, tambahan) |
+| `isi` | 14 / 20, 400 | Teks biasa, tombol kecil, chip pilihan |
+| `sub` | 13 / 18, 400, abu #5A6166 | Keterangan di bawah nama pilihan |
+| `kecil` | 12 / 16, 400–500 | Harga per jam, meta, label sumbu |
+| `mini` | 11 / 14, 600 | Badge/chip status saja |
+| isian | 16 px | Semua kolom ketik (iOS tidak zoom) |
+
+Bobot: 400 teks · 500 label · 600 judul. **Tidak pernah 700+.** Angka uang tabular.
+
+### Ukuran kontrol (Fitts: ±44 px area, zona jempol)
+| Kontrol | Sekarang | Usulan |
+|---|---|---|
+| Tombol utama (bar bawah) | 56, teks 16 | **48**, teks 15/600 |
+| Tombol kecil di kartu / Ubah | 38–44 | **36** pill, teks 14/500 (area sentuh 44 lewat jarak) |
+| Kolom isian | 54, teks 17 | **48**, teks 16, radius 14 |
+| Chip pilihan (jam, kota, jumlah tamu) | 40–52, teks 14–17 | **36**, teks 14/500, jarak antar-chip 8 |
+| Kontrol bersegmen (ukuran cetak) | 48 | **36** (Atapura 32; ini keputusan utama layarnya) |
+| Baris pilihan (durasi, backdrop, ringkasan) | kartu 58–76 bergaris | **baris 52** dalam satu grup putih bergaris rambut |
+| Petak jenis acara | ±128 | **64** (ikon 20 di lingkaran 36 + label 14/500) → 8 pilihan muat tanpa gulir |
+| Kotak ikon | 46 | **36** |
+| Swatch warna kain | 64 | **44** |
+
+### Bentuk & jarak (Gestalt kedekatan: jarak dalam kelompok ≤ separuh jarak antarkelompok)
+- Radius **3 saja**: pill (tombol, chip) · 20 (lembar bawah, kartu utama) · 14 (grup daftar, isian, petak).
+- Tepi layar 16 · antar bagian 24 · dalam kelompok 8–10 · padding kartu 14.
+- Tanpa kotak di dalam kotak: di dalam grup, pemisah = garis rambut atau jarak.
+
+### Kerangka layar HP
+```
+┌──────────────────────────────┐
+│ ←      ● ━━ ○ ○   Tanya admin│ bilah 48 px (Jakob: kembali kiri, bantuan kanan)
+│ Mau cetak ukuran apa?        │ judul 22, di latar halaman (tanpa pita pastel, tanpa thumbnail)
+│ Harga sama untuk semua ukuran│ sub 13 — maks 3 lapis: judul · sub · isi
+│                              │
+│ [isi layar: satu keputusan]  │
+│                              │
+├──────────────────────────────┤
+│ Total Rp2.500.000  DP Rp500rb│ 13 px
+│ [        Lanjut         ]    │ 48 px, zona jempol (Fitts)
+└──────────────────────────────┘
+```
+Kepala turun dari ±190 px ke ±110 px. Cetakan contoh hanya tampil di layar yang membahasnya (Ukuran cetak, Nama di cetakan),
+bukan di setiap kepala (anti dobel).
+
+### Per hukum
+- **Jakob** — pola iOS yang sudah dihafal: bilah atas (kembali/bantuan), grup daftar ala Pengaturan, baris bisa diketuk + chevron
+  di ringkasan, kontrol bersegmen, lembar dari bawah. Keunikan Tetra tetap di warna, foto, dan cetakan contoh.
+- **Hick** — satu layar satu keputusan; judul jelas lebih besar dari isi; satu tombol utama gelap; pilihan lain netral.
+- **Miller** — maks 3 lapis teks; 7 tingkat huruf saja (bukan 19); daftar panjang dikelompokkan.
+- **Postel** — isian 16 px menerima format bebas (nomor WA dengan spasi/+62); layar tahan nama panjang (judul 2 baris, baris
+  dipotong rapi) dan HP 360 px.
+- **Fitts** — semua target ≥44 px area; aksi utama di bar bawah; yang jarang (Belum tahu, Ubah) dikecilkan tapi tetap ≥44 area.
+- **Peak-End** — tidak berubah dari M2: puncak "tanggalmu kami tahan", akhir "bukti DP terkirim".
+
+### Lingkup & batas
+- Berlaku untuk semua layar wizard HP + layar sukses + lembar bawah. Desktop ikut token yang sama untuk komponen bersama;
+  tata letak desktop (panel kiri) tidak dirombak di putaran ini.
+- Tidak mengubah alur/urutan layar (itu M1/M2).
+- Diverifikasi: potret sebelum/sesudah tiap layar di 390 & 360, ketuk sampai kirim, lalu 1230.

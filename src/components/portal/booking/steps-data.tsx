@@ -1299,7 +1299,8 @@ export function ReviewStep({ x }: { x: Ctx }) {
 			>
 				<span style={box(s.portfolio)}>{s.portfolio ? "✓" : ""}</span>
 				<span style={{ fontSize: 14, lineHeight: 1.45 }}>
-					Boleh, Tetra memakai foto dari acaraku untuk portofolio.{" "}
+					Boleh, Tetra Photobooth memakai foto dari acaraku untuk promosi,
+					misalnya diposting di Instagram dan media sosial Tetra.{" "}
 					<span style={{ color: "#5A6166" }}>Opsional.</span>
 				</span>
 			</button>
