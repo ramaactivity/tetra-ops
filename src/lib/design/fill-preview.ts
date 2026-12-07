@@ -149,20 +149,149 @@ const hash = (s: string) => {
 	return h;
 };
 
-/** N foto untuk N slot: satu sesi yang cukup panjang, dipilih berdasarkan seed. */
-export function pilihFoto(tema: Tema, n: number, seed: string): string[] {
+/**
+ * Kotak wajah per foto (deteksi Vision macOS, 7 Des 2026): [x0, y0, x1, y1,
+ * tinggi wajah rata-rata], 0..1 dari kiri-atas. Wajah kecil di belakang dibuang.
+ * Foto baru di templates/_contoh wajib ikut didaftarkan di sini.
+ */
+type Fokus = [number, number, number, number, number];
+export const FOKUS: Record<string, Fokus> = {
+	"4x8DDM4wrc_1": [0.016, 0.347, 0.974, 0.576, 0.131],
+	"4x8DDM4wrc_2": [0.016, 0.286, 0.967, 0.569, 0.127],
+	"4x8DDM4wrc_3": [0.023, 0.313, 0.925, 0.551, 0.127],
+	"7HWJwEHLR5_1": [0.116, 0.247, 0.802, 0.598, 0.138],
+	"7HWJwEHLR5_2": [0.092, 0.265, 0.895, 0.598, 0.147],
+	"7HWJwEHLR5_3": [0.109, 0.253, 0.909, 0.617, 0.146],
+	"9zyS8MtYmp_1": [0.44, 0.268, 0.628, 0.435, 0.119],
+	CHrgPA8PeR_1: [0.244, 0.404, 0.775, 0.572, 0.109],
+	EuPkznZ3z2_1: [0.365, 0.349, 0.556, 0.539, 0.091],
+	EuPkznZ3z2_2: [0.33, 0.437, 0.555, 0.556, 0.097],
+	EuPkznZ3z2_3: [0.445, 0.422, 0.615, 0.526, 0.091],
+	EuPkznZ3z2_4: [0.364, 0.285, 0.615, 0.558, 0.096],
+	EvSQXrm2Hp_1: [0.099, 0.256, 0.949, 0.761, 0.163],
+	FaX263DfDm_1: [0.379, 0.256, 0.615, 0.427, 0.129],
+	HQ9f4jLvH6_1: [0.176, 0.219, 0.772, 0.388, 0.124],
+	HQ9f4jLvH6_2: [0.207, 0.215, 0.797, 0.397, 0.128],
+	HQ9f4jLvH6_3: [0.196, 0.246, 0.813, 0.447, 0.137],
+	HQ9f4jLvH6_4: [0.185, 0.309, 0.757, 0.644, 0.149],
+	HeZaXv2RL8_1: [0.221, 0.278, 0.722, 0.435, 0.137],
+	HeZaXv2RL8_2: [0.166, 0.274, 0.69, 0.426, 0.13],
+	HeZaXv2RL8_3: [0.201, 0.276, 0.691, 0.436, 0.134],
+	JznXgKNBQE_1: [0.379, 0.235, 0.632, 0.435, 0.117],
+	JznXgKNBQE_2: [0.383, 0.293, 0.525, 0.414, 0.111],
+	JznXgKNBQE_3: [0.387, 0.284, 0.523, 0.418, 0.109],
+	JznXgKNBQE_4: [0.37, 0.276, 0.508, 0.435, 0.104],
+	MRJjYRRw7x_1: [0.128, 0.223, 0.954, 0.634, 0.169],
+	MRJjYRRw7x_2: [0.056, 0.194, 0.982, 0.59, 0.16],
+	P6dVPfNsP4_1: [0.138, 0.193, 0.957, 0.694, 0.151],
+	P6dVPfNsP4_2: [0.101, 0.199, 0.961, 0.685, 0.149],
+	PTCg5X4JKF_1: [0.418, 0.328, 0.666, 0.525, 0.128],
+	PTCg5X4JKF_2: [0.412, 0.327, 0.624, 0.523, 0.118],
+	RFZ34NCMdf_1: [0.145, 0.225, 0.886, 0.484, 0.12],
+	RFZ34NCMdf_2: [0.127, 0.202, 0.91, 0.502, 0.129],
+	RFZ34NCMdf_3: [0.152, 0.22, 0.923, 0.49, 0.127],
+	UmpFZVdYeJ_1: [0.267, 0.25, 0.69, 0.467, 0.116],
+	UmpFZVdYeJ_2: [0.228, 0.258, 0.664, 0.473, 0.118],
+	UmpFZVdYeJ_3: [0.288, 0.254, 0.668, 0.463, 0.115],
+	VhCeMczMNc_1: [0.402, 0.21, 0.601, 0.447, 0.116],
+	XFsFyzPqTg_1: [0.214, 0.411, 0.798, 0.669, 0.159],
+	XFsFyzPqTg_2: [0.232, 0.396, 0.821, 0.669, 0.163],
+	YJW64yq9K7_1: [0.321, 0.32, 0.797, 0.775, 0.145],
+	YJW64yq9K7_2: [0.321, 0.314, 0.723, 0.714, 0.135],
+	aGL7xfkr5N_1: [0.47, 0.345, 0.545, 0.458, 0.113],
+	dSyQ3xsfjf_1: [0.391, 0.278, 0.659, 0.714, 0.114],
+	dSyQ3xsfjf_2: [0.382, 0.293, 0.632, 0.713, 0.115],
+	dSyQ3xsfjf_3: [0.405, 0.307, 0.631, 0.713, 0.114],
+	dnkmnu56YU_1: [0.425, 0.319, 0.605, 0.508, 0.109],
+	fXrwGtGz9K_1: [0.382, 0.3, 0.654, 0.577, 0.113],
+	fXrwGtGz9K_2: [0.391, 0.305, 0.634, 0.582, 0.111],
+	fXrwGtGz9K_3: [0.432, 0.301, 0.639, 0.606, 0.113],
+	gJMsX3CEct_1: [0.321, 0.383, 0.717, 0.577, 0.146],
+	gJMsX3CEct_2: [0.353, 0.375, 0.802, 0.587, 0.149],
+	gJMsX3CEct_3: [0.269, 0.433, 0.868, 0.742, 0.169],
+	jHB69qVd47_1: [0.298, 0.262, 0.638, 0.628, 0.104],
+	jHB69qVd47_2: [0.326, 0.269, 0.612, 0.651, 0.099],
+	jHB69qVd47_3: [0.341, 0.267, 0.634, 0.636, 0.098],
+	jHB69qVd47_4: [0.341, 0.272, 0.628, 0.641, 0.1],
+	n8UT2g9ULc_1: [0.037, 0.316, 0.999, 0.789, 0.155],
+	nAw3EEP4AG_1: [0.047, 0.282, 0.928, 0.836, 0.161],
+	npdtZML9Dy_1: [0.34, 0.283, 0.708, 0.576, 0.174],
+	npdtZML9Dy_2: [0.35, 0.286, 0.695, 0.587, 0.176],
+	qu9yHxYqqn_1: [0.354, 0.435, 0.641, 0.618, 0.14],
+	rPTQWccMwK_1: [0.35, 0.326, 0.672, 0.483, 0.128],
+	rPTQWccMwK_2: [0.346, 0.395, 0.668, 0.606, 0.146],
+	wgntYNE2Kf_1: [0.412, 0.322, 0.594, 0.503, 0.097],
+	wgntYNE2Kf_2: [0.408, 0.324, 0.588, 0.494, 0.093],
+	wgntYNE2Kf_3: [0.403, 0.339, 0.6, 0.484, 0.081],
+	wgntYNE2Kf_4: [0.438, 0.335, 0.546, 0.517, 0.096],
+	yr2Fw4qUKM_1: [0.403, 0.333, 0.588, 0.522, 0.125],
+	z4fpJLnrMb_1: [0.403, 0.355, 0.567, 0.519, 0.103],
+};
+const RASIO_FOTO = 1.5; // semua foto contoh 3:2 mendatar
+
+/** Rombongan muat di slot beraspek a (lebar/tinggi): wajah + bahu ≤ bagian foto yang tampak. */
+const muat = (k: string, a: number) => {
+	const f = FOKUS[k];
+	return !f || f[2] - f[0] + f[4] * 1.2 <= Math.min(1, a / RASIO_FOTO);
+};
+
+/**
+ * Foto untuk slot-slot sebuah frame (aspek per slot). Multi-slot = satu sesi
+ * beruntun supaya terlihat seperti hasil cetak asli. Diutamakan foto yang
+ * rombongannya muat di bentuk slot (slot tegak → pasangan, bukan rombongan lebar).
+ */
+export function pilihFoto(tema: Tema, aspek: number[], seed: string): string[] {
 	const pool = POOL[tema];
 	const h = hash(seed);
-	if (n <= 1) {
-		const shots = pool.flatMap((id) =>
+	const n = Math.max(1, aspek.length);
+	if (n === 1) {
+		const semua = pool.flatMap((id) =>
 			Array.from({ length: SESI[id] }, (_, i) => `${id}_${i + 1}`),
 		);
-		return [shots[h % shots.length]];
+		const pas = semua.filter((k) => muat(k, aspek[0] ?? 1));
+		const pakai = pas.length ? pas : semua;
+		return [pakai[h % pakai.length]];
 	}
+	const ambil = (id: string) =>
+		Array.from({ length: n }, (_, i) => `${id}_${(i % SESI[id]) + 1}`);
 	const cukup = pool.filter((id) => SESI[id] >= n);
-	const pakai = cukup.length ? cukup : pool;
-	const id = pakai[h % pakai.length];
-	return Array.from({ length: n }, (_, i) => `${id}_${(i % SESI[id]) + 1}`);
+	const kandidat = cukup.length ? cukup : pool;
+	const pas = kandidat.filter((id) =>
+		ambil(id).every((k, i) => muat(k, aspek[i])),
+	);
+	const pakai = pas.length ? pas : kandidat;
+	return ambil(pakai[h % pakai.length]);
+}
+
+/**
+ * Jendela potong foto pw×ph untuk slot w×h: wajah di tengah mendatar, garis
+ * wajah ±40% dari atas, diperbesar sampai 1,3× kalau rombongannya kecil.
+ */
+export function potong(
+	pw: number,
+	ph: number,
+	w: number,
+	h: number,
+	f?: Fokus,
+): { k: number; x: number; y: number } {
+	const k0 = Math.max(w / pw, h / ph);
+	let k = k0 * 1.08;
+	if (f) {
+		const lebar = (f[2] - f[0] + f[4] * 1.2) * pw;
+		const tinggi = (f[3] - f[1] + f[4] * 2.5) * ph;
+		k = Math.min(k0 * 1.3, Math.max(k0, (w * 0.7) / lebar));
+		k = Math.max(k0, Math.min(k, h / tinggi));
+	}
+	const cw = w / k;
+	const ch = h / k;
+	const cx = f ? ((f[0] + f[2]) / 2) * pw : pw / 2;
+	const cy = f ? ((f[1] + f[3]) / 2) * ph : ph * 0.42;
+	const jepit = (v: number, max: number) => Math.min(Math.max(0, v), max);
+	return {
+		k,
+		x: jepit(cx - cw / 2, pw - cw),
+		y: jepit(cy - ch * 0.4, ph - ch),
+	};
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -217,7 +346,9 @@ const DET = 4; // deteksi slot di 1/4 resolusi: cukup akurat, ~16× lebih ringan
 /** Frame (PNG transparan) + foto → webp berisi foto. null = tidak ada slot transparan. */
 export async function susunContoh(
 	frame: Uint8Array,
-	fotoUntuk: (n: number) => Promise<Uint8Array[]>,
+	fotoUntuk: (
+		aspek: number[],
+	) => Promise<{ bytes: Uint8Array; fokus?: Fokus }[]>,
 ): Promise<Buffer | null> {
 	const base = await sharp(frame)
 		.resize(LONG, LONG, { fit: "inside", withoutEnlargement: true })
@@ -234,9 +365,9 @@ export async function susunContoh(
 		.toBuffer();
 	const slots = cariSlot(new Uint8Array(alpha), dw, dh);
 	if (!slots.length) return null;
-	const fotos = await fotoUntuk(slots.length);
 	const sx = W / dw;
 	const sy = H / dh;
+	const fotos = await fotoUntuk(slots.map((s) => (s.w * sx) / (s.h * sy)));
 	const layers = await Promise.all(
 		slots.map(async (s, i) => {
 			// Lebihkan 1 piksel deteksi supaya tepi antialias tidak menyisakan garis putih.
@@ -244,18 +375,19 @@ export async function susunContoh(
 			const top = Math.max(0, Math.floor((s.y - 1) * sy));
 			const w = Math.min(W - left, Math.ceil((s.w + 2) * sx));
 			const h = Math.min(H - top, Math.ceil((s.h + 2) * sy));
-			const img = sharp(fotos[i % fotos.length]);
+			const foto = fotos[i % fotos.length];
+			const img = sharp(foto.bytes);
 			const m = await img.metadata();
 			const pw = m.width ?? w;
 			const ph = m.height ?? h;
-			const k = Math.max(w / pw, h / ph) * 1.08; // sedikit zoom: buang pinggir backdrop
-			const rw = Math.ceil(pw * k);
-			const rh = Math.ceil(ph * k);
+			const { k, x, y } = potong(pw, ph, w, h, foto.fokus);
+			const rw = Math.max(w, Math.ceil(pw * k));
+			const rh = Math.max(h, Math.ceil(ph * k));
 			const input = await img
 				.resize(rw, rh)
 				.extract({
-					left: Math.floor((rw - w) / 2),
-					top: Math.min(rh - h, Math.floor((rh - h) * 0.42)), // wajah di sepertiga atas
+					left: Math.min(rw - w, Math.round(x * k)),
+					top: Math.min(rh - h, Math.round(y * k)),
 					width: w,
 					height: h,
 				})
@@ -296,13 +428,16 @@ export async function isiFotoContoh(
 	);
 	let out: Buffer | null;
 	try {
-		out = await susunContoh(frame.bytes, async (n) => {
-			const keys = pilihFoto(tema, n, seed ?? (t.id as string));
+		out = await susunContoh(frame.bytes, async (aspek) => {
+			const keys = pilihFoto(tema, aspek, seed ?? (t.id as string));
 			const got = await Promise.all(
 				keys.map((k) => r2Get(`templates/_contoh/${k}.jpg`)),
 			);
 			if (got.some((g) => !g)) throw new Error("Foto contoh tidak terbaca.");
-			return got.map((g) => (g as { bytes: Uint8Array }).bytes);
+			return got.map((g, i) => ({
+				bytes: (g as { bytes: Uint8Array }).bytes,
+				fokus: FOKUS[keys[i]],
+			}));
 		});
 	} catch (e) {
 		console.error("[isiFotoContoh]", id, e);

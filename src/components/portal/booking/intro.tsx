@@ -617,9 +617,14 @@ export function Logo({ h }: { h: number }) {
 		<img
 			src="/portal/tetra-logo.png"
 			alt="tetra"
+			// width:max-content membuat Safari iPhone memakai lebar asli (900px) → logo gepeng.
+			// Lebar ikut rasio file; flex-start supaya tidak ditarik selebar kolom flex.
 			style={{
 				height: h,
-				width: "max-content",
+				width: "auto",
+				aspectRatio: "900 / 454",
+				alignSelf: "flex-start",
+				flexShrink: 0,
 				filter: "invert(1)",
 				position: "relative",
 				zIndex: 2,

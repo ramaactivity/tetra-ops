@@ -127,7 +127,14 @@ export function PrintPreview({
 				<img
 					src="/portal/tetra-logo.png"
 					alt=""
-					style={{ height: 8, filter: "invert(1)", marginTop: 6 }}
+					style={{
+						height: 8,
+						width: "auto",
+						aspectRatio: "900 / 454",
+						alignSelf: "center",
+						filter: "invert(1)",
+						marginTop: 6,
+					}}
 				/>
 			)}
 		</div>

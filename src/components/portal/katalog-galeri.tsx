@@ -8,6 +8,7 @@
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import "./booking/booking.css";
+import { Logo } from "./booking/intro";
 import { H, inputStyle, link, T } from "./booking/steps-kit";
 import { Sheet } from "./booking/ui";
 
@@ -79,12 +80,7 @@ export function KatalogGaleri({
 				}}
 			>
 				<header style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-					{/* biome-ignore lint/performance/noImgElement: logo statis kecil. */}
-					<img
-						src="/portal/tetra-logo.png"
-						alt="tetra"
-						style={{ height: 22, width: "max-content", filter: "invert(1)" }}
-					/>
+					<Logo h={22} />
 					<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
 						<h1 style={{ margin: 0, ...T.judul }}>Katalog desain frame</h1>
 						<p style={{ margin: 0, ...T.sub }}>
