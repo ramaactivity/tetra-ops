@@ -22,9 +22,7 @@ import {
 	IconChip,
 	INK,
 	mono,
-	opt,
 	PrintPreview,
-	SEL,
 	Sheet,
 	Stepper,
 } from "./ui";
@@ -1027,264 +1025,381 @@ export function BackdropStep({ x }: { x: Ctx }) {
 // ── 3 Tambahan ──────────────────────────────────────────────────────────────
 
 export function AddStep({ x }: { x: Ctx }) {
-	// Snapbook: tier jumlah tamu = satu kartu + pilih varian (DR-091 P3 #18), bukan 5 kartu.
+	// Pola menu GoFood: satu daftar, baris teks kiri + gambar ikon kanan dengan
+	// tombol Tambah yang berubah jadi stepper. Snapbook = satu baris + lembar varian.
 	const tiers = x.adds.filter((a) => a.addon_group === "guest_cam");
+	const rows = x.adds.filter(
+		(a) => a.addon_group !== "guest_cam" || a.id === tiers[0]?.id,
+	);
+	const sheet = x.addOpen;
+	const close = () => x.setAddOpen(null);
+	const opened = x.adds.find((a) => a.id === sheet) ?? null;
 	return (
 		<div style={col(8, { padding: "8px 16px 140px" })}>
-			{x.adds.map((a) => {
-				if (a.addon_group === "guest_cam")
-					return a.id === tiers[0].id ? (
-						<SnapbookCard key={a.id} x={x} tiers={tiers} />
-					) : null;
-				const n = x.s.adds[a.id] ?? 0;
-				const open = x.addOpen === a.id;
-				return (
-					// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol teks kartu setara untuk keyboard.
-					<div
-						key={a.id}
-						onMouseEnter={() => x.setAddFocus(a.id)}
-						style={{
-							display: "flex",
-							gap: 12,
-							alignItems: "flex-start",
-							padding: "10px 12px",
-							border: B,
-							borderRadius: R.grup,
-							background: n ? "#D9E8DF" : "#FCFCFA",
-							boxShadow: n ? SEL : "none",
-							transition: "background 150ms,box-shadow 150ms",
-						}}
-					>
-						<IconChip icon={a.c.icon} tint={a.c.tint} />
-						<span style={col(2, { flex: 1, minWidth: 0 })}>
-							{/* Seluruh teks kartu = satu target ketuk untuk penjelasan (Fitts), bukan tautan kecil. */}
-							<button
-								type="button"
-								aria-expanded={open}
-								onClick={() => {
-									x.setAddOpen(open ? null : a.id);
-									x.setAddFocus(a.id);
-								}}
-								style={{
-									display: "flex",
-									flexDirection: "column",
-									alignItems: "flex-start",
-									gap: 2,
-									minHeight: 44,
-									width: "100%",
-									padding: 0,
-									border: 0,
-									background: "transparent",
-									color: "inherit",
-									textAlign: "left",
-								}}
-							>
-								<span style={T.baris}>{a.c.name}</span>
-								<span style={T.sub}>{a.c.benefit}</span>
-								<span
-									style={{
-										display: "flex",
-										gap: "4px 10px",
-										alignItems: "center",
-										flexWrap: "wrap",
-										marginTop: 2,
-									}}
-								>
-									<span style={{ ...mono, fontSize: 12 }}>{a.priceLine}</span>
-									<span
-										style={{
-											fontSize: 12,
-											fontWeight: 500,
-											textDecoration: "underline",
-											textUnderlineOffset: 2,
-										}}
-									>
-										{open ? "Tutup" : "Apa ini?"}
-									</span>
-								</span>
-							</button>
-							{open && (
-								<span
-									className="pop"
-									style={{
-										marginTop: 6,
-										padding: "10px 12px",
-										border: "1.5px solid #E1E4DE",
-										borderRadius: 12,
-										background: "#fcfcfa",
-										fontSize: 13,
-										lineHeight: 1.5,
-									}}
-								>
-									{a.c.desc}
-								</span>
-							)}
-						</span>
-						{n === 0 ? (
-							<button
-								type="button"
-								className="ico shrink"
-								aria-label={`Tambah ${a.c.name}`}
-								onClick={() => x.setAdd(a.id, a.min)}
-								style={
-									{
-										"--s": ".92",
-										flex: "none",
-										width: H.ikon,
-										height: H.ikon,
-										border: B,
-										borderRadius: 999,
-										background: "#fcfcfa",
-									} as CSSProperties
-								}
-							>
-								<Plus size={18} strokeWidth={2.5} aria-hidden />
-							</button>
-						) : (
+			<div style={group}>
+				{rows.map((a, i) =>
+					a.addon_group === "guest_cam" ? (
+						<SnapbookRow key={a.id} x={x} tiers={tiers} first={i === 0} />
+					) : (
+						<AddRow key={a.id} x={x} a={a} first={i === 0} />
+					),
+				)}
+			</div>
+			{sheet === "snapbook" && tiers.length > 0 && (
+				<SnapbookSheet x={x} tiers={tiers} onClose={close} />
+			)}
+			{opened && opened.addon_group !== "guest_cam" && (
+				<AddSheet x={x} a={opened} onClose={close} />
+			)}
+		</div>
+	);
+}
+
+type Add = Ctx["adds"][number];
+
+/** Gambar menu tambahan: ubin pastel + ikon di kartu putih (tanpa foto). */
+function AddThumb({ a, size = 72 }: { a: Add; size?: number }) {
+	const Icon = a.c.icon;
+	return (
+		<span
+			aria-hidden
+			style={{
+				width: size,
+				height: size,
+				flex: "none",
+				borderRadius: R.grup,
+				background: a.c.tint,
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+			}}
+		>
+			<span
+				style={{
+					width: Math.round(size * 0.56),
+					height: Math.round(size * 0.56),
+					borderRadius: 12,
+					background: "#FCFCFA",
+					boxShadow: "0 2px 8px -3px rgb(35 45 40 / 0.25)",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+				}}
+			>
+				<Icon size={Math.round(size * 0.3)} strokeWidth={1.8} />
+			</span>
+		</span>
+	);
+}
+
+/** Pil di bawah gambar: Tambah → stepper (seperti topping GoFood). */
+const pill = (on: boolean): CSSProperties => ({
+	height: 32,
+	padding: "0 14px",
+	borderRadius: 999,
+	border: on ? 0 : "1.5px solid #3C705B",
+	background: on ? "#3C705B" : "#FCFCFA",
+	color: on ? "#FCFCFA" : "#2F5A48",
+	fontSize: 13,
+	fontWeight: 600,
+	display: "inline-flex",
+	alignItems: "center",
+	gap: 4,
+	boxShadow: "0 2px 6px -2px rgb(35 45 40 / 0.2)",
+});
+
+function RowText({
+	name,
+	sub,
+	price,
+	onOpen,
+	label,
+}: {
+	name: string;
+	sub: string;
+	price: string;
+	onOpen: () => void;
+	label: string;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onOpen}
+			aria-label={label}
+			style={{
+				flex: 1,
+				minWidth: 0,
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "flex-start",
+				gap: 3,
+				padding: 0,
+				border: 0,
+				background: "transparent",
+				color: "inherit",
+				textAlign: "left",
+				minHeight: 44,
+			}}
+		>
+			<span style={T.baris}>{name}</span>
+			<span
+				style={{
+					...T.sub,
+					overflow: "hidden",
+					display: "-webkit-box",
+					WebkitLineClamp: 2,
+					WebkitBoxOrient: "vertical",
+				}}
+			>
+				{sub}
+			</span>
+			<span style={{ ...mono, fontSize: 14, fontWeight: 600, marginTop: 4 }}>
+				{price}
+			</span>
+		</button>
+	);
+}
+
+function AddRow({ x, a, first }: { x: Ctx; a: Add; first: boolean }) {
+	const n = x.s.adds[a.id] ?? 0;
+	const open = () => {
+		x.setAddOpen(a.id);
+		x.setAddFocus(a.id);
+	};
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; teks baris = tombol setara untuk keyboard.
+		<div
+			onMouseEnter={() => x.setAddFocus(a.id)}
+			style={{
+				...groupRow(n > 0, first),
+				alignItems: "flex-start",
+				gap: 14,
+				padding: "14px 14px 16px",
+			}}
+		>
+			<RowText
+				name={a.c.name}
+				sub={a.c.benefit}
+				price={a.priceLine}
+				onOpen={open}
+				label={`${a.c.name}. Lihat penjelasan`}
+			/>
+			<span
+				style={{
+					flex: "none",
+					width: 112,
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
+				}}
+			>
+				<AddThumb a={a} />
+				<span style={{ marginTop: -14 }}>
+					{n === 0 ? (
+						<button
+							type="button"
+							className="shrink"
+							aria-label={`Tambah ${a.c.name}`}
+							onClick={() => x.setAdd(a.id, a.min)}
+							style={pill(false)}
+						>
+							<Plus size={14} strokeWidth={2.5} aria-hidden />
+							Tambah
+						</button>
+					) : (
+						<span
+							style={{
+								display: "inline-flex",
+								borderRadius: 999,
+								background: "#FCFCFA",
+								boxShadow: "0 2px 6px -2px rgb(35 45 40 / 0.2)",
+							}}
+						>
 							<Stepper
 								label={a.c.name}
 								value={n}
-								w={36}
-								numW={n >= 100 ? 40 : 24}
+								w={34}
+								numW={n >= 100 ? 36 : 24}
 								onDec={() =>
 									x.setAdd(a.id, n - a.step < a.min ? 0 : n - a.step)
 								}
 								onInc={() => x.setAdd(a.id, n + a.step)}
 								incOff={a.max !== null && n >= a.max}
 							/>
-						)}
-					</div>
-				);
-			})}
+						</span>
+					)}
+				</span>
+			</span>
 		</div>
 	);
 }
 
-/** Satu kartu Snapbook; jumlah tamu dipilih sebagai varian (satu tier saja, aturan pickAddon). */
-function SnapbookCard({ x, tiers }: { x: Ctx; tiers: Ctx["adds"] }) {
-	const on = tiers.find((t) => (x.s.adds[t.id] ?? 0) > 0) ?? null;
-	const open = x.addOpen === "snapbook";
-	const focus = (on ?? tiers[0]).id;
-	const label = (t: (typeof tiers)[number]) =>
-		t.max_guests ? `${t.max_guests} tamu` : "Tak terbatas";
+/** Lembar detail ala GoFood: gambar, harga, penjelasan, satu tombol. */
+function AddSheet({ x, a, onClose }: { x: Ctx; a: Add; onClose: () => void }) {
+	const n = x.s.adds[a.id] ?? 0;
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; tombol teks kartu setara untuk keyboard.
-		<div
-			onMouseEnter={() => x.setAddFocus(focus)}
-			style={{
-				display: "flex",
-				flexDirection: "column",
-				gap: 12,
-				padding: "10px 12px",
-				border: B,
-				borderRadius: R.grup,
-				background: on ? "#D9E8DF" : "#FCFCFA",
-				boxShadow: on ? SEL : "none",
-				transition: "background 150ms,box-shadow 150ms",
-			}}
-		>
-			<div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-				<IconChip icon={tiers[0].c.icon} tint={tiers[0].c.tint} />
-				<span style={col(2, { flex: 1, minWidth: 0 })}>
-					<span style={T.baris}>Snapbook</span>
-					<span style={T.sub}>{tiers[0].c.benefit}</span>
-					<span
-						style={{
-							display: "flex",
-							gap: "4px 10px",
-							alignItems: "center",
-							flexWrap: "wrap",
-							marginTop: 2,
-						}}
-					>
-						<span style={{ ...mono, fontSize: 12 }}>
-							{on
-								? on.priceLine
-								: `mulai ${x.rp(Math.min(...tiers.map((t) => t.price)))}`}
-						</span>
-						<button
-							type="button"
-							aria-expanded={open}
-							onClick={() => {
-								x.setAddOpen(open ? null : "snapbook");
-								x.setAddFocus(focus);
-							}}
-							style={{
-								...link,
-								whiteSpace: "nowrap",
-								padding: "4px 0",
-								fontSize: 12,
-								textUnderlineOffset: 2,
-							}}
-						>
-							{open ? "Tutup" : "Apa ini?"}
-						</button>
+		<Sheet id="tambahan-detail" title={a.c.name} open onClose={onClose}>
+			<div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+				<AddThumb a={a} size={64} />
+				<span style={col(2, { minWidth: 0 })}>
+					<span style={{ ...mono, fontSize: 17, fontWeight: 600 }}>
+						{a.priceLine}
 					</span>
+					<span style={T.sub}>{a.c.benefit}</span>
 				</span>
 			</div>
-			{open && (
-				<span
-					className="pop"
-					style={{
-						padding: "10px 12px",
-						border: "1.5px solid #E1E4DE",
-						borderRadius: 12,
-						background: "#fcfcfa",
-						fontSize: 13,
-						lineHeight: 1.5,
+			<p style={{ margin: 0, ...T.isi }}>{a.c.desc}</p>
+			{n > 0 ? (
+				<div style={col(8)}>
+					<Cta onClick={onClose}>Selesai · {n} dipilih</Cta>
+					<button
+						type="button"
+						onClick={() => {
+							x.setAdd(a.id, 0);
+							onClose();
+						}}
+						style={{ ...link, height: 40, fontSize: 14 }}
+					>
+						Hapus dari pesanan
+					</button>
+				</div>
+			) : (
+				<Cta
+					onClick={() => {
+						x.setAdd(a.id, a.min);
+						onClose();
 					}}
 				>
-					{(on ?? tiers[0]).c.desc}
-				</span>
+					Tambah{a.price > 0 ? ` · ${x.rp(a.price * a.min)}` : ""}
+				</Cta>
 			)}
-			<fieldset
-				aria-label="Jumlah tamu Snapbook"
+		</Sheet>
+	);
+}
+
+const tamu = (t: Add) =>
+	t.max_guests ? `${t.max_guests} tamu` : "Tak terbatas";
+
+/** Snapbook: satu baris; jumlah tamu dipilih di lembar varian (satu tier saja, aturan pickAddon). */
+function SnapbookRow({
+	x,
+	tiers,
+	first,
+}: {
+	x: Ctx;
+	tiers: Add[];
+	first: boolean;
+}) {
+	const on = tiers.find((t) => (x.s.adds[t.id] ?? 0) > 0) ?? null;
+	const open = () => {
+		x.setAddOpen("snapbook");
+		x.setAddFocus((on ?? tiers[0]).id);
+	};
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: hover hanya mengganti penjelasan di panel kiri desktop; teks baris = tombol setara untuk keyboard.
+		<div
+			onMouseEnter={() => x.setAddFocus((on ?? tiers[0]).id)}
+			style={{
+				...groupRow(!!on, first),
+				alignItems: "flex-start",
+				gap: 14,
+				padding: "14px 14px 16px",
+			}}
+		>
+			<RowText
+				name="Snapbook"
+				sub={on ? `${tamu(on)} · ${tiers[0].c.benefit}` : tiers[0].c.benefit}
+				price={
+					on
+						? x.rp(on.price)
+						: `mulai ${x.rp(Math.min(...tiers.map((t) => t.price)))}`
+				}
+				onOpen={open}
+				label="Snapbook. Pilih jumlah tamu"
+			/>
+			<span
 				style={{
-					border: 0,
-					margin: 0,
-					padding: 0,
-					minWidth: 0,
-					display: "grid",
-					gridTemplateColumns: "repeat(auto-fill,minmax(100px,1fr))",
-					gap: 8,
+					flex: "none",
+					width: 112,
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
 				}}
 			>
-				{tiers.map((t) => {
-					const sel = on?.id === t.id;
-					return (
-						<button
-							key={t.id}
-							type="button"
-							aria-pressed={sel}
-							onClick={() => {
-								x.setAdd(t.id, sel ? 0 : 1);
-								x.setAddFocus(t.id);
-							}}
-							className="shrink"
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								alignItems: "flex-start",
-								gap: 2,
-								padding: "10px 10px",
-								border: B,
-								borderRadius: 14,
-								textAlign: "left",
-								...opt(sel),
-							}}
-						>
-							<span
-								style={{ fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }}
-							>
-								{label(t)}
-							</span>
-							<span style={{ ...mono, fontSize: 12, color: "#5A6166" }}>
-								{x.rp(t.price)}
-							</span>
-						</button>
-					);
-				})}
-			</fieldset>
+				<AddThumb a={tiers[0]} />
+				<button
+					type="button"
+					className="shrink"
+					onClick={open}
+					aria-label={on ? `Snapbook ${tamu(on)}, ubah` : "Pilih Snapbook"}
+					style={{ ...pill(!!on), marginTop: -14 }}
+				>
+					{on && <Check size={14} strokeWidth={3} aria-hidden />}
+					{on ? "Dipilih" : "Pilih"}
+				</button>
+			</span>
 		</div>
+	);
+}
+
+function SnapbookSheet({
+	x,
+	tiers,
+	onClose,
+}: {
+	x: Ctx;
+	tiers: Add[];
+	onClose: () => void;
+}) {
+	const on = tiers.find((t) => (x.s.adds[t.id] ?? 0) > 0) ?? null;
+	const [pick, setPick] = useState<string | null>(on?.id ?? null);
+	const t = tiers.find((v) => v.id === pick) ?? null;
+	const apply = () => {
+		// Satu panggilan: pickAddon mengnolkan tier saudara (beberapa setAdd beruntun saling timpa).
+		if (pick) {
+			x.setAdd(pick, 1);
+			x.setAddFocus(pick);
+		}
+		onClose();
+	};
+	return (
+		<Sheet id="snapbook-detail" title="Snapbook" open onClose={onClose}>
+			<div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+				<AddThumb a={tiers[0]} size={64} />
+				<span style={col(2, { minWidth: 0 })}>
+					<span style={{ ...mono, fontSize: 17, fontWeight: 600 }}>
+						{t
+							? x.rp(t.price)
+							: `mulai ${x.rp(Math.min(...tiers.map((v) => v.price)))}`}
+					</span>
+					<span style={T.sub}>{tiers[0].c.benefit}</span>
+				</span>
+			</div>
+			<p style={{ margin: 0, ...T.isi }}>{(t ?? tiers[0]).c.desc}</p>
+			<VarChips
+				label="Jumlah tamu"
+				items={tiers.map((v) => [v.id, tamu(v)] as [string, string])}
+				value={pick}
+				onPick={setPick}
+				cols={3}
+			/>
+			<div style={col(8)}>
+				<Cta onClick={apply} disabled={!pick}>
+					{t ? `Pakai Snapbook · ${x.rp(t.price)}` : "Pilih jumlah tamu dulu"}
+				</Cta>
+				{on && (
+					<button
+						type="button"
+						onClick={() => {
+							x.setAdd(on.id, 0);
+							onClose();
+						}}
+						style={{ ...link, height: 40, fontSize: 14 }}
+					>
+						Hapus Snapbook
+					</button>
+				)}
+			</div>
+		</Sheet>
 	);
 }

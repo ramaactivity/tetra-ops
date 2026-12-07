@@ -228,3 +228,13 @@ lucu ("Kamu & Dia"), bukan nama orang.
   isian polos, jalur upload sendiri) dihapus; upload lewat `proof.ts` untuk keduanya.
 - "Sedang dicek" → linimasa lacak pesanan: Bukti terkirim (tanggal · nominal) → Dicek admin → Tanggal
   terkunci (DP) / Kuitansi terbit (pelunasan). Jakob (pola lacak pesanan), Hick (satu tombol per keadaan).
+
+### v5.7 — Tambahan pola topping GoFood (A)
+
+- Satu daftar dikelompokkan (bukan kartu berbingkai per item). Baris: nama · manfaat (maks 2 baris) ·
+  harga di kiri; gambar ikon 72 di kanan dengan pil **Tambah** yang berubah jadi stepper **− n +**.
+- Ketuk teks baris → lembar detail (penjelasan "Apa ini?" pindah ke sini) + "Tambah · Rp…" / "Selesai"
+  + "Hapus dari pesanan".
+- Snapbook = satu baris, pil **Pilih** → lembar varian jumlah tamu (VarChips, sama dengan lembar paket)
+  → "Pakai Snapbook · Rp…". Satu panggilan setAdd: pickAddon yang mengnolkan tier saudara.
+- Jakob (pola topping GoFood), Fitts (seluruh teks baris = target), Hick (detail disembunyikan di lembar).
