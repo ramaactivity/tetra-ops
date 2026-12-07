@@ -6,6 +6,15 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 — katalog frame berkode (174 kode) masuk Template Frame:** semua kode katalog PDF aktif di
+> design_templates (sort = urutan katalog). Sumber gambar: 93 file Drive, 31 template lama diberi kode, PL-15 dari overlay
+> Booth, 49 kode masih gambar PDF yang diperbesar (nama "(gambar PDF)"). Daftar 49 kode ada di
+> `~/Downloads/FRAME TETRA DIRAPIKAN/BELUM ADA FILE ASLINYA.txt`; file asli dari desainer → ganti barisnya per kode. 16
+> template non-katalog disembunyikan (is_active false). Saklar `design.katalog_kode_lengkap` tetap OFF. PDF bot (katalog
+> 2,3 MB + Mingle 1,8 MB) sudah diganti oleh Hermes. Portal: 8 contoh per ukuran (f10d774c). Masalah di PDF katalog: 2R-29
+> kosong; 2R-06=2R-44 dan 2R-78=2R-80 kembar. NEXT (dicatat, belum dikerjakan): galeri katalog online ber-link rahasia; tab
+> "desain belum masuk katalog" + PDF katalog di-generate sistem.
+>
 > **Update 2026-12-06 — rekap owner lebih kebaca:** nama crew = nama panggilan (getRekapContext; owner sudah), label
 > pembayar seragam (Uang jalan Kuku · Kartu E-toll Flazz · Saldo titipan … · Fahmi (owner)); Kesiapan settle mengelompokkan
 > biaya per sumber uang; rincian Fee crew per baris; catatan uang jalan batal dilipat. Koreksi data Adit 300rb (200rb uang
