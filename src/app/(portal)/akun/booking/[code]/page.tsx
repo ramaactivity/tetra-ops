@@ -8,6 +8,7 @@ import {
 	DataAcara,
 	DpCard,
 } from "@/components/portal/booking/portal-view";
+import { Track } from "@/components/portal/booking/ui";
 import {
 	ChangeRequest,
 	type OpenRequest,
@@ -34,7 +35,6 @@ import {
 	DesignSection,
 	type TemplateCard,
 } from "@/components/portal/design-section";
-import { DpForm, type PortalBank } from "@/components/portal/dp-form";
 import { type Member, MembersCard } from "@/components/portal/members-card";
 import { dateLong } from "@/components/portal/status-pill";
 import { modulesFor } from "@/lib/booth-api";
@@ -282,7 +282,7 @@ export default async function BookingDetailPage({
 			: null;
 	const total = ev ? Number(ev.grand_total) : b.quoted_total;
 	const sisa = ev ? Number(ev.remaining_balance) : 0;
-	const banks = (banksRes.data ?? []) as PortalBank[];
+	const banks = (banksRes.data ?? []) as NonNullable<BankInfo>[];
 
 	// Desain frame dibuka setelah DP diterima (event sudah ada).
 	let design: DesignRequestView[] = [];
@@ -827,41 +827,46 @@ export default async function BookingDetailPage({
 		</div>
 	) : pendingSub ? (
 		<Section id="status-bayar" title="Sedang dicek">
-			<p style={muted}>
-				Bukti {pendingSub.kind === "dp" ? "DP" : "pembayaran"}{" "}
-				<b className="mono">{rp(Number(pendingSub.amount))}</b> sedang dicek
-				admin.
-				{pendingSub.kind === "dp" ? " Jadwal kamu kami tahan selama itu." : ""}{" "}
-				Kabarnya kami kirim lewat WhatsApp.
-			</p>
-		</Section>
-	) : resmi && ev && sisa > 0 ? (
-		<Section id="pelunasan" title={`Bayar pelunasan ${rp(sisa)}`}>
-			<div
-				className="tp"
-				style={{
-					minHeight: 0,
-					background: "transparent",
-					display: "grid",
-					gap: 12,
-				}}
-			>
-				{lastRejected && (
-					<div className="note" style={{ background: "var(--coral)" }}>
-						Bukti sebelumnya belum bisa kami terima:{" "}
-						{lastRejected.reject_reason}
-					</div>
-				)}
-				<DpForm
-					kind="pelunasan"
-					code={b.public_code}
-					banks={banks}
-					dpMin={0}
-					total={sisa}
-					missing={[]}
+			{/* Lacak pesanan: terkirim → dicek → hasil. */}
+			<div className="bk" style={{ background: "transparent" }}>
+				<Track
+					items={[
+						{
+							t: `Bukti ${pendingSub.kind === "dp" ? "DP" : "pembayaran"} terkirim`,
+							s: `${dateLong(String(pendingSub.created_at).slice(0, 10))} · ${rp(Number(pendingSub.amount))}`,
+							done: true,
+						},
+						{
+							t: "Dicek admin",
+							s:
+								pendingSub.kind === "dp"
+									? "Jadwalmu kami tahan selama pengecekan. Kabarnya lewat WhatsApp."
+									: "Biasanya tidak lama. Kabarnya lewat WhatsApp.",
+							now: true,
+						},
+						pendingSub.kind === "dp"
+							? { t: "Tanggal terkunci", s: "Begitu DP diverifikasi." }
+							: {
+									t: "Kuitansi terbit",
+									s: "Muncul di halaman ini setelah dicek.",
+								},
+					]}
 				/>
 			</div>
 		</Section>
+	) : resmi && ev && sisa > 0 ? (
+		<div className="bk" style={{ background: "transparent" }}>
+			<DpCard
+				kind="pelunasan"
+				code={b.public_code}
+				dp={sisa}
+				bank={banks[0] ?? null}
+				gateOpen
+				gateLeft={0}
+				sent={false}
+				rejectReason={lastRejected?.reject_reason ?? null}
+			/>
+		</div>
 	) : (
 		<Section id="lunas" title={ev && sisa <= 0 ? "Sudah lunas" : "Pembayaran"}>
 			<p style={muted}>

@@ -219,3 +219,12 @@ lucu ("Kamu & Dia"), bukan nama orang.
   (`events.created_at` tidak dipakai: ikut ter-reset impor, event yang sudah selesai pun "dibuat 5 Des"). Isi: "DP diterima, tanggalmu terkunci!", tanggal
   & paket, ajakan berikutnya (pilih desain frame). Peak-End: momen puncak setelah bayar.
 - Contoh nama "Rina & Dimas" → "Kamu & Dia".
+
+### v5.6 — halaman bayar di akun klien (D), pola sama dengan layar sukses
+
+- Kartu DP & kartu pelunasan = satu komponen (`DpCard kind="dp"|"pelunasan"`): judul + nominal besar →
+  `Rekening` + Salin → tombol utama **Upload bukti transfer** → baris file (Ganti) → **Kirim bukti · Rp…**.
+  Pelunasan boleh dicicil: kolom nominal `RupiahInput` (default = sisa). DpForm lama (kartu bank dobel,
+  isian polos, jalur upload sendiri) dihapus; upload lewat `proof.ts` untuk keduanya.
+- "Sedang dicek" → linimasa lacak pesanan: Bukti terkirim (tanggal · nominal) → Dicek admin → Tanggal
+  terkunci (DP) / Kuitansi terbit (pelunasan). Jakob (pola lacak pesanan), Hick (satu tombol per keadaan).

@@ -11,7 +11,17 @@ import "./booking.css";
 import { Logo } from "./intro";
 import { proofError, sendDpProof } from "./proof";
 import { col, R, T } from "./steps-kit";
-import { B, Cta, Dot, ErrLine, INK, mono, PrintPreview, Rekening } from "./ui";
+import {
+	B,
+	Cta,
+	Dot,
+	ErrLine,
+	INK,
+	mono,
+	PrintPreview,
+	Rekening,
+	Track,
+} from "./ui";
 import type { Ctx } from "./use-booking";
 
 // ── Sukses ──────────────────────────────────────────────────────────────────
@@ -407,59 +417,7 @@ function Body({ x, sent }: { x: Ctx; sent: boolean }) {
 			{/* Langkah berikutnya ala lacak pesanan. */}
 			<div style={col(10)}>
 				<span style={T.bagian}>Langkah berikutnya</span>
-				<div style={col(0)}>
-					{steps.map((n, i) => (
-						<div key={n.t} style={{ display: "flex", gap: 12 }}>
-							<div
-								style={{
-									display: "flex",
-									flexDirection: "column",
-									alignItems: "center",
-									flex: "none",
-									width: 22,
-								}}
-							>
-								<span
-									style={{
-										width: n.done ? 22 : 14,
-										height: n.done ? 22 : 14,
-										marginTop: n.done ? 0 : 4,
-										borderRadius: 999,
-										background: n.done ? "#3C705B" : n.now ? INK : "#FCFCFA",
-										border: n.done || n.now ? 0 : B,
-										color: "#FCFCFA",
-										display: "flex",
-										alignItems: "center",
-										justifyContent: "center",
-										flex: "none",
-									}}
-								>
-									{n.done && <Check size={13} strokeWidth={3} aria-hidden />}
-								</span>
-								{i < steps.length - 1 && (
-									<span
-										style={{
-											flex: 1,
-											minHeight: 14,
-											borderLeft: `1.5px ${n.done ? "solid #3C705B" : "dashed #C9CEC6"}`,
-										}}
-									/>
-								)}
-							</div>
-							<div style={col(2, { padding: "1px 0 14px" })}>
-								<span
-									style={{
-										...T.baris,
-										color: n.done || n.now ? INK : "#5A6166",
-									}}
-								>
-									{n.t}
-								</span>
-								<span style={T.sub}>{n.s}</span>
-							</div>
-						</div>
-					))}
-				</div>
+				<Track items={steps} />
 			</div>
 		</div>
 	);

@@ -15,7 +15,7 @@ import {
 	useState,
 } from "react";
 import type { Fmt } from "./content";
-import { T } from "./steps-kit";
+import { col, T } from "./steps-kit";
 
 export const INK = "#23272B";
 /** Booth v4 "Lembut": terpilih = isian sage + cincin dalam sage-deep; garis hairline; bayangan lembut. */
@@ -623,6 +623,67 @@ export function Rekening({
 				)}
 				{copied ? "Tersalin" : "Salin"}
 			</button>
+		</div>
+	);
+}
+
+export type TrackItem = { t: string; s: string; done?: boolean; now?: boolean };
+
+/** Linimasa ala lacak pesanan (selesai = hijau, sekarang = hitam, nanti = garis putus). */
+export function Track({ items }: { items: TrackItem[] }) {
+	return (
+		<div style={col(0)}>
+			{items.map((n, i) => (
+				<div key={n.t} style={{ display: "flex", gap: 12 }}>
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							flex: "none",
+							width: 22,
+						}}
+					>
+						<span
+							style={{
+								width: n.done ? 22 : 14,
+								height: n.done ? 22 : 14,
+								marginTop: n.done ? 0 : 4,
+								borderRadius: 999,
+								background: n.done ? "#3C705B" : n.now ? INK : "#FCFCFA",
+								border: n.done || n.now ? 0 : B,
+								color: "#FCFCFA",
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "center",
+								flex: "none",
+							}}
+						>
+							{n.done && <Check size={13} strokeWidth={3} aria-hidden />}
+						</span>
+						{i < items.length - 1 && (
+							<span
+								style={{
+									flex: 1,
+									minHeight: 14,
+									borderLeft: `1.5px ${n.done ? "solid #3C705B" : "dashed #C9CEC6"}`,
+								}}
+							/>
+						)}
+					</div>
+					<div style={col(2, { padding: "1px 0 14px" })}>
+						<span
+							style={{
+								...T.baris,
+								color: n.done || n.now ? INK : "#5A6166",
+							}}
+						>
+							{n.t}
+						</span>
+						<span style={T.sub}>{n.s}</span>
+					</div>
+				</div>
+			))}
 		</div>
 	);
 }

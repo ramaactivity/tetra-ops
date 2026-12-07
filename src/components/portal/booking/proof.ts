@@ -3,6 +3,7 @@
 import {
 	requestProofUpload,
 	submitDpTransfer,
+	submitPelunasanTransfer,
 } from "@/lib/actions/portal-booking";
 import { compressImage } from "@/lib/crew/image-compression";
 
@@ -17,14 +18,15 @@ export function proofError(f: File): string | null {
 }
 
 /**
- * Unggah bukti transfer DP ke R2 lalu ajukan ke admin. Satu jalur untuk layar
- * sukses booking dan kartu DP di halaman akun. Melempar Error berisi pesan klien.
+ * Unggah bukti transfer ke R2 lalu ajukan ke admin. Satu jalur untuk layar
+ * sukses booking dan kartu DP/pelunasan di halaman akun. Melempar Error berisi pesan klien.
  */
 export async function sendDpProof(
 	code: string,
 	file: File,
 	amount: number,
 	bankAccountId: string,
+	kind: "dp" | "pelunasan" = "dp",
 ): Promise<void> {
 	const f =
 		file.type.startsWith("image/") && file.type !== "image/heic"
@@ -39,10 +41,9 @@ export async function sendDpProof(
 	});
 	if (!put.ok)
 		throw new Error("Upload bukti gagal. Cek koneksi lalu coba lagi.");
-	const r = await submitDpTransfer(code, {
-		amount,
-		bankAccountId,
-		path: up.path,
-	});
+	const r = await (kind === "dp" ? submitDpTransfer : submitPelunasanTransfer)(
+		code,
+		{ amount, bankAccountId, path: up.path },
+	);
 	if (!r.ok) throw new Error(r.error);
 }

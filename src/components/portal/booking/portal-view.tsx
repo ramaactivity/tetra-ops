@@ -21,12 +21,14 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { saveBookingDetail } from "@/lib/actions/portal-booking";
 import { type Detail, parseInstagram } from "@/lib/portal/core";
 import "./booking.css";
 import { GUESTS } from "./content";
 import { dig, waFmt } from "./logic";
 import { proofError, sendDpProof } from "./proof";
+import { R, T } from "./steps-kit";
 import {
 	B,
 	Cta,
@@ -35,6 +37,7 @@ import {
 	IconChip,
 	INK,
 	mono,
+	Rekening,
 	SOFT,
 	TextArea,
 } from "./ui";
@@ -208,6 +211,7 @@ export function DataAcara(p: {
 
 export function DpCard({
 	code,
+	kind = "dp",
 	dp,
 	bank,
 	gateOpen,
@@ -216,6 +220,9 @@ export function DpCard({
 	rejectReason,
 }: {
 	code: string;
+	/** dp = DP pertama (gerbang data wajib); pelunasan = sisa tagihan, boleh dicicil. */
+	kind?: "dp" | "pelunasan";
+	/** DP minimal, atau sisa tagihan untuk pelunasan. */
 	dp: number;
 	bank: BankInfo;
 	gateOpen: boolean;
@@ -224,12 +231,20 @@ export function DpCard({
 	rejectReason: string | null;
 }) {
 	const router = useRouter();
+	const isDp = kind === "dp";
+	const fileRef = useRef<HTMLInputElement>(null);
 	const [file, setFile] = useState<File | null>(null);
+	const [amount, setAmount] = useState(dp);
 	const [fileErr, setFileErr] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [done, setDone] = useState(sent);
+	const amountErr =
+		!isDp && (amount < 1 || amount > dp)
+			? `Isi nominal antara Rp1 dan ${rp(dp)}.`
+			: "";
 
 	function pick(f: File | undefined) {
+		if (fileRef.current) fileRef.current.value = "";
 		if (!f) return;
 		const err = proofError(f);
 		setFileErr(err ?? "");
@@ -237,11 +252,11 @@ export function DpCard({
 	}
 
 	async function send() {
-		if (!file || !bank) return;
+		if (!file || !bank || amountErr) return;
 		setBusy(true);
 		setFileErr("");
 		try {
-			await sendDpProof(code, file, dp, bank.id);
+			await sendDpProof(code, file, isDp ? dp : amount, bank.id, kind);
 			setDone(true);
 			router.refresh();
 		} catch (e) {
@@ -252,142 +267,142 @@ export function DpCard({
 		setBusy(false);
 	}
 
+	const locked = isDp && !gateOpen;
 	return (
 		<div
 			style={{
 				display: "flex",
 				flexDirection: "column",
-				gap: 12,
-				padding: 16,
 				border: B,
-				borderRadius: 18,
-				background: gateOpen ? "#FCFCFA" : "#F2F3EF",
-				boxShadow: gateOpen ? SOFT : "none",
+				borderRadius: R.kartu,
+				background: locked ? "#F2F3EF" : "#FCFCFA",
+				boxShadow: locked ? "none" : SOFT,
+				overflow: "hidden",
 			}}
 		>
+			<input
+				ref={fileRef}
+				type="file"
+				accept="image/*,application/pdf"
+				hidden
+				onChange={(e) => pick(e.target.files?.[0])}
+			/>
+			{/* Nominal ala "Menunggu pembayaran": satu angka besar. */}
 			<div
 				style={{
 					display: "flex",
-					justifyContent: "space-between",
-					alignItems: "baseline",
+					flexDirection: "column",
+					gap: 4,
+					padding: 14,
+					background: locked ? "transparent" : "#F7E7DD",
 				}}
 			>
-				<span style={{ fontSize: 17, fontWeight: 600 }}>Bayar DP</span>
-				<span style={{ ...mono, fontSize: 22, fontWeight: 600 }}>{rp(dp)}</span>
+				<span style={{ ...T.kecil, color: "#5A6166" }}>
+					{isDp ? "Bayar DP minimal" : "Sisa tagihan"}
+				</span>
+				<span
+					style={{ ...mono, fontSize: 24, lineHeight: "30px", fontWeight: 600 }}
+				>
+					{rp(dp)}
+				</span>
 			</div>
 			{rejectReason && !done && (
 				<div
 					style={{
-						padding: "10px 12px",
-						border: B,
-						borderRadius: 12,
+						padding: "10px 14px",
+						borderTop: "1px solid #E9ECE6",
 						background: "#F1D6C6",
-						fontSize: 14,
-						lineHeight: 1.4,
+						...T.sub,
+						color: INK,
 					}}
 				>
 					Bukti sebelumnya belum bisa kami terima: {rejectReason}
 				</div>
 			)}
-			{!gateOpen && !done && (
-				<>
-					<span style={{ fontSize: 14, lineHeight: 1.45, color: "#3D4347" }}>
-						Lengkapi {gateLeft} data acara wajib dulu, lalu tombol bayar aktif.
+			{locked && !done && (
+				<div
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						gap: 12,
+						padding: 14,
+						borderTop: "1px solid #E9ECE6",
+					}}
+				>
+					<span style={T.sub}>
+						Lengkapi {gateLeft} data acara wajib dulu, lalu kirim bukti DP di
+						sini.
 					</span>
-					<button
-						type="button"
-						disabled
-						style={{
-							height: 52,
-							border: "1.5px solid #E1E4DE",
-							borderRadius: 999,
-							background: "#EEF0EB",
-							color: "#8A9095",
-							fontSize: 15,
-							fontWeight: 600,
-						}}
-					>
-						Bayar DP
-					</button>
-				</>
+					<Cta disabled>Upload bukti transfer</Cta>
+				</div>
 			)}
-			{gateOpen && !done && (
+			{!locked && !done && (
 				<>
 					{bank ? (
-						<div
-							style={{
-								border: B,
-								borderRadius: 14,
-								background: "#fcfcfa",
-								overflow: "hidden",
-								fontSize: 14,
-							}}
-						>
-							<BankRow k="Bank" v={bank.bank_name} />
-							<BankRow k="No. rekening" v={bank.account_number} mono copy />
-							<BankRow k="Atas nama" v={bank.account_holder} last />
+						<div style={{ borderTop: "1px solid #E9ECE6" }}>
+							<Rekening
+								bank={{
+									bank: bank.bank_name,
+									number: bank.account_number,
+									holder: bank.account_holder,
+								}}
+							/>
 						</div>
 					) : (
-						<span style={{ fontSize: 14, color: "#3D4347" }}>
+						<span
+							style={{
+								...T.sub,
+								padding: "10px 14px",
+								borderTop: "1px solid #E9ECE6",
+							}}
+						>
 							Rekening tujuan belum diatur. Chat admin, ya.
 						</span>
 					)}
-					{!file && (
-						<label
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								alignItems: "center",
-								gap: 6,
-								padding: "18px 12px",
-								border: "1.5px solid #E1E4DE",
-								borderRadius: 14,
-								background: "#fcfcfa",
-								textAlign: "center",
-								cursor: "pointer",
-							}}
-						>
-							<input
-								type="file"
-								accept="image/jpeg,image/png,image/heic,.heic,image/webp,application/pdf"
-								onChange={(e) => pick(e.target.files?.[0])}
-								style={{ display: "none" }}
-							/>
-							<Upload size={22} strokeWidth={2} />
-							<span style={{ fontSize: 15, fontWeight: 600 }}>
-								Unggah bukti transfer
-							</span>
-							<span style={{ fontSize: 12, color: "#5A6166" }}>
-								JPG, PNG, HEIC, atau PDF · maks 10 MB
-							</span>
-						</label>
-					)}
-					{fileErr && <ErrLine text={fileErr} size={14} />}
-					{file && (
-						<div
-							style={{
-								display: "flex",
-								gap: 10,
-								alignItems: "center",
-								padding: 12,
-								border: B,
-								borderRadius: 14,
-								background: "#fcfcfa",
-							}}
-						>
-							<FileCheck size={20} strokeWidth={2} />
-							<span
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							gap: 10,
+							padding: 14,
+							borderTop: "1px solid #E9ECE6",
+						}}
+					>
+						{!isDp && (
+							<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+								<label
+									htmlFor="bayar-nominal"
+									style={{ ...T.kecil, color: "#5A6166" }}
+								>
+									Nominal yang kamu transfer · boleh dicicil
+								</label>
+								<RupiahInput
+									id="bayar-nominal"
+									value={amount}
+									onValueChange={setAmount}
+									style={{ height: 48, borderRadius: 14, fontSize: 16 }}
+								/>
+							</div>
+						)}
+						{file && (
+							<div
 								style={{
-									flex: 1,
-									minWidth: 0,
 									display: "flex",
-									flexDirection: "column",
+									alignItems: "center",
+									gap: 10,
+									padding: "8px 8px 8px 12px",
+									border: B,
+									borderRadius: R.grup,
+									background: "#FCFCFA",
 								}}
 							>
+								<FileCheck size={18} strokeWidth={2} aria-hidden />
 								<span
 									style={{
-										fontSize: 14,
-										fontWeight: 600,
+										...T.sub,
+										color: INK,
+										flex: 1,
+										minWidth: 0,
 										overflow: "hidden",
 										textOverflow: "ellipsis",
 										whiteSpace: "nowrap",
@@ -395,34 +410,53 @@ export function DpCard({
 								>
 									{file.name}
 								</span>
-								<span style={{ ...mono, fontSize: 12, color: "#5A6166" }}>
-									{(file.size / 1048576).toFixed(1)} MB
+								<button
+									type="button"
+									onClick={() => fileRef.current?.click()}
+									disabled={busy}
+									style={{
+										height: 36,
+										padding: "0 14px",
+										border: B,
+										borderRadius: 999,
+										background: "#FCFCFA",
+										fontSize: 13,
+										fontWeight: 500,
+									}}
+								>
+									Ganti
+								</button>
+							</div>
+						)}
+						{(fileErr || (file && amountErr)) && (
+							<ErrLine text={fileErr || amountErr} />
+						)}
+						{file && bank ? (
+							<Cta onClick={send} disabled={busy || !!amountErr}>
+								{busy
+									? "Mengirim bukti…"
+									: `Kirim bukti · ${rp(isDp ? dp : amount)}`}
+							</Cta>
+						) : (
+							<Cta onClick={() => fileRef.current?.click()} disabled={!bank}>
+								<span
+									style={{
+										display: "inline-flex",
+										alignItems: "center",
+										gap: 8,
+									}}
+								>
+									<Upload size={18} strokeWidth={2} aria-hidden />
+									Upload bukti transfer
 								</span>
-							</span>
-							<button
-								type="button"
-								onClick={() => setFile(null)}
-								style={{
-									border: 0,
-									background: "transparent",
-									fontSize: 13,
-									fontWeight: 600,
-									textDecoration: "underline",
-								}}
-							>
-								Ganti
-							</button>
-						</div>
-					)}
-					{file && bank && (
-						<Cta
-							onClick={send}
-							disabled={busy}
-							style={{ height: 52, fontSize: 16 }}
-						>
-							{busy ? "Mengirim…" : "Kirim bukti DP"}
-						</Cta>
-					)}
+							</Cta>
+						)}
+						<span style={{ ...T.kecil, color: "#5A6166" }}>
+							{isDp
+								? "Foto atau PDF, maks 10 MB. Tanggalmu dikunci begitu admin memverifikasi DP."
+								: "Foto atau PDF, maks 10 MB. Kuitansi terbit di halaman ini setelah admin cek."}
+						</span>
+					</div>
 				</>
 			)}
 			{done && (
@@ -432,74 +466,17 @@ export function DpCard({
 						display: "flex",
 						gap: 10,
 						alignItems: "center",
-						padding: 12,
-						border: B,
-						borderRadius: 14,
+						padding: 14,
+						borderTop: "1px solid #E9ECE6",
 						background: "#D9E8DF",
-						fontSize: 14,
-						lineHeight: 1.4,
+						...T.sub,
+						color: INK,
 					}}
 				>
 					<Dot size={26} font={12} ok />
-					Bukti terkirim. Setelah admin cek, tanggalmu terkunci.
+					Bukti terkirim, tinggal dicek admin.
 				</div>
 			)}
-		</div>
-	);
-}
-
-function BankRow({
-	k,
-	v,
-	mono: isMono,
-	last,
-	copy,
-}: {
-	k: string;
-	v: string;
-	mono?: boolean;
-	last?: boolean;
-	copy?: boolean;
-}) {
-	const [copied, setCopied] = useState(false);
-	return (
-		<div
-			style={{
-				display: "flex",
-				justifyContent: "space-between",
-				gap: 10,
-				padding: "10px 12px",
-				borderBottom: last ? "0" : "1px solid #E1E4DE",
-			}}
-		>
-			<span style={{ color: "#5A6166" }}>{k}</span>
-			<span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-				<span
-					style={{ fontWeight: isMono ? 600 : 700, ...(isMono ? mono : {}) }}
-				>
-					{v}
-				</span>
-				{copy && (
-					<button
-						type="button"
-						onClick={() => {
-							navigator.clipboard
-								?.writeText(v.replace(/\s/g, ""))
-								.then(() => setCopied(true));
-							setTimeout(() => setCopied(false), 1500);
-						}}
-						style={{
-							border: 0,
-							background: "transparent",
-							fontSize: 12,
-							fontWeight: 600,
-							textDecoration: "underline",
-						}}
-					>
-						{copied ? "Tersalin" : "Salin"}
-					</button>
-				)}
-			</span>
 		</div>
 	);
 }
