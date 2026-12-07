@@ -1,6 +1,6 @@
 import { dig } from "@/components/portal/booking/logic";
 import { BookingWizard } from "@/components/portal/booking/wizard";
-import { labelKlien } from "@/lib/design/template-name";
+import { labelKlien, shownPath } from "@/lib/design/template-name";
 import { getPortalPerson } from "@/lib/portal/auth";
 import { readBookingLink } from "@/lib/portal/booking-link";
 import { configNumber, loadCatalog } from "@/lib/portal/data";
@@ -31,7 +31,7 @@ export default async function BookingPage({
 		createAdminClient()
 			.from("design_templates")
 			.select(
-				"id, kode, category, frame_size, orientation, preview_path, preview_url",
+				"id, kode, category, frame_size, orientation, preview_path, preview_filled_path, preview_url",
 			)
 			.eq("is_active", true)
 			.eq("booth_archived", false)
@@ -58,9 +58,7 @@ export default async function BookingPage({
 		return n < 8;
 	});
 	const urls = await signedUrls(
-		tplRows
-			.map((t) => t.preview_path as string | null)
-			.filter((x): x is string => !!x),
+		tplRows.map((t) => shownPath(t)).filter((x): x is string => !!x),
 		3600,
 	);
 	const templates = tplRows
@@ -81,7 +79,7 @@ export default async function BookingPage({
 							: "2 / 3",
 			url:
 				(t.preview_url as string | null) ??
-				(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
+				(shownPath(t) ? (urls.get(shownPath(t) as string) ?? null) : null),
 		}))
 		.filter((t) => t.url);
 	// Link basi: isian tetap, nomor tidak dianggap terverifikasi (OTP biasa).

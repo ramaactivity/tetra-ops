@@ -63,3 +63,12 @@ export function nameFromFile(filename: string): string {
 			: cleaned;
 	return titled.length >= 2 ? titled.slice(0, 80) : "Template";
 }
+
+/** Gambar template untuk klien: versi berisi foto acara asli kalau ada, selain itu frame kosong. */
+export const shownPath = (t: {
+	preview_path?: unknown;
+	preview_filled_path?: unknown;
+}): string | null =>
+	((t.preview_filled_path as string | null) ??
+		(t.preview_path as string | null) ??
+		null) as string | null;

@@ -39,7 +39,7 @@ import { type Member, MembersCard } from "@/components/portal/members-card";
 import { dateLong } from "@/components/portal/status-pill";
 import { modulesFor } from "@/lib/booth-api";
 import { fetchBoothEvents, fetchGuestCards } from "@/lib/booth-sync";
-import { labelKlien } from "@/lib/design/template-name";
+import { labelKlien, shownPath } from "@/lib/design/template-name";
 import { signedPdfQuery } from "@/lib/documents/pdf-link";
 import { getPortalPerson } from "@/lib/portal/auth";
 import {
@@ -303,7 +303,7 @@ export default async function BookingDetailPage({
 			admin
 				.from("design_templates")
 				.select(
-					"id, kode, category, frame_size, orientation, preview_path, preview_url, text_mode, source, featured",
+					"id, kode, category, frame_size, orientation, preview_path, preview_filled_path, preview_url, text_mode, source, featured",
 				)
 				.eq("is_active", true)
 				.eq("booth_archived", false)
@@ -312,9 +312,7 @@ export default async function BookingDetailPage({
 		]);
 		design = state;
 		const urls = await signedUrls(
-			(tpl.data ?? [])
-				.map((t) => t.preview_path as string | null)
-				.filter((x): x is string => !!x),
+			(tpl.data ?? []).map((t) => shownPath(t)).filter((x): x is string => !!x),
 		);
 		templates = (tpl.data ?? []).map((t, i) => ({
 			id: t.id,
@@ -324,7 +322,7 @@ export default async function BookingDetailPage({
 			orientation: t.orientation,
 			url:
 				(t.preview_url as string | null) ??
-				(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
+				(shownPath(t) ? (urls.get(shownPath(t) as string) ?? null) : null),
 			// Teks otomatis hanya untuk template Booth (layout dengan teks native).
 			auto_text: t.source === "booth" && t.text_mode === "native",
 			featured: t.featured as boolean,

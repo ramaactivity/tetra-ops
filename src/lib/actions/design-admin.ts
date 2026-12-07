@@ -447,7 +447,7 @@ export async function deleteDesignTemplate(
 	const admin = createAdminClient();
 	const { data: t } = await admin
 		.from("design_templates")
-		.select("source, preview_path")
+		.select("source, preview_path, preview_filled_path")
 		.eq("id", id)
 		.maybeSingle();
 	if (!t) return { ok: false, error: "Template tidak ditemukan." };
@@ -465,7 +465,10 @@ export async function deleteDesignTemplate(
 	}
 	const { error } = await admin.from("design_templates").delete().eq("id", id);
 	if (error) return { ok: false, error: error.message };
-	if (t.preview_path) await r2Delete([t.preview_path as string]);
+	const files = [t.preview_path, t.preview_filled_path].filter(
+		(p): p is string => typeof p === "string" && !!p,
+	);
+	if (files.length) await r2Delete(files);
 	revalidatePath("/design/templates");
 	return { ok: true };
 }

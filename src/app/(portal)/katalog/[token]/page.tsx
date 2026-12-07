@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { KatalogGaleri } from "@/components/portal/katalog-galeri";
+import { shownPath } from "@/lib/design/template-name";
 import { signedUrls } from "@/lib/portal/design-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toWaPhone } from "@/lib/whatsapp";
@@ -28,7 +29,9 @@ export default async function KatalogPage({
 			.maybeSingle(),
 		admin
 			.from("design_templates")
-			.select("id, kode, frame_size, orientation, preview_path, preview_url")
+			.select(
+				"id, kode, frame_size, orientation, preview_path, preview_filled_path, preview_url",
+			)
 			.eq("is_active", true)
 			.eq("booth_archived", false)
 			.not("kode", "is", null)
@@ -46,9 +49,7 @@ export default async function KatalogPage({
 	const rows = tpl.data ?? [];
 	// 6 jam: klien biasanya membuka link dari chat lalu menggulir lama.
 	const urls = await signedUrls(
-		rows
-			.map((t) => t.preview_path as string | null)
-			.filter((p): p is string => !!p),
+		rows.map((t) => shownPath(t)).filter((p): p is string => !!p),
 		6 * 3600,
 	);
 	const items = rows
@@ -58,7 +59,7 @@ export default async function KatalogPage({
 			landscape: t.orientation === "landscape",
 			url:
 				(t.preview_url as string | null) ??
-				(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
+				(shownPath(t) ? (urls.get(shownPath(t) as string) ?? null) : null),
 		}))
 		.filter((t): t is typeof t & { url: string } => !!t.url);
 	return (
