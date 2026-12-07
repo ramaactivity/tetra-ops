@@ -61,6 +61,16 @@
 > Sisa audit 6 hukum HERMES (docs HERMES AUDIT-6-HUKUM-BOOKING-WEB-2026-12-07.md): venue "Boleh menyusul" vs missingForDp,
 > done.tsx "Lengkapi 3 data", nama pengirim di form DP, copy "Gratis".
 >
+> **Update 2026-12-07 (sore) — katalog frame selesai + galeri online + contoh berisi foto:** 49 kode gambar PDF diperbesar
+> ulang pakai AI (Real-ESRGAN animevideov3; tagline mungil tetap tak terbaca, di sumber pun begitu). Saklar
+> `design.katalog_kode_lengkap` ON. Galeri rahasia `booking.tetraphoto.com/katalog/<token>` (30d08650, 12dce33c): token di
+> system_config `design.katalog_link_token` (ganti nilai = link lama mati), link disalin owner dari halaman Template Frame;
+> tidak ditautkan di website. Contoh desain kini berisi foto booth klien asli sesuai acara (a515443f, migrasi 20261207c
+> kolom `preview_filled_path`, 173/174 terisi; 2R-10 tanpa slot transparan). Semua permukaan klien baca `shownPath()`
+> (src/lib/design/template-name.ts). Belum: template yang diunggah baru TIDAK otomatis dibuatkan versi berisi foto; foto
+> wisuda/ultah asli tidak ada lagi (galeri Booth terhapus ~3 bulan) → pakai foto grup muda / pesta. NEXT tetap: tab
+> "desain belum masuk katalog" + PDF katalog di-generate sistem.
+>
 > **Update 2026-12-07 — katalog frame berkode (174 kode) masuk Template Frame:** semua kode katalog PDF aktif di
 > design_templates (sort = urutan katalog). Sumber gambar: 93 file Drive, 31 template lama diberi kode, PL-15 dari overlay
 > Booth, 49 kode masih gambar PDF yang diperbesar (nama "(gambar PDF)"). Daftar 49 kode ada di
