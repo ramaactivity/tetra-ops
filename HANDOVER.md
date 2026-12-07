@@ -6,6 +6,19 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-07 (5) — booking v5.4 + v5.5 LIVE (7350300c, d25673be, ccf63038):** B Ringkasan = checkout ala
+> Shopee (Detail acara bergaris belang, Pesanan, kode promo di lembar, Rincian pembayaran, Cara bayar). C layar sukses =
+> "Menunggu pembayaran": kode + Salin, DP minimal, **rekening DP (bank_accounts default terima, BCA a.n. Muhamad Ramadan
+> Saputra) + Salin** lewat komponen `Rekening` (ui.tsx, pola BadminFun), batas bayar sengaja TIDAK ditampilkan (Rama), ajakan
+> "tanggal dikunci begitu DP masuk". Hero printer dihapus (HP), cetakan = kartu tenang (laptop). **Upload bukti DP langsung
+> dari layar sukses** (proof.ts = satu jalur dengan kartu DP halaman akun; tanpa sesi → tombol masuk). Halaman akun:
+> **popup "Tanggalmu sudah terkunci!"** (dp-diterima.tsx) sekali per booking per HP kalau resmi + acara belum lewat +
+> pembayaran pertama ≤14 hari — events.created_at jangan dipakai (ter-reset impor). Contoh nama "Kamu & Dia". Uji upload
+> asli di produksi (R2 tolak localhost) pakai demo 6289900009901: sesi/link/pengajuan uji sudah dihapus, AWWBTB dibalikkan
+> ke draf; 1 file bukti uji tertinggal di R2 (bookings/b752f988…/bukti/). Batas 10 draf/orang/hari sudah habis untuk demo
+> …9902 hari ini. NEXT: D sisa (halaman akun: kartu DP pakai Rekening + ukuran v5.1, linimasa lacak), A Tambahan → topping
+> GoFood, lalu tugas hermes-7e (pengingat tagihan rutin) dan M3 (tunggu hermes-f3).
+>
 > **Update 2026-12-07 (4) — booking v5.1 + v5.3 LIVE (274af0f5, 39c13f16, c9c86cce, a19aca4e):** DR-095 izin foto
 > (events.photo_consent, tampil + bisa diisi admin; crash detail event tanpa venue diperbaiki). v5.1: token ukuran HP
 > T/H/R di steps-kit (acuan Atapura), grup daftar ala iOS, berat 700/800 hilang, Sheet bersama di ui.tsx; ringkasan
