@@ -141,9 +141,11 @@ export function KatalogGaleri({
 										transition: "background 150ms, box-shadow 150ms",
 									}}
 								>
-									{l}{" "}
+									{l}
 									<span
 										style={{
+											marginLeft: 6,
+											fontSize: 11,
 											color: "#8A9095",
 											fontWeight: 500,
 											fontVariantNumeric: "tabular-nums",
