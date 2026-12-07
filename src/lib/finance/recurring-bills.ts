@@ -195,6 +195,60 @@ export function reminderLine(s: BillStatus): string {
 	return `${s.bill.name} — ${dueLabel(s)}${nominal}`;
 }
 
+const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+/** "Sab, 1 Nov" — tanggal WIB (yyyy-MM-dd) dengan nama hari. */
+const tglHari = (isoDate: string) =>
+	`${HARI[new Date(ms(isoDate)).getUTCDay()]}, ${tglPendek(isoDate)}`;
+
+/**
+ * Jadwal pengingat ke GRUP WA (Rama 7 Des 2026, audit notifikasi: pesan yang
+ * sama tiap hari bikin malas baca): H-3, hari jatuh tempo, lalu tiap Senin
+ * selama masih terlambat. Lonceng & digest Telegram tetap pakai `remindToday`.
+ */
+export function waGroupRemindOn(daysLeft: number, today: string): boolean {
+	if (daysLeft === 3 || daysLeft === 0) return true;
+	return daysLeft < 0 && new Date(ms(today)).getUTCDay() === 1;
+}
+
+/** Baris grup WA: umur keterlambatan dalam hari, tanggal bernama hari. */
+export function waLine(s: BillStatus): string {
+	const tgl = tglHari(s.due);
+	const label =
+		s.daysLeft < 0
+			? `${s.bill.kind === "bagi_hasil" ? "belum diambil" : "terlambat"} sejak ${tgl} (${-s.daysLeft} hari)`
+			: s.daysLeft === 0
+				? `jatuh tempo hari ini (${tgl})`
+				: `jatuh tempo ${tgl} (${s.daysLeft} hari lagi)`;
+	const nominal = s.bill.amount
+		? ` · ±Rp${s.bill.amount.toLocaleString("id-ID")}`
+		: "";
+	return `${s.bill.name} — ${label}${nominal}`;
+}
+
+/**
+ * Pesan grup WA: judul berisi jumlah & status, satu baris per tagihan (yang
+ * paling telat dulu), satu ajakan, link paling bawah. Tanda "otomatis dari
+ * bot" ditambahkan bot sendiri, jangan ditulis di sini.
+ */
+export function waReminderText(due: BillStatus[], appUrl: string): string[] {
+	const sorted = [...due].sort((a, z) => a.daysLeft - z.daysLeft);
+	const telat = sorted.filter((s) => s.daysLeft < 0).length;
+	const hariIni = sorted.filter((s) => s.daysLeft === 0).length;
+	const segera = sorted.length - telat - hariIni;
+	const ringkas = [
+		telat && `${telat} terlambat`,
+		hariIni && `${hariIni} jatuh tempo hari ini`,
+		segera && `${segera} jatuh tempo 3 hari lagi`,
+	].filter(Boolean);
+	return [
+		`🔔 *Tagihan rutin* · ${ringkas.join(" · ")}`,
+		...sorted.map((s) => `• ${waLine(s)}`),
+		"",
+		"Sudah dibayar? Catat di Tetra Ops, pengingat berhenti sendiri.",
+		...(appUrl ? [`${appUrl}/finance/tagihan-rutin`] : []),
+	];
+}
+
 /** Muat semua tagihan + statusnya. Error tidak ditelan (fail loud). */
 export async function loadBillStatuses(
 	supabase: SupabaseClient,

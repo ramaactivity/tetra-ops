@@ -6,6 +6,8 @@ import {
 	billStatus,
 	dueLabel,
 	type PaidEntry,
+	waGroupRemindOn,
+	waReminderText,
 } from "./recurring-bills";
 
 const bill = (p: Partial<BillRow>): BillRow => ({
@@ -151,4 +153,76 @@ test("tanggal 31 dipotong ke akhir bulan; tanpa jadwal = null", () => {
 		billStatus(bill({ next_due: null }), [], [], "2026-11-18"),
 		null,
 	);
+});
+
+test("grup WA: hanya H-3, hari jatuh tempo, dan Senin selama terlambat", () => {
+	// 7 Des 2026 = Senin, 8 Des = Selasa.
+	assert.equal(waGroupRemindOn(3, "2026-12-08"), true);
+	assert.equal(waGroupRemindOn(0, "2026-12-08"), true);
+	assert.equal(waGroupRemindOn(-37, "2026-12-07"), true);
+	// Bukan hari lain: H-1, H-7, terlambat di hari selain Senin, terlambat H+1 Selasa.
+	assert.equal(waGroupRemindOn(1, "2026-12-07"), false);
+	assert.equal(waGroupRemindOn(7, "2026-12-07"), false);
+	assert.equal(waGroupRemindOn(-36, "2026-12-06"), false);
+	assert.equal(waGroupRemindOn(-1, "2026-12-08"), false);
+	// Seminggu terlambat penuh: tepat satu hari (Senin) yang mengirim.
+	const days = [
+		"2026-12-07",
+		"2026-12-08",
+		"2026-12-09",
+		"2026-12-10",
+		"2026-12-11",
+		"2026-12-12",
+		"2026-12-13",
+	];
+	assert.equal(days.filter((d) => waGroupRemindOn(-10, d)).length, 1);
+});
+
+test("teks grup WA: judul jumlah+status, umur hari, ajakan, link terakhir", () => {
+	const bagi = billStatus(
+		// Jadwal tersimpan 1 Des → periode pertama yang diawasi 1 Nov (satu siklus sebelumnya).
+		bill({
+			name: "Bagi hasil owner",
+			kind: "bagi_hasil",
+			next_due: "2026-12-01",
+		}),
+		[],
+		[],
+		"2026-12-08",
+	) as BillStatus;
+	assert.deepEqual(waReminderText([bagi], "https://team.tetraphoto.com"), [
+		"🔔 *Tagihan rutin* · 1 terlambat",
+		"• Bagi hasil owner — belum diambil sejak Min, 1 Nov (37 hari)",
+		"",
+		"Sudah dibayar? Catat di Tetra Ops, pengingat berhenti sendiri.",
+		"https://team.tetraphoto.com/finance/tagihan-rutin",
+	]);
+	const kost = billStatus(
+		bill({ name: "Kost", next_due: "2027-01-11", amount: 1_500_000 }),
+		[],
+		[],
+		"2026-12-08",
+	) as BillStatus;
+	const wifi = billStatus(
+		bill({ name: "Wifi", next_due: "2027-01-08" }),
+		[],
+		[],
+		"2026-12-08",
+	) as BillStatus;
+	const t = waReminderText([kost, wifi, bagi], "");
+	assert.equal(
+		t[0],
+		"🔔 *Tagihan rutin* · 1 terlambat · 1 jatuh tempo hari ini · 1 jatuh tempo 3 hari lagi",
+	);
+	// Paling telat dulu; nominal ikut kalau ada; tanpa link kalau URL kosong; tanpa tanda bot.
+	assert.deepEqual(t.slice(1, 4), [
+		"• Bagi hasil owner — belum diambil sejak Min, 1 Nov (37 hari)",
+		"• Wifi — jatuh tempo hari ini (Sel, 8 Des)",
+		"• Kost — jatuh tempo Jum, 11 Des (3 hari lagi) · ±Rp1.500.000",
+	]);
+	assert.equal(
+		t.at(-1),
+		"Sudah dibayar? Catat di Tetra Ops, pengingat berhenti sendiri.",
+	);
+	assert.ok(!t.join("\n").toLowerCase().includes("bot"));
 });

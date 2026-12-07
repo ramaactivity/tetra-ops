@@ -5,6 +5,8 @@ import {
 	type BillStatus,
 	loadBillStatuses,
 	reminderLine,
+	waGroupRemindOn,
+	waReminderText,
 } from "@/lib/finance/recurring-bills";
 import { notifyAdminWaGroup } from "@/lib/portal/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,7 +14,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * Pengingat tagihan rutin di luar Telegram (owner 18 Nov 2026: "ke grup owner
  * Tetra Photobooth, bukan cuma ke admin"):
- *   1. grup WA "Tetra Photobooth" lewat bot (send-grup-admin) — sekali sehari;
+ *   1. grup WA "Tetra Photobooth" lewat bot (send-grup-admin) — hanya H-3,
+ *      hari jatuh tempo, dan tiap Senin selama terlambat (waGroupRemindOn);
  *   2. lonceng in-app tiap owner — satu notifikasi per tagihan per jatuh tempo,
  *      otomatis selesai begitu tagihannya lunas.
  * Telegram tetap lewat digest pagi (gatherRenewalLines). Dijalankan cron harian.
@@ -31,16 +34,6 @@ async function claim(admin: Admin, kind: string, key: string) {
 		.select("id");
 	if (error) throw new Error(`dedup ${kind}: ${error.message}`);
 	return (data?.length ?? 0) > 0;
-}
-
-export function waReminderText(due: BillStatus[], appUrl: string): string[] {
-	return [
-		"🔔 *Pengingat tagihan rutin Tetra*",
-		...due.map((s) => `• ${reminderLine(s)}`),
-		"",
-		"Sudah dibayar? Catat di Tetra Ops (Catat transaksi) — pengingatnya berhenti sendiri.",
-		...(appUrl ? [`${appUrl}/finance/tagihan-rutin`] : []),
-	];
 }
 
 /**
@@ -81,7 +74,9 @@ export async function runBillReminders(today = todayWIB()): Promise<{
 	const resolved = await resolveBillNotifications(active);
 
 	const due = active.filter((s) => s.remindToday);
-	if (due.length === 0) return { wa: "none", notified: 0, resolved };
+	const waDue = active.filter((s) => waGroupRemindOn(s.daysLeft, today));
+	if (due.length === 0 && waDue.length === 0)
+		return { wa: "none", notified: 0, resolved };
 
 	// Lonceng: satu per tagihan per jatuh tempo.
 	const { data: owners, error: ownErr } = await admin
@@ -110,10 +105,11 @@ export async function runBillReminders(today = todayWIB()): Promise<{
 		notified++;
 	}
 
-	// Grup WA: satu pesan per hari berisi semua yang perlu diingat.
+	// Grup WA: jadwal lebih jarang dari lonceng; satu pesan berisi semua yang jatuh jadwal.
+	if (waDue.length === 0) return { wa: "none", notified, resolved };
 	const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
 	if (!(await claim(admin, "bills_wa", today)))
 		return { wa: "skipped", notified, resolved };
-	await notifyAdminWaGroup(waReminderText(due, appUrl));
+	await notifyAdminWaGroup(waReminderText(waDue, appUrl));
 	return { wa: "sent", notified, resolved };
 }
