@@ -16,6 +16,9 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 	const s = x.s;
 	const [t, h] = questions(x);
 	const sc = s.screen;
+	// Satu baris contoh (Miller/Hick): kolom ikut bentuk frame yang tampil duluan.
+	const firstRatio = sortTemplates(x)[0]?.ratio;
+	const tplCols = firstRatio === "1 / 3" ? 6 : firstRatio === "3 / 2" ? 3 : 4;
 	const stagePrint = ![
 		"pkg",
 		"dur",
@@ -366,13 +369,15 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 						<div
 							style={{
 								display: "grid",
-								gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+								gridTemplateColumns: x.templates.length
+									? `repeat(${tplCols},minmax(0,1fr))`
+									: "repeat(3,minmax(0,1fr))",
 								gap: 12,
 							}}
 						>
 							{x.templates.length > 0
 								? sortTemplates(x)
-										.slice(0, 9)
+										.slice(0, tplCols)
 										.map((t) => (
 											<a
 												key={t.id}
@@ -399,9 +404,11 @@ export function LeftPanel({ x, ph }: { x: Ctx; ph: number }) {
 													alt={t.name}
 													style={{
 														width: "100%",
-														aspectRatio: "3 / 4",
-														objectFit: "cover",
-														borderRadius: 10,
+														aspectRatio: t.ratio,
+														objectFit: "contain",
+														// Seperti foto cetak: sudut nyaris siku, tidak memotong desain.
+														borderRadius: 2,
+														boxShadow: "0 1px 3px rgba(20,24,20,0.14)",
 													}}
 												/>
 												<span

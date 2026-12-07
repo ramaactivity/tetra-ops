@@ -282,12 +282,13 @@ export function DesignStep({ x }: { x: Ctx }) {
 										rel="noopener noreferrer"
 										style={{
 											flex: "none",
-											width: 112,
 											display: "flex",
 											flexDirection: "column",
+											alignItems: "center",
+											// Alas kartu: frame utuh di dalam, sudut membulat hanya di kartu.
+											padding: "8px 8px 0",
 											border: B,
 											borderRadius: 16,
-											overflow: "hidden",
 											background: "#fcfcfa",
 											textDecoration: "none",
 										}}
@@ -299,11 +300,14 @@ export function DesignStep({ x }: { x: Ctx }) {
 											decoding="async"
 											alt={t.name}
 											style={{
-												height: 150,
-												width: "100%",
-												objectFit: "cover",
-												borderBottom: B,
-												background: "#F2F3EF",
+												// Tinggi tetap, lebar ikut rasio kanvas: kartu mengikuti frame.
+												height: 180,
+												width: "auto",
+												aspectRatio: t.ratio,
+												objectFit: "contain",
+												display: "block",
+												borderRadius: 2,
+												boxShadow: "0 1px 3px rgba(20,24,20,0.14)",
 											}}
 										/>
 										<span

@@ -159,6 +159,8 @@ export type Props = {
 		name: string;
 		category: string | null;
 		frame: string;
+		/** CSS aspect-ratio kanvas frame, mis. "1 / 3". */
+		ratio: string;
 		url: string | null;
 	}>;
 };

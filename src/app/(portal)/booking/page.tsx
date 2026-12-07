@@ -22,7 +22,9 @@ export default async function BookingPage() {
 			.maybeSingle(),
 		createAdminClient()
 			.from("design_templates")
-			.select("id, kode, category, frame_size, preview_path, preview_url")
+			.select(
+				"id, kode, category, frame_size, orientation, preview_path, preview_url",
+			)
 			.eq("is_active", true)
 			.eq("booth_archived", false)
 			.order("featured", { ascending: false })
@@ -49,6 +51,16 @@ export default async function BookingPage() {
 			name: labelKlien(t as { kode: string | null; frame_size: string }, i + 1),
 			category: (t.category as string | null) ?? null,
 			frame: t.frame_size as string,
+			// Kanvas resmi (checkDesignFile): 2R 1:3, 4R 2:3 / 3:2, polaroid 3:4 —
+			// kartu ikut bentuk frame, gambar tidak dipotong.
+			ratio:
+				t.frame_size === "2R"
+					? "1 / 3"
+					: t.frame_size === "polaroid"
+						? "3 / 4"
+						: t.orientation === "landscape"
+							? "3 / 2"
+							: "2 / 3",
 			url:
 				(t.preview_url as string | null) ??
 				(t.preview_path ? (urls.get(t.preview_path as string) ?? null) : null),
