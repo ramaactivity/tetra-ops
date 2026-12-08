@@ -2613,7 +2613,7 @@ export function BookingForm({
 						title="Klien & acara"
 						description={
 							channel === "vendor"
-								? `Klien = pemilik acara (perusahaan, pengantin, yang ultah), bukan vendor${vendorName ? ` ${vendorName}` : ""}. Kosongkan kalau vendor tidak menyebutkan kliennya.`
+								? `Klien = pemilik acara (perusahaan, pengantin, yang ultah), bukan EO${vendorName ? ` ${vendorName}` : ""}. Kosongkan kalau EO belum menyebutkan kliennya.`
 								: "Klien = pemilik acara (perusahaan, pengantin, yang ultah). Pembooking diisi di bagian Kontak."
 						}
 					>
@@ -2669,7 +2669,7 @@ export function BookingForm({
 								tooltip="Pemilik acara. Bukan nama acara, bukan orang yang booking, bukan vendor/EO."
 								hint={
 									channel === "vendor"
-										? "Opsional untuk acara dari vendor"
+										? "Opsional untuk acara lewat EO"
 										: undefined
 								}
 							>
@@ -4592,7 +4592,11 @@ export function BookingForm({
 						}}
 						venueName={venueWithRoom(venueName, venueRoom) || undefined}
 						venueCity={venueCity || undefined}
-						clientName={clientOrg || clientName || undefined}
+						clientName={
+							clientOrg ||
+							(channel === "vendor" ? undefined : clientName) ||
+							undefined
+						}
 						eoName={(channel === "vendor" && vendorName.trim()) || undefined}
 						picName={picName || undefined}
 						picContact={picWa || undefined}
