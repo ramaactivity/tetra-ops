@@ -2652,7 +2652,7 @@ export function BookingForm({
 								<button
 									type="button"
 									onClick={switchToEo}
-									className="h-8 rounded-full border border-border-default bg-card px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+									className="h-11 sm:h-9 rounded-full border border-border-default bg-card px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
 								>
 									{clientOrg.trim()
 										? `${clientOrg.trim()} itu EO, bukan klien`
