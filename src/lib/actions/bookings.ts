@@ -106,6 +106,13 @@ const BookingInputSchema = z.object({
 						? false
 						: null,
 		),
+	// Nama orang di pihak klien (pemilik acara). undefined = tidak dikirim.
+	klien_name: z
+		.string()
+		.trim()
+		.max(120)
+		.optional()
+		.transform((v) => (v === undefined ? undefined : v || null)),
 	// WA pemilik acara bila beda dari pembooking (client_wa). undefined = tidak dikirim.
 	klien_wa: z
 		.string()
@@ -238,6 +245,13 @@ const BookingInputSchema = z.object({
 	// TBC lokasi — klien sering booking sebelum tahu tempatnya. NULL = menyusul,
 	// konvensi sama dengan start_time/frame_size.
 	venue_name: optionalString(120),
+	// Ruangan/ballroom di dalam venue. undefined = tidak dikirim.
+	venue_room: z
+		.string()
+		.trim()
+		.max(120)
+		.optional()
+		.transform((v) => (v === undefined ? undefined : v || null)),
 	venue_address: optionalString(255),
 	venue_city: optionalString(60),
 	venue_province: optionalString(60),
@@ -385,6 +399,7 @@ const FORM_KEYS = [
 	"event_title",
 	"client_instagram",
 	"photo_consent",
+	"klien_name",
 	"klien_wa",
 	"client_wa",
 	"service_type",
@@ -400,6 +415,7 @@ const FORM_KEYS = [
 	"session_segments",
 	"booker_name",
 	"venue_name",
+	"venue_room",
 	"venue_address",
 	"venue_city",
 	"venue_province",
@@ -451,6 +467,8 @@ function parseFormData(formData: FormData) {
 			? raw.client_instagram
 			: undefined,
 		klien_wa: formData.has("klien_wa") ? raw.klien_wa : undefined,
+		klien_name: formData.has("klien_name") ? raw.klien_name : undefined,
+		venue_room: formData.has("venue_room") ? raw.venue_room : undefined,
 		photo_consent: formData.has("photo_consent")
 			? raw.photo_consent
 			: undefined,
@@ -942,6 +960,7 @@ function buildEventPayload(
 		...(input.klien_wa !== undefined
 			? { klien_wa: input.klien_wa || null }
 			: {}),
+		...(input.klien_name !== undefined ? { klien_name: input.klien_name } : {}),
 		...(input.photo_consent !== undefined
 			? { photo_consent: input.photo_consent }
 			: {}),
@@ -975,6 +994,7 @@ function buildEventPayload(
 		session_segments: input.session_segments,
 		booker_name: input.booker_name,
 		venue_name: input.venue_name,
+		...(input.venue_room !== undefined ? { venue_room: input.venue_room } : {}),
 		venue_address: input.venue_address,
 		venue_city: input.venue_city,
 		venue_province: input.venue_province,

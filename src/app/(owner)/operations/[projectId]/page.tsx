@@ -73,6 +73,7 @@ import {
 	formatDateID,
 	formatRupiah,
 	SERVICE_TYPE_LABELS,
+	venueWithRoom,
 } from "@/lib/format";
 import { loadFollowupsByNomor } from "@/lib/leads/contacts";
 import { payerFromCommissionMode } from "@/lib/portal/core";
@@ -113,13 +114,13 @@ export default async function EventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, client_email, client_instagram, photo_consent, is_compliment,
+			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, klien_name, client_email, client_instagram, photo_consent, is_compliment,
 			pic_name, pic_wa, pic_contact_id, extra_pics,
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
 			event_category, event_date,
 			transport_mode, transport_vehicle, transport_rental_cost, transport_nota_url, transport_paid_by, transport_reimburse_account, transport_share_group,
-			setup_time, start_time, end_time, session_segments, venue_name, venue_address, venue_city, venue_province,
+			setup_time, start_time, end_time, session_segments, venue_name, venue_room, venue_address, venue_city, venue_province,
 			google_maps_url, custom_package_name, backdrop_color,
 			vendor_name, vendor_pic_name, vendor_contact, vendor_contact_id,
 			base_price, addons_total, discount_amount, gross_up_pph_amount,
@@ -987,6 +988,9 @@ export default async function EventDetailPage({
 								{event.event_title && (
 									<DetailRow label="Nama acara">{event.event_title}</DetailRow>
 								)}
+								{event.klien_name && (
+									<DetailRow label="Kontak klien">{event.klien_name}</DetailRow>
+								)}
 								{event.klien_wa && (
 									<DetailRow label="WA klien">
 										<a
@@ -1164,10 +1168,13 @@ export default async function EventDetailPage({
 								<Building2 className="size-4" aria-hidden strokeWidth={2} />
 							}
 							title="Lokasi"
-							subtitle={event.venue_name}
+							subtitle={venueWithRoom(event.venue_name, event.venue_room)}
 						>
 							<dl className="space-y-2.5">
 								<DetailRow label="Venue">{event.venue_name}</DetailRow>
+								{event.venue_room && (
+									<DetailRow label="Ruangan">{event.venue_room}</DetailRow>
+								)}
 								<DetailRow label="Alamat">
 									{event.venue_address ?? "—"}
 								</DetailRow>

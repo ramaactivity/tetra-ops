@@ -40,6 +40,7 @@ import {
 	defaultTerms,
 	GROSS_UP_RATE_DEFAULT,
 } from "@/lib/documents/types";
+import { splitVenueRoom, venueWithRoom } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -198,7 +199,8 @@ export async function saveDocument(
 	// Quotation & invoice DP (belum ada event) mengetik venue sendiri.
 	if (!d.event_id && d.event_info.venue) {
 		await ensureVenue({
-			name: d.event_info.venue,
+			// Master venue = gedungnya saja; ruangan ("— Kayu Manis Room") tidak.
+			name: splitVenueRoom(d.event_info.venue).venue_name,
 			address: null,
 			city: d.event_info.city,
 			province: null,
@@ -608,7 +610,7 @@ export async function copyAsQuotation(sourceId: string): Promise<IssueResult> {
 			eventInfo = {
 				date: ev.event_date,
 				time: null,
-				venue: ev.venue_name,
+				venue: venueWithRoom(ev.venue_name, ev.venue_room),
 				city: ev.venue_city,
 			};
 		}

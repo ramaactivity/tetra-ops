@@ -5,6 +5,7 @@
  */
 
 import { portalBase } from "@/lib/app-url";
+import { venueWithRoom } from "@/lib/format";
 import type { EventForPdf } from "@/lib/pdf/event-data";
 import { buildDeliverables } from "@/lib/pdf/event-data";
 import { bisaBukaDashboard } from "@/lib/portal/core";
@@ -155,7 +156,7 @@ export function buildPdfData(
 				title: ev.event_title,
 				date: ev.event_date,
 				time: eventTimeLabel(ev),
-				venue: ev.venue_name || null,
+				venue: venueWithRoom(ev.venue_name, ev.venue_room) || null,
 				address: ev.venue_address,
 				city: ev.venue_city,
 			}

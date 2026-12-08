@@ -85,7 +85,7 @@ export default async function CrewEventDetailPage({
 			pic_name, pic_wa, extra_pics, include_flashdisk_pouch,
 			frame_size, event_date, event_date_is_estimate,
 			setup_time, start_time, end_time, session_segments, backdrop_id, unit_count, spots,
-			venue_name, venue_address, venue_city, venue_province, google_maps_url,
+			venue_name, venue_room, venue_address, venue_city, venue_province, google_maps_url,
 			crew_notes, is_migrated_legacy, pending_package_hours,
 			transport_mode, transport_vehicle,
 			package:packages(name, duration_hours, frame_size, category),
@@ -483,7 +483,7 @@ export default async function CrewEventDetailPage({
 							</span>
 							<div className="min-w-0 flex-1">
 								<p className="type-body-strong">
-									{venueLabel(event.venue_name)}
+									{venueLabel(event.venue_name, event.venue_room)}
 								</p>
 								{venueAddress && (
 									<p className="type-secondary mt-0.5">{venueAddress}</p>

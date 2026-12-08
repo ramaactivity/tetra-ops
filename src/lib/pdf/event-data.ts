@@ -50,6 +50,7 @@ export type EventForPdf = {
 	/** Raw events.session_segments JSONB — array (multi-sesi) or null. */
 	session_segments: unknown;
 	venue_name: string;
+	venue_room: string | null;
 	venue_address: string | null;
 	venue_city: string | null;
 	due_date: string | null;
@@ -121,7 +122,7 @@ export async function fetchEventForPdf(
 			client_wa, klien_wa, channel, client_email,
 			pic_name, pic_wa,
 			package_id, frame_size, unit_count, spots, event_date, setup_time, start_time, end_time, session_segments,
-			venue_name, venue_address, venue_city,
+			venue_name, venue_room, venue_address, venue_city,
 			due_date,
 			base_price, addons_total, discount_amount, gross_up_pph_amount,
 			grand_total, total_paid, remaining_balance,
@@ -242,6 +243,7 @@ export async function fetchEventForPdf(
 		end_time: (ev.end_time as string | null) ?? null,
 		session_segments: ev.session_segments ?? null,
 		venue_name: ev.venue_name as string,
+		venue_room: (ev.venue_room as string | null) ?? null,
 		venue_address: (ev.venue_address as string | null) ?? null,
 		venue_city: (ev.venue_city as string | null) ?? null,
 		due_date: (ev.due_date as string | null) ?? null,

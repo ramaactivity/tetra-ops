@@ -137,8 +137,35 @@ export const USER_ROLE_LABELS: Record<string, string> = {
  * sebelum tahu tempatnya) — tampilkan kalimatnya, jangan ruang kosong yang
  * bikin crew mengira datanya hilang.
  */
-export function venueLabel(name: string | null | undefined): string {
-	return name?.trim() ? name : "Lokasi menyusul";
+export function venueLabel(
+	name: string | null | undefined,
+	room?: string | null,
+): string {
+	return name?.trim() ? venueWithRoom(name, room) : "Lokasi menyusul";
+}
+
+const ROOM_SEP = " — ";
+
+/** "Pullman Ciawi" + "Kayu Manis Room" → "Pullman Ciawi — Kayu Manis Room". */
+export function venueWithRoom(
+	name: string | null | undefined,
+	room: string | null | undefined,
+): string {
+	return [name?.trim(), room?.trim()].filter(Boolean).join(ROOM_SEP);
+}
+
+/** Kebalikan venueWithRoom: teks venue dari dokumen → kolom venue + ruangan. */
+export function splitVenueRoom(text: string): {
+	venue_name: string;
+	venue_room: string;
+} {
+	const i = text.indexOf(ROOM_SEP);
+	return i < 0
+		? { venue_name: text.trim(), venue_room: "" }
+		: {
+				venue_name: text.slice(0, i).trim(),
+				venue_room: text.slice(i + ROOM_SEP.length).trim(),
+			};
 }
 
 export function formatDateID(iso: string): string {
@@ -151,7 +178,7 @@ export function formatDateID(iso: string): string {
 
 export const CHANNEL_TYPE_LABELS: Record<string, string> = {
 	direct: "Direct",
-	vendor: "Vendor",
+	vendor: "EO / Vendor",
 	relasi: "Relasi",
 };
 

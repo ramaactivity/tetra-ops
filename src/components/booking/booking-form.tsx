@@ -63,6 +63,7 @@ import {
 	formatDateID,
 	formatRupiah,
 	SERVICE_TYPE_LABELS,
+	venueWithRoom,
 } from "@/lib/format";
 import {
 	looksLikeFullAddress,
@@ -108,7 +109,9 @@ const FIELD_LABELS: Record<string, string> = {
 	client_email: "Email Klien",
 	client_instagram: "Instagram klien",
 	photo_consent: "Foto boleh ditampilkan",
-	klien_wa: "WA klien",
+	klien_wa: "WA kontak klien",
+	klien_name: "Nama kontak klien",
+	venue_room: "Ruangan / ballroom",
 	service_type: "Jenis layanan",
 	package_id: "Paket",
 	frame_size: "Ukuran cetak",
@@ -260,6 +263,7 @@ export type BookingFormDefaults = Partial<{
 	client_wa: string;
 	/** WA pemilik acara bila beda dari pembooking (mis. lewat WO). */
 	klien_wa: string;
+	klien_name: string;
 	client_email: string;
 	service_type: string;
 	package_id: string;
@@ -279,6 +283,7 @@ export type BookingFormDefaults = Partial<{
 	session_segments: string;
 	booker_name: string;
 	venue_name: string;
+	venue_room: string;
 	venue_address: string;
 	venue_city: string;
 	venue_province: string;
@@ -372,7 +377,7 @@ NAME_TPL.gathering = NAME_TPL.corporate;
 
 const DEFAULT_NAME_TPL: NameTpl = {
 	client: {
-		label: "Klien (perusahaan / orang)",
+		label: "Klien (perusahaan / instansi)",
 		placeholder: "cth. Cafe Senja",
 	},
 	title: { label: "Nama acara", placeholder: "cth. Grand Opening" },
@@ -655,6 +660,7 @@ export function BookingForm({
 	);
 	const [photoConsent, setPhotoConsent] = useState(get("photo_consent", ""));
 	const [klienWa, setKlienWa] = useState(get("klien_wa"));
+	const [klienName, setKlienName] = useState(get("klien_name"));
 	const [clientName, setClientName] = useState(get("client_name"));
 	const [clientNameTouched, setClientNameTouched] = useState(() => {
 		const cur = get("client_name");
@@ -1057,6 +1063,7 @@ export function BookingForm({
 
 	// === Location
 	const [venueName, setVenueName] = useState(get("venue_name"));
+	const [venueRoom, setVenueRoom] = useState(get("venue_room"));
 	// Status TBC disimpan EKSPLISIT, bukan diturunkan dari "venueName kosong",
 	// supaya tiap klik selalu mengubah sesuatu yang kelihatan (input aktif ⇄
 	// input dikunci).
@@ -1240,8 +1247,11 @@ export function BookingForm({
 
 	// Toggle: pembooking sama dengan klien (yang punya acara)
 	useEffect(() => {
-		if (bookerSameAsClient) setBookerName(clientOrg || clientName);
-	}, [bookerSameAsClient, clientOrg, clientName]);
+		if (bookerSameAsClient) {
+			setBookerName(klienName || clientOrg || clientName);
+			if (klienWa) setClientWa(klienWa);
+		}
+	}, [bookerSameAsClient, klienName, klienWa, clientOrg, clientName]);
 
 	// Toggle: pembooking adalah vendor (channel vendor — kami nggak komunikasi
 	// langsung sama klien, semua via PIC vendor)
@@ -1738,6 +1748,34 @@ export function BookingForm({
 	}
 
 	/**
+	 * Yang terisi sebagai klien ternyata EO/WO (kasus invoice Labiru Tour):
+	 * pindahkan nama + orang + WA-nya ke blok EO sekali klik, kosongkan klien
+	 * supaya owner mengisi pemilik acara yang sebenarnya.
+	 */
+	function switchToEo() {
+		const eo = clientOrg.trim();
+		const person = (bookerName || picName).trim();
+		setChannel("vendor");
+		if (eo) handleVendorAutoFill(eo);
+		if (person && !vendorPicName) setVendorPicName(person);
+		if (clientWa && !vendorContact) setVendorContact(clientWa);
+		// Dokumennya sudah ditujukan ke EO itu → invoice tetap ke EO.
+		if (eo) setBillToVendor(true);
+		setBookerSameAsClient(false);
+		setBookerSameAsVendor(true);
+		setClientOrg("");
+		setClientNameTouched(false);
+		toast.success(
+			eo
+				? `${eo} dipindah ke bagian EO. Isi klien pemilik acaranya.`
+				: "Isi nama EO di bagian 2, lalu klien pemilik acaranya.",
+		);
+		requestAnimationFrame(() =>
+			document.getElementById("client_org_input")?.focus(),
+		);
+	}
+
+	/**
 	 * Venue dipilih dari master → alamat/kota/provinsi/Maps ikut terisi.
 	 *
 	 * Hanya mengisi yang MASIH KOSONG. Owner yang sudah mengetik alamat khusus
@@ -1942,7 +1980,7 @@ export function BookingForm({
 								step={2}
 								title={
 									channel === "vendor"
-										? "Vendor (WO/EO) yang membawa acara"
+										? "EO / WO / vendor yang booking"
 										: "Direferensikan oleh"
 								}
 								description={
@@ -1954,7 +1992,7 @@ export function BookingForm({
 								{channel === "vendor" && (
 									<div className="fade-in-on-mount space-y-4">
 										<Field
-											label="Nama Vendor / Perusahaan"
+											label="Nama EO / vendor (perusahaan)"
 											name="vendor_name"
 											error={err("vendor_name")}
 											hint="Pilih dari master vendor, atau ketik nama baru (auto-create di /vendors saat save)."
@@ -1991,7 +2029,7 @@ export function BookingForm({
 										</Field>
 										<div className="grid gap-6 md:grid-cols-2">
 											<Field
-												label="Nama PIC / Sales Vendor"
+												label="Nama orangnya (PIC)"
 												name="vendor_pic_name"
 												error={err("vendor_pic_name")}
 												tooltip="Orang yang kita kontak dari vendor (mis. nama salesnya)."
@@ -2026,7 +2064,7 @@ export function BookingForm({
 												/>
 											</Field>
 											<Field
-												label="WA / HP PIC Vendor"
+												label="WA PIC"
 												name="vendor_contact"
 												error={err("vendor_contact")}
 												tooltip="Kontak utama buat koordinasi event. Format: 08xxxxxxxxxx"
@@ -2606,6 +2644,23 @@ export function BookingForm({
 							/>
 						</Field>
 
+						{channel !== "vendor" ? (
+							<div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-default bg-surface-2 px-3 py-2">
+								<span className="text-[13px] text-muted-foreground">
+									Yang booking EO / WO atas nama kliennya?
+								</span>
+								<button
+									type="button"
+									onClick={switchToEo}
+									className="h-8 rounded-full border border-border-default bg-card px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+								>
+									{clientOrg.trim()
+										? `${clientOrg.trim()} itu EO, bukan klien`
+										: "Ya, dibooking EO / WO"}
+								</button>
+							</div>
+						) : null}
+
 						<div className="grid gap-3 sm:grid-cols-2">
 							<Field
 								label={nameTpl.client.label}
@@ -2619,6 +2674,7 @@ export function BookingForm({
 								}
 							>
 								<input
+									id="client_org_input"
 									type="text"
 									name="client_org"
 									value={clientOrg}
@@ -2735,26 +2791,43 @@ export function BookingForm({
 							<input type="hidden" name="photo_consent" value={photoConsent} />
 						</Field>
 
-						<Field
-							label="WA klien"
-							name="klien_wa"
-							error={err("klien_wa")}
-							tooltip="Nomor pemilik acara (pengantin / yang punya acara). Tagihan & pengingat tetap ke WA Pembooking di bagian Kontak."
-							hint={
-								channel === "vendor"
-									? "Isi kalau tahu nomor kliennya langsung — pembooking acara ini WO/EO."
-									: "Kosongkan kalau sama dengan WA Pembooking."
-							}
-						>
-							<input
-								type="tel"
+						<div className="grid gap-3 sm:grid-cols-2">
+							<Field
+								label="Nama kontak klien"
+								name="klien_name"
+								error={err("klien_name")}
+								tooltip="Orang di pihak klien (mis. Bu Rina, HR). Nama perusahaan tetap di kolom Klien."
+								hint={
+									channel === "vendor"
+										? "Orang klien, bukan orang EO. Isi kalau EO memberi kontaknya."
+										: "Kosongkan kalau sama dengan Pembooking."
+								}
+							>
+								<input
+									type="text"
+									name="klien_name"
+									value={klienName}
+									onChange={(e) => setKlienName(e.target.value)}
+									placeholder="cth. Bu Rina (HR)"
+									className={inputClass}
+								/>
+							</Field>
+							<Field
+								label="WA kontak klien"
 								name="klien_wa"
-								value={klienWa}
-								onChange={(e) => setKlienWa(e.target.value)}
-								placeholder="081234567890"
-								className={`${inputClass} tabular`}
-							/>
-						</Field>
+								error={err("klien_wa")}
+								tooltip="Nomor pemilik acara. Tagihan & pengingat tetap ke WA Pembooking di bagian Kontak."
+							>
+								<input
+									type="tel"
+									name="klien_wa"
+									value={klienWa}
+									onChange={(e) => setKlienWa(e.target.value)}
+									placeholder="081234567890"
+									className={`${inputClass} tabular`}
+								/>
+							</Field>
+						</div>
 					</Section>
 
 					{/* === 4. SCHEDULE === */}
@@ -3572,6 +3645,7 @@ export function BookingForm({
 										// yang batal.
 										setVenueTbc(true);
 										setVenueName("");
+										setVenueRoom("");
 										setVenueAddress("");
 										setVenueCity("");
 										setVenueProvince("");
@@ -3581,6 +3655,25 @@ export function BookingForm({
 							</div>
 							<input type="hidden" name="venue_name" value={venueName} />
 						</Field>
+						{venueTbc ? (
+							<input type="hidden" name="venue_room" value="" />
+						) : (
+							<Field
+								label="Ruangan / ballroom"
+								name="venue_room"
+								error={err("venue_room")}
+								hint="Opsional. Isi kalau venue punya banyak ruangan, supaya crew langsung ke ruangan yang benar."
+							>
+								<input
+									type="text"
+									name="venue_room"
+									value={venueRoom}
+									onChange={(e) => setVenueRoom(e.target.value)}
+									placeholder="cth. Kayu Manis Room / Grand Ballroom lt. 3"
+									className={inputClass}
+								/>
+							</Field>
+						)}
 
 						{/* Peringatan amber muncul kalau memang ditandai menyusul, atau saat
 						    mengedit event lama yang venue-nya masih kosong. Di booking baru
@@ -3771,7 +3864,7 @@ export function BookingForm({
 									bookerSameAsVendor
 										? `Auto: PIC vendor (${vendorPicName || vendorName || "—"})`
 										: bookerSameAsClient
-											? `Auto: sama dengan klien (${clientOrg || clientName || "—"})`
+											? `Auto: sama dengan klien (${klienName || clientOrg || clientName || "—"})`
 											: undefined
 								}
 							>
@@ -4497,9 +4590,10 @@ export function BookingForm({
 							start: startTime || undefined,
 							end: endTime || undefined,
 						}}
-						venueName={venueName || undefined}
+						venueName={venueWithRoom(venueName, venueRoom) || undefined}
 						venueCity={venueCity || undefined}
 						clientName={clientOrg || clientName || undefined}
+						eoName={(channel === "vendor" && vendorName.trim()) || undefined}
 						picName={picName || undefined}
 						picContact={picWa || undefined}
 						basePrice={basePrice}

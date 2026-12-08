@@ -43,6 +43,8 @@ export interface SummaryRailProps {
 	venueName?: string;
 	venueCity?: string;
 	clientName?: string;
+	/** EO/WO yang booking (channel vendor) — beda dengan klien pemilik acara. */
+	eoName?: string;
 	picName?: string;
 	picContact?: string;
 
@@ -88,6 +90,7 @@ export function SummaryRail({
 	venueName,
 	venueCity,
 	clientName,
+	eoName,
 	picName,
 	picContact,
 	basePrice,
@@ -106,7 +109,7 @@ export function SummaryRail({
 	width = "sm",
 }: SummaryRailProps) {
 	const hasEvent = Boolean(eventDate || venueName);
-	const hasClient = Boolean(clientName || picName);
+	const hasClient = Boolean(clientName || eoName || picName);
 	const hasPricing = basePrice > 0;
 	const hasTimeline = Boolean(
 		eventTimeline &&
@@ -190,6 +193,11 @@ export function SummaryRail({
 					{clientName ? (
 						<p className="text-[13px] font-medium text-foreground">
 							{clientName}
+						</p>
+					) : null}
+					{eoName ? (
+						<p className="text-[12px] text-muted-foreground">
+							Dibooking EO: {eoName}
 						</p>
 					) : null}
 					{picName ? (

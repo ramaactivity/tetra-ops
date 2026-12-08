@@ -2,7 +2,7 @@ import type {
 	BookingFormDefaults,
 	PackageOption,
 } from "@/components/booking/booking-form";
-import { formatPhoneLocal } from "@/lib/format";
+import { formatPhoneLocal, splitVenueRoom } from "@/lib/format";
 import { computeTotals } from "./totals";
 import { type DocumentRow, dealVendorCut } from "./types";
 
@@ -95,7 +95,9 @@ export function quotationToBookingDefaults(
 		due_date: q.due_date ?? "",
 		start_time: start,
 		end_time: end,
-		venue_name: q.event_info.venue ?? "",
+		// Dokumen menulis venue + ruangan jadi satu ("Pullman … — Kayu Manis
+		// Room", lihat venueWithRoom) → pecah lagi ke dua kolom event.
+		...splitVenueRoom(q.event_info.venue ?? ""),
 		venue_city: q.event_info.city ?? "",
 		addons: q.items
 			.filter((i) => i.addon_id)

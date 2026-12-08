@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	formatRibuan,
+	splitVenueRoom,
+	venueLabel,
+	venueWithRoom,
 	formatRupiah,
 	formatSignedRupiah,
 	parseRupiah,
@@ -38,4 +41,19 @@ test("rapikanNomor — satu bentuk simpan, teks non-nomor dibiarkan", () => {
 	assert.equal(rapikanNomor("1234"), "1234");
 	assert.equal(rapikanNomor("lewat WO 0812"), "lewat WO 0812");
 	assert.equal(rapikanNomor(""), "");
+});
+
+test("venue + ruangan: gabung dan pecah bolak-balik", () => {
+	const joined = venueWithRoom("Pullman Ciawi Vimala Hills", "Kayu Manis Room");
+	assert.equal(joined, "Pullman Ciawi Vimala Hills — Kayu Manis Room");
+	assert.deepEqual(splitVenueRoom(joined), {
+		venue_name: "Pullman Ciawi Vimala Hills",
+		venue_room: "Kayu Manis Room",
+	});
+	assert.deepEqual(splitVenueRoom("Villa Puncak"), {
+		venue_name: "Villa Puncak",
+		venue_room: "",
+	});
+	assert.equal(venueWithRoom("Villa Puncak", null), "Villa Puncak");
+	assert.equal(venueLabel(null, "Ballroom"), "Lokasi menyusul");
 });

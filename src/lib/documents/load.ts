@@ -1,5 +1,6 @@
 import "server-only";
 
+import { venueWithRoom } from "@/lib/format";
 import {
 	buildLineItems,
 	type EventForPdf,
@@ -124,7 +125,7 @@ export function eventInfoFromEvent(ev: EventForPdf): DocEventInfo {
 		title: ev.event_title ?? ev.client_name,
 		date: ev.event_date,
 		time: time || null,
-		venue: ev.venue_name || null,
+		venue: venueWithRoom(ev.venue_name, ev.venue_room) || null,
 		city: ev.venue_city,
 	};
 }

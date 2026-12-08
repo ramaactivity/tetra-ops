@@ -2087,3 +2087,15 @@ Rama minta chip jenis acara di galeri katalog (default Semua, di dalam tiap ukur
 2. Nama kategori dipakai apa adanya di dashboard dan galeri klien (satu sumber, tanpa peta label). Isi awal oleh Claude, Rama menyesuaikan: Pernikahan, Ulang tahun (Sweet 17 digabung — kata Rama sama saja), Wisuda, Kantor & instansi, Natal, Umum ("Serbaguna" ditolak, terdengar seperti gedung).
 3. Galeri: chip hanya muncul kalau ukuran itu punya ≥2 kategori, urut terbanyak; ganti ukuran → kembali ke Semua; cari kode lintas semua.
 4. Template baru dari Booth tidak otomatis diberi kategori (tampil "Tanpa kategori" berwarna di kartu); owner mengatur sendiri.
+
+## DR-097: EO yang booking dipisah dari klien, kontak orang klien, ruangan venue (Rama 8 Des 2026)
+
+### Context
+Invoice INV-TP-03-04122026 (Labiru Tour, EO) diubah jadi event: Labiru Tour masuk ke kolom Klien, Hani (orang EO) jadi PIC, dan venue tertulis "Pullman Ciawi Vimala Hills — Kayu Manis Room" dalam satu kolom (master venue jadi dobel per ruangan). Form sebenarnya sudah punya blok EO (Sumber = Vendor), tapi namanya "Vendor" dan tersembunyi di langkah 1, jadi tidak terpakai.
+
+### Decision
+1. Tidak ada kolom EO baru: EO tetap `channel='vendor'` + `vendor_name` (perusahaan EO) + `vendor_pic_name` (orang EO) + `vendor_contact`. Label channel jadi "EO / Vendor", bagian 2 "EO / WO / vendor yang booking".
+2. Di bagian Klien & acara (channel bukan vendor) ada tombol "<nama> itu EO, bukan klien": pindahkan nama klien → EO, pembooking → PIC EO, WA → WA PIC, invoice ditujukan ke EO, kosongkan klien supaya diisi pemilik acara sebenarnya.
+3. `events.klien_name` (baru): nama orang di pihak klien, berpasangan dengan `klien_wa`. `client_org` tetap nama perusahaan/instansi/pengantin. "Pembooking sama dengan klien" sekarang mengambil nama orang (klien_name), bukan nama perusahaan.
+4. `events.venue_room` (baru): ruangan/ballroom. Master `venues` tetap per gedung. Dokumen/briefing/halaman crew menampilkan "Venue — Ruangan" lewat satu helper `venueWithRoom`; teks venue dari dokumen dipecah balik lewat `splitVenueRoom` (prefill Deal dan ensureVenue dokumen lepas).
+5. Migration `20261208b_event_venue_room_klien_name.sql` (aditif, sudah diterapkan). Kontrak bot/MCP Hermes tidak diubah.

@@ -13,6 +13,7 @@ import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
 import { periksaEvents } from "@/lib/events/periksa";
+import { venueWithRoom } from "@/lib/format";
 import { noBackdrop } from "@/lib/portal/core";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { timeToMinutes } from "@/lib/schedule/segments";
@@ -27,7 +28,7 @@ import { tgEscape } from "@/lib/telegram/format";
 type Admin = ReturnType<typeof createAdminClient>;
 
 const EV_COLS =
-	"id, project_id, client_name, event_title, event_date, status, setup_time, start_time, end_time, session_segments, venue_name, venue_address, venue_city, google_maps_url, unit_count, spots, frame_size, design_status, backdrop_source, backdrop_color, backdrop_id, pic_name, pic_wa, extra_pics, vendor_name, vendor_pic_name, vendor_contact, logistic_notes, crew_notes, custom_package_name, service_type, package:packages(name, frame_size)";
+	"id, project_id, client_name, event_title, event_date, status, setup_time, start_time, end_time, session_segments, venue_name, venue_room, venue_address, venue_city, google_maps_url, unit_count, spots, frame_size, design_status, backdrop_source, backdrop_color, backdrop_id, pic_name, pic_wa, extra_pics, vendor_name, vendor_pic_name, vendor_contact, logistic_notes, crew_notes, custom_package_name, service_type, package:packages(name, frame_size)";
 
 type Ev = {
 	id: string;
@@ -40,6 +41,7 @@ type Ev = {
 	end_time: string | null;
 	session_segments: unknown;
 	venue_name: string | null;
+	venue_room: string | null;
 	venue_address: string | null;
 	venue_city: string | null;
 	google_maps_url: string | null;
@@ -246,7 +248,8 @@ async function loadBriefing(
 			start_time: e.start_time,
 			end_time: e.end_time,
 			session_segments: e.session_segments,
-			venue_name: e.venue_name,
+			// Ruangan ikut di nama venue supaya crew langsung ke ruangan yang benar.
+			venue_name: venueWithRoom(e.venue_name, e.venue_room) || null,
 			venue_address: e.venue_address,
 			venue_city: e.venue_city,
 			maps_url: e.google_maps_url,
