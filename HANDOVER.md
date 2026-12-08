@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-08 (3) — Charge Transport LIVE:** add-on internal "Charge Transport" (harga master 0, tidak publik) =
+> biaya transport kasus khusus (Jabodetabek gratis; mis. Puncak weekend satu arah), harga selalu kesepakatan.
+> `quotationToBookingDefaults` menggabung baris quotation berawalan "Transport" tanpa addon_id jadi satu baris add-on ini
+> saat Deal (dulu dibuang → tagihan event kurang). Datafix event legacy Filbert & Yuli: `scripts/datafix_filbert_invoice_lama_20261208.sql`
+> (total 3.350.000, sisa 1.675.000, invoice tersinkron). Memory: project_charge_transport.
+>
 > **Update 2026-12-08 (2) — form booking 4 kelompok + semua usulan audit (DR-098) LIVE:** urutan bagian baru
 > (Kontak setelah Klien, Lokasi setelah Jadwal), `stepOf` untuk nomor, `GroupHeading`/`MobileGroupNav`/`ToggleRow`/
 > `HintStatus` di akhir booking-form.tsx, `CollapsibleCard keepMounted`. Uji berpasangan FormData produksi sebelum/sesudah:
