@@ -3134,7 +3134,7 @@ export function BookingForm({
 					<Section
 						step={stepOf("jadwal")}
 						title="Jadwal"
-						description="Setup auto-fill −1 jam dari mulai. Kalau ada jeda, acara bisa dipecah jadi beberapa sesi."
+						description="Jam setup otomatis 1 jam sebelum mulai. Ada jeda? Acara bisa dipecah jadi beberapa sesi."
 					>
 						{/* Hidden inputs — selalu ada di kedua mode. Saat split aktif,
 						    start/end = envelope (disinkron dari sesi via effect). */}
@@ -5193,7 +5193,7 @@ function GroupHeading({ id, title }: { id: string; title: string }) {
 	return (
 		<h2
 			id={id}
-			className="-mb-5 scroll-mt-20 px-1 pt-4 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground"
+			className="mb-3 scroll-mt-20 px-1 pt-4 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground"
 		>
 			{title}
 		</h2>
