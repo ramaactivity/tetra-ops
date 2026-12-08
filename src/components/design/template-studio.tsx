@@ -72,6 +72,7 @@ export const THEMES = [
 	"Corporate",
 	"Graduation",
 	"Aqiqah",
+	"Natal",
 	"Umum",
 ];
 

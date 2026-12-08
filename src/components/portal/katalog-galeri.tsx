@@ -3,20 +3,22 @@
 /**
  * Galeri katalog frame berkode (link rahasia /katalog/<token>). Bahasa visual = booking v5
  * (steps-kit, ui.tsx). Jakob: kontrol bersegmen ukuran sama dengan layar Ukuran cetak;
- * Hick: satu ajakan di lembar detail (pakai lewat WA); Fitts: kartu = target sentuh penuh.
+ * Hick: satu ajakan di lembar detail (pakai lewat WA), chip jenis acara baru muncul di dalam
+ * ukuran yang punya ≥2 jenis (default Semua); Fitts: kartu = target sentuh penuh.
  */
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import "./booking/booking.css";
 import { Logo } from "./booking/intro";
 import { H, inputStyle, link, T } from "./booking/steps-kit";
-import { Sheet } from "./booking/ui";
+import { B, opt, Sheet } from "./booking/ui";
 
 type Frame = "2R" | "4R" | "polaroid";
 export type KatalogItem = {
 	kode: string;
 	frame: Frame;
 	landscape: boolean;
+	tema: string | null;
 	url: string;
 };
 
@@ -35,6 +37,19 @@ const RATIO = (t: KatalogItem) =>
 				: "2 / 3";
 // Lebar minimum kolom per ukuran: strip sempit muat 3 kolom di HP, 4R/polaroid 2 kolom.
 const MIN_COL: Record<Frame, number> = { "2R": 100, "4R": 150, polaroid: 140 };
+// Nilai category (THEMES di template-studio) → kata yang dipakai klien.
+const TEMA_LABEL: Record<string, string> = {
+	Wedding: "Pernikahan",
+	Engagement: "Lamaran",
+	Birthday: "Ulang tahun",
+	"Sweet 17": "Sweet 17",
+	Graduation: "Wisuda",
+	Corporate: "Kantor & instansi",
+	Aqiqah: "Aqiqah",
+	Natal: "Natal",
+	Umum: "Serbaguna",
+};
+const temaOf = (t: KatalogItem) => t.tema ?? "Lainnya";
 const norm = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 export function KatalogGaleri({
@@ -45,6 +60,7 @@ export function KatalogGaleri({
 	adminWa: string | null;
 }) {
 	const [tab, setTab] = useState<Frame>("2R");
+	const [tema, setTema] = useState("semua");
 	const [q, setQ] = useState("");
 	const [open, setOpen] = useState<KatalogItem | null>(null);
 	const [copied, setCopied] = useState(false);
@@ -54,9 +70,17 @@ export function KatalogGaleri({
 		return c;
 	}, [items]);
 	const nq = norm(q);
+	const diUkuran = items.filter((t) => t.frame === tab);
+	// Jenis acara di ukuran ini, terbanyak dulu.
+	const temas = Object.entries(
+		diUkuran.reduce<Record<string, number>>((c, t) => {
+			c[temaOf(t)] = (c[temaOf(t)] ?? 0) + 1;
+			return c;
+		}, {}),
+	).sort((a, b) => b[1] - a[1]);
 	const list = nq
 		? items.filter((t) => norm(t.kode).includes(nq))
-		: items.filter((t) => t.frame === tab);
+		: diUkuran.filter((t) => tema === "semua" || temaOf(t) === tema);
 	const minCol = nq ? 110 : MIN_COL[tab];
 
 	const copy = async (kode: string) => {
@@ -123,7 +147,10 @@ export function KatalogGaleri({
 									type="button"
 									aria-pressed={on}
 									className="shrink"
-									onClick={() => setTab(k)}
+									onClick={() => {
+										setTab(k);
+										setTema("semua");
+									}}
 									style={{
 										height: H.chip + 4,
 										border: 0,
@@ -177,6 +204,60 @@ export function KatalogGaleri({
 						/>
 					</label>
 				</div>
+
+				{!nq && temas.length > 1 && (
+					<fieldset
+						aria-label="Jenis acara"
+						className="noscroll"
+						style={{
+							minWidth: 0,
+							margin: "-4px -16px 0",
+							border: 0,
+							padding: "2px 16px",
+							display: "flex",
+							gap: 8,
+							overflowX: "auto",
+						}}
+					>
+						{[["semua", diUkuran.length] as const, ...temas].map(([k, n]) => {
+							const on = tema === k;
+							return (
+								<button
+									key={k}
+									type="button"
+									className="shrink"
+									aria-pressed={on}
+									onClick={() => setTema(k)}
+									style={{
+										flex: "none",
+										height: H.chip,
+										padding: "0 14px",
+										border: B,
+										borderRadius: 999,
+										...opt(on),
+										fontSize: 14,
+										fontWeight: on ? 600 : 500,
+										whiteSpace: "nowrap",
+										transition: "background 150ms",
+									}}
+								>
+									{k === "semua" ? "Semua" : (TEMA_LABEL[k] ?? k)}
+									<span
+										style={{
+											marginLeft: 6,
+											fontSize: 11,
+											color: "#8A9095",
+											fontWeight: 500,
+											fontVariantNumeric: "tabular-nums",
+										}}
+									>
+										{n}
+									</span>
+								</button>
+							);
+						})}
+					</fieldset>
+				)}
 
 				{list.length === 0 ? (
 					<p style={{ margin: "24px 0", textAlign: "center", ...T.sub }}>

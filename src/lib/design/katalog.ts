@@ -6,6 +6,8 @@ export type KatalogRow = {
 	kode: string;
 	frame: "2R" | "4R" | "polaroid";
 	landscape: boolean;
+	/** Jenis acara (design_templates.category, nilai THEMES di template-studio). */
+	tema: string | null;
 	/** Gambar yang dilihat klien: berisi foto kalau ada, selain itu frame kosong. */
 	path: string | null;
 	previewUrl: string | null;
@@ -29,7 +31,7 @@ export async function loadKatalog(
 		admin
 			.from("design_templates")
 			.select(
-				"id, kode, frame_size, orientation, preview_path, preview_filled_path, preview_url",
+				"id, kode, frame_size, orientation, category, preview_path, preview_filled_path, preview_url",
 			)
 			.eq("is_active", true)
 			.eq("booth_archived", false)
@@ -51,6 +53,7 @@ export async function loadKatalog(
 			kode: t.kode as string,
 			frame: t.frame_size as KatalogRow["frame"],
 			landscape: t.orientation === "landscape",
+			tema: (t.category as string | null) ?? null,
 			path:
 				(t.preview_filled_path as string | null) ??
 				(t.preview_path as string | null) ??
