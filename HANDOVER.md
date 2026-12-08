@@ -61,6 +61,14 @@
 > Sisa audit 6 hukum HERMES (docs HERMES AUDIT-6-HUKUM-BOOKING-WEB-2026-12-07.md): venue "Boleh menyusul" vs missingForDp,
 > done.tsx "Lengkapi 3 data", nama pengirim di form DP, copy "Gratis".
 >
+> **Update 2026-12-08 — kategori frame + chip jenis acara di galeri (DR-096):** tabel `design_categories` +
+> `design_template_categories` (migrasi 20261208 sudah jalan). Template Frame: "Kelola kategori" (tambah/ganti
+> nama/hapus), filter kategori + "Tanpa kategori", label kategori di kartu = tombol atur, form edit/unggah pilih banyak
+> (`components/design/category-chips.tsx`). Galeri `/katalog/<token>`: chip per ukuran, default Semua. Isi awal:
+> Pernikahan 131, Ulang tahun 11, Wisuda 10, Kantor & instansi 4, Natal 9, Umum 9. `design_templates.category` tetap
+> milik sync Booth (jangan dipakai untuk filter). Diuji jalur asli (owner login lokal: tambah/rename/hapus, 2R-01 dua
+> kategori → muncul di dua chip, lalu dikembalikan) + galeri produksi 390/360/1230.
+>
 > **Update 2026-12-07 (larut) — rapikan katalog dari keluhan HP Rama (add5ed26):** logo gepeng di iPhone = `width:
 > max-content` di img dalam kolom flex (Safari pakai lebar asli 900px) → width auto + aspect-ratio 900/454; galeri pakai
 > `Logo` yang sama (emulasi WebKit Playwright TIDAK memunculkan bug ini — cek akhirnya di iPhone asli). Contoh berisi

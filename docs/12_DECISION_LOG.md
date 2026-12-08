@@ -2076,3 +2076,14 @@ Rama minta centang izin foto di form booking. Centangnya sudah ada (`client_book
    ditampilkan di Instagram dan galeri Tetra Photobooth. Opsional." Tidak tercentang otomatis (UU PDP: izin dari klien).
 5. Catatan terbuka: pasal 8 S&K website masih model "boleh kecuali klien menolak" — beda dengan centang opsional; perlu
    keputusan Rama sebelum diselaraskan.
+
+## DR-096: Kategori frame dikelola owner, satu frame boleh beberapa kategori (Rama 8 Des 2026)
+
+### Context
+Rama minta chip jenis acara di galeri katalog (default Semua, di dalam tiap ukuran), lalu tombol untuk tambah/edit kategori dan meng-assign tiap frame — boleh lebih dari satu kategori. `design_templates.category` tidak bisa dipakai: kolom itu milik sync Booth dan ditimpa tiap sinkron, dan hanya satu nilai.
+
+### Decision
+1. Tabel `design_categories` (nama unik, sort) + `design_template_categories` (penghubung, CASCADE dua arah). Hapus kategori = frame hanya lepas dari kategori itu.
+2. Nama kategori dipakai apa adanya di dashboard dan galeri klien (satu sumber, tanpa peta label). Isi awal oleh Claude, Rama menyesuaikan: Pernikahan, Ulang tahun (Sweet 17 digabung — kata Rama sama saja), Wisuda, Kantor & instansi, Natal, Umum ("Serbaguna" ditolak, terdengar seperti gedung).
+3. Galeri: chip hanya muncul kalau ukuran itu punya ≥2 kategori, urut terbanyak; ganti ukuran → kembali ke Semua; cari kode lintas semua.
+4. Template baru dari Booth tidak otomatis diberi kategori (tampil "Tanpa kategori" berwarna di kartu); owner mengatur sendiri.
