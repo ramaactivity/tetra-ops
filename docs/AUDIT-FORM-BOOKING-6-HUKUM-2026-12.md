@@ -5,7 +5,9 @@ Bahan: halaman produksi dibuka dari invoice INV-TP-03-04122026 (Labiru Tour), le
 
 Angka halaman: 12 bagian, 54 kolom isian, panjang ±6.350 px di desktop dan ±7.900 px di HP (±9 layar HP).
 
-Tanda: ✅ sudah baik · 🔧 diperbaiki hari ini · ❌ belum, usulan
+Tanda: ✅ sudah baik · 🔧 diperbaiki 8 Des 2026 · ⚪ dicek, tidak perlu diubah
+
+Status: **semua usulan sudah dikerjakan** (Rama: "benerin semuanya", 8 Des 2026). Lihat DR-098.
 
 ---
 
@@ -14,35 +16,38 @@ Tanda: ✅ sudah baik · 🔧 diperbaiki hari ini · ❌ belum, usulan
 - ✅ Polanya lazim: label di atas kolom, ringkasan + tombol simpan di kanan seperti halaman checkout.
 - 🔧 Kata "Vendor" tidak sesuai kebiasaan Rama, yang menyebutnya "EO". Label sumber sekarang "EO / Vendor",
   bagian 2 "EO / WO / vendor yang booking", kolom "Nama EO / vendor (perusahaan)", "Nama orangnya (PIC)".
-- ❌ Dua bentuk kontrol untuk pilihan yang sama: sebagian pakai pill (Boleh/Tidak, 1/2/3 unit), sebagian
+- 🔧 Dua bentuk kontrol untuk pilihan yang sama: sebagian pakai pill (Boleh/Tidak, 1/2/3 unit), sebagian
   pakai 5 checkbox bawaan browser (Pembooking sama dengan klien, PIC sama dengan pembooking, flashdisk,
-  pembooking = PIC EO, centang tiap add-on). Aturan Tetra Ops melarang checkbox bawaan. Usul: ganti ke pill/sakelar.
-- ❌ Urutan bagian tidak mengikuti cara admin bercerita (siapa → kapan & di mana → apa → harga). Sekarang
-  Lokasi (8) jauh dari Jadwal (4), dan Kontak/pembooking (9) jauh dari Klien (3) dan EO (2).
+  pembooking = PIC EO, centang tiap add-on). Aturan Tetra Ops melarang checkbox bawaan. Sekarang: 4 sakelar
+  (seluruh baris bisa diketuk) + kotak centang custom di daftar add-on.
+- 🔧 Urutan bagian tidak mengikuti cara admin bercerita (siapa → kapan & di mana → apa → harga). Dulu
+  Lokasi (8) jauh dari Jadwal (4), Kontak (9) jauh dari Klien (3). Sekarang Kontak tepat setelah Klien,
+  Lokasi tepat setelah Jadwal.
 
 ## 2. Hick's Law — makin banyak pilihan, makin lama memutuskan
 
 - ✅ Pilihan sumber hanya 3; jumlah unit 1/2/3; kategori acara mengubah label kolom klien.
 - 🔧 Dari invoice, sumber selalu "Direct" walau yang booking EO. Sekarang ada satu tombol jelas di bagian
   Klien: "Labiru Tour itu EO, bukan klien" → semua pindah sendiri, kursor langsung di kolom klien.
-- ❌ Ke-54 kolom terbuka sekaligus, termasuk yang jarang dipakai (Sales Tetra + komisi, Bonus, Gross-up PPh,
-  Tipe diskon, Instagram, izin foto). Usul: bagian opsional yang masih kosong ditutup dulu (satu baris
-  "Tambah bonus", "Tambah sales"), Gross-up PPh hanya muncul untuk kategori kantor/instansi.
+- 🔧 Ke-54 kolom terbuka sekaligus, termasuk yang jarang dipakai (Sales Tetra + komisi, Bonus, Gross-up PPh,
+  Tipe diskon, Instagram, izin foto). Sekarang Sales Tetra dan Bonus mulai tertutup kalau kosong (isinya
+  tetap ikut tersimpan walau tertutup); Gross-up PPh hanya tampil untuk acara kantor/instansi, lainnya cukup
+  tombol "+ Gross-up PPh".
 
 ## 3. Miller's Law — ingatan kerja ±4 kelompok
 
-- ✅ Panel kanan "Kelengkapan" sudah 4 kelompok (Sumber & Vendor, Detail acara, Paket, Kontak & harga).
-- ❌ Badan form 12 bagian dan tidak mengikuti 4 kelompok panel kanan itu (Kontak di 9, Harga di 12, Add-on
-  dan Bonus di antaranya). Usul: susun badan form jadi 4 kelompok yang sama dengan judul kelompok.
+- 🔧 Badan form 12 bagian tidak mengikuti 4 kelompok panel kanan. Sekarang badan form dan panel kanan
+  sama-sama 4 kelompok berjudul: Yang booking & klien · Jadwal & lokasi · Paket & perlengkapan · Harga.
+  Nomor bagian dihitung dari yang tampil (tidak lompat dari 6 ke 8).
 - 🔧 Identitas klien tercerai: nama perusahaan di bagian 3, nama orangnya cuma bisa ditulis di Pembooking
   (bagian 9). Sekarang "Nama kontak klien" + "WA kontak klien" berdampingan dengan kolom klien.
-  Sisa: Pembooking masih di bagian 9.
+  Pembooking (Kontak) kini tepat di bawah Klien.
 - 🔧 Ruangan menempel di nama venue ("Pullman … — Kayu Manis Room"). Sekarang kolom sendiri "Ruangan /
   ballroom"; master venue tetap per gedung.
-- ❌ Nomor WA tampil tanpa kelompok di panel kanan dan contoh ("082137137179", "081234567890").
-  Usul: tampilkan 0821-3713-7179. Rupiah sudah berkelompok ✅.
-- ❌ Hampir tiap kolom punya keterangan 1–2 baris di bawahnya → teks bertumpuk. Usul: pangkas jadi
-  keterangan hanya untuk kolom yang sering salah isi; sisanya cukup ikon (?) yang sudah ada.
+- 🔧 Nomor WA tampil tanpa kelompok. Panel kanan dan contoh kolom sekarang 0821-3713-7179
+  (helper groupPhone). Keterangan "Format: 08xxxxxxxxxx" diganti "Format bebas, dirapikan otomatis".
+- 🔧 Keterangan bertumpuk dan berjargon (auto-fill, override, base price, default). ±30 keterangan
+  dipendekkan ke bahasa sehari-hari; 4 yang hanya mengulang label dihapus.
 
 ## 4. Postel's Law — longgar menerima, ketat mengirim
 
@@ -51,13 +56,12 @@ Tanda: ✅ sudah baik · 🔧 diperbaiki hari ini · ❌ belum, usulan
 - 🔧 Teks venue dari dokumen ("Gedung — Ruangan") sekarang otomatis dipecah ke dua kolom; master venue tidak
   lagi terisi nama gedung + ruangan.
 - 🔧 Data yang masuk di kolom yang salah (EO di kolom klien) bisa dibetulkan sekali klik, bukan diketik ulang.
-- ❌ Status di keterangan masih pakai emoji (🔄 ✓ ⚠) di 11 tempat. Aturan desain: emoji bukan ikon.
-  Usul: ikon lucide yang sudah dipakai di form (Check, AlertTriangle, Loader2).
-- ❌ Tegas di fakta: kota dari invoice tertulis "Bogor", padahal Pullman Ciawi ada di Kabupaten Bogor.
-  Kota dipakai untuk jeda perjalanan antar-acara. Usul: kota yang tidak menyebut "Kota/Kabupaten" diberi
-  tanda minta dicek.
-- ❌ Belum otomatis mengenali EO: kalau nama klien di dokumen sama dengan EO yang sudah ada di daftar
-  rekanan, sumber bisa langsung terisi "EO / Vendor". Usul untuk tahap berikutnya.
+- 🔧 Status di keterangan pakai emoji di 11 tempat. Sekarang ikon (centang, segitiga peringatan, putaran).
+- ⚪ **Koreksi:** audit awal menyebut "Bogor" vs "Kabupaten Bogor" bisa salah hitung jeda perjalanan.
+  Setelah dicek, sistem jarak membuang kata Kota/Kabupaten sebelum membandingkan (availability.ts
+  normalizeCity), jadi keduanya dianggap sama. Tidak ada peringatan yang dipasang.
+- 🔧 EO dikenali otomatis: dokumen yang ditujukan ke nama yang ada di daftar EO/rekanan langsung masuk
+  bagian EO saat form dibuka (Labiru Tour belum ada di daftar; masuk setelah booking ini disimpan).
 
 ## 5. Fitts's Law — target besar & dekat lebih cepat
 
@@ -65,9 +69,10 @@ Tanda: ✅ sudah baik · 🔧 diperbaiki hari ini · ❌ belum, usulan
   sampai halaman habis digulir. Sekarang bar simpan naik di atas menu, satu baris, tombol 44 px di zona jempol.
 - 🔧 Tombol "itu EO, bukan klien" 44 px di HP.
 - ✅ Desktop: tombol Simpan menempel di panel kanan, selalu dekat.
-- ❌ Chip pill (komisi sales, izin foto, jumlah unit) tingginya 36 px di HP, di bawah 44 px.
-- ❌ Halaman ±9 layar HP tanpa lompatan antarbagian (desktop punya, HP tidak). Usul: daftar bagian yang
-  bisa diketuk di HP, atau bagian yang sudah lengkap otomatis menciut.
+- 🔧 Tombol pill (komisi sales, izin foto, jumlah unit, tagihan ke, desain frame) dulu 36 px di HP,
+  sekarang 44 px di HP (desktop tetap).
+- 🔧 Halaman ±9 layar HP tanpa lompatan. Sekarang deretan tombol Klien · Jadwal · Paket · Harga (dengan
+  titik status) menempel di atas saat digulir.
 
 ## 6. Peak-End Rule — dinilai dari puncak dan akhir
 
@@ -77,15 +82,18 @@ Tanda: ✅ sudah baik · 🔧 diperbaiki hari ini · ❌ belum, usulan
   Sekarang klien dan "Dibooking EO" ditulis terpisah; kalau klien belum diisi, tidak diganti nama acara.
 - 🔧 Puncak negatif di hari H: crew ke ruangan yang salah. Ruangan sekarang ikut di halaman crew,
   briefing H-1/hari H, detail event, dan dokumen (invoice/BAST).
-- ❌ "Kelengkapan" bisa centang hijau semua padahal klien acara EO masih kosong — rasa "beres" yang palsu.
-  Usul: tampilkan "Klien belum diisi" di daftar kelengkapan untuk booking lewat EO.
+- 🔧 "Kelengkapan" bisa centang hijau semua padahal klien acara EO masih kosong. Sekarang item pertama
+  berbunyi "Klien belum diisi" tanpa centang, dan ringkasan klien menulisnya dengan warna oranye.
 
 ---
 
-## Urutan usulan (belum dikerjakan, tunggu keputusan Rama)
+## Cara memastikan pemindahan bagian tidak menghilangkan data
 
-1. Ganti 5 checkbox bawaan ke pill/sakelar (Jakob) — kecil, aman.
-2. Ganti emoji di keterangan ke ikon (Postel) — kecil, aman.
-3. Kelengkapan: peringatan klien kosong untuk booking EO (Peak-End) — kecil.
-4. Susun ulang badan form jadi 4 kelompok + bagian opsional menciut (Miller, Hick, Fitts) — besar, perlu
-   persetujuan karena memindahkan letak yang sudah dihafal (Jakob: ubah bertahap).
+Sebelum dan sesudah deploy, semua isian yang terkirim saat Simpan direkam dari 3 halaman produksi (dari
+invoice, booking kosong, edit event EO) lalu dibandingkan: nama kolom dan nilainya identik (70/69/69 isian).
+Satu-satunya beda: Gross-up PPh kosong → "0" (server membaca keduanya sebagai 0). Kolom Sales dan Bonus
+tetap terkirim walau kartunya tertutup.
+
+## Yang sengaja belum
+- Kolom ruangan di booking portal klien.
+- Kontrak data bot WA / Hermes (tidak diubah).

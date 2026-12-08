@@ -2099,3 +2099,19 @@ Invoice INV-TP-03-04122026 (Labiru Tour, EO) diubah jadi event: Labiru Tour masu
 3. `events.klien_name` (baru): nama orang di pihak klien, berpasangan dengan `klien_wa`. `client_org` tetap nama perusahaan/instansi/pengantin. "Pembooking sama dengan klien" sekarang mengambil nama orang (klien_name), bukan nama perusahaan.
 4. `events.venue_room` (baru): ruangan/ballroom. Master `venues` tetap per gedung. Dokumen/briefing/halaman crew menampilkan "Venue — Ruangan" lewat satu helper `venueWithRoom`; teks venue dari dokumen dipecah balik lewat `splitVenueRoom` (prefill Deal dan ensureVenue dokumen lepas).
 5. Migration `20261208b_event_venue_room_klien_name.sql` (aditif, sudah diterapkan). Kontrak bot/MCP Hermes tidak diubah.
+
+## DR-098: Form booking disusun 4 kelompok + perbaikan audit 6 hukum desain (Rama 8 Des 2026)
+
+### Context
+Audit `docs/AUDIT-FORM-BOOKING-6-HUKUM-2026-12.md` menemukan 12 bagian tanpa kelompok, 54 kolom terbuka sekaligus, checkbox bawaan, emoji di keterangan, tombol 36 px di HP, dan centang "Kelengkapan" palsu untuk booking EO. Rama: "benerin semuanya".
+
+### Decision
+1. Badan form = 4 kelompok berjudul yang sama dengan panel kanan: Yang booking & klien (Sumber, EO/relasi, Sales, Klien, Kontak) · Jadwal & lokasi · Paket & perlengkapan (Layanan, Backdrop, Desain, Add-on, Bonus) · Harga. Nomor bagian dihitung dari yang tampil (`stepOf`). Anchor panel: cluster-source / cluster-event / cluster-service / cluster-price.
+2. Sales Tetra & Bonus mulai tertutup kalau kosong. `CollapsibleCard keepMounted` dipakai semua bagian form booking — kartu tertutup tetap mengirim isiannya (dulu kartu yang ditutup membuang inputnya).
+3. Gross-up PPh tampil untuk kategori corporate/gathering/instansi atau kalau sudah terisi; lainnya tombol "+ Gross-up PPh".
+4. Checkbox bawaan → `ToggleRow` (sakelar, seluruh baris bisa diketuk) dan kotak centang custom di add-on. Emoji di keterangan → `HintStatus` (ikon). Tombol pill 44 px di HP.
+5. HP: `MobileGroupNav` (Klien · Jadwal · Paket · Harga + titik status) menempel di atas.
+6. "Kelengkapan" item pertama = "Klien belum diisi" (tanpa centang) untuk booking EO yang kliennya kosong.
+7. Dokumen ditujukan ke nama yang ada di daftar EO/rekanan → form langsung pindah ke bagian EO saat dibuka.
+8. Nomor WA dibaca mata lewat `groupPhone` (0821-3713-7179); penyimpanan tetap `rapikanNomor`.
+9. Tidak dipasang: peringatan "Kota vs Kabupaten" — availability.ts membuang kata itu sebelum membandingkan, jadi tidak berpengaruh.

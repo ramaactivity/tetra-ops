@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-08 (2) — form booking 4 kelompok + semua usulan audit (DR-098) LIVE:** urutan bagian baru
+> (Kontak setelah Klien, Lokasi setelah Jadwal), `stepOf` untuk nomor, `GroupHeading`/`MobileGroupNav`/`ToggleRow`/
+> `HintStatus` di akhir booking-form.tsx, `CollapsibleCard keepMounted`. Uji berpasangan FormData produksi sebelum/sesudah:
+> identik (3 halaman). Skrip uji tidak disimpan; pola ada di memory reference_mobile_overflow_audit.
+>
 > **Update 2026-12-08 — form booking: EO dipisah dari klien + kontak klien + ruangan (DR-097) LIVE:** migration
 > `20261208b` (events.venue_room, events.klien_name). Bagian Klien punya tombol "<nama> itu EO, bukan klien" (switchToEo di
 > booking-form.tsx) → pindah ke channel vendor + PIC + WA + tagihan ke EO. Ruangan tampil lewat `venueWithRoom` (format.ts) di
