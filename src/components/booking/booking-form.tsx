@@ -4540,7 +4540,7 @@ export function BookingForm({
 					</Section>
 
 					{/* Di HP bar naik di atas menu bawah (dulu tombol Simpan ketutup menu). */}
-					<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-3 flex items-center justify-between gap-3 border-t border-border-default bg-surface-2 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface-2/85 md:bottom-0 lg:hidden">
+					<div className="sticky bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-30 -mx-3 flex items-center justify-between gap-3 border-t border-border-default bg-surface-2 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface-2/85 md:bottom-0 lg:hidden">
 						<dl className="flex items-baseline gap-6 text-fluid-body">
 							<div>
 								<dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
