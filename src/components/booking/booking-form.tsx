@@ -5193,7 +5193,7 @@ function GroupHeading({ id, title }: { id: string; title: string }) {
 	return (
 		<h2
 			id={id}
-			className="scroll-mt-20 px-1 pt-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground"
+			className="-mb-5 scroll-mt-20 px-1 pt-4 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground"
 		>
 			{title}
 		</h2>
@@ -5204,6 +5204,14 @@ function GroupHeading({ id, title }: { id: string; title: string }) {
  * Lompat antarkelompok di HP/tablet (desktop pakai panel kanan). Form ±9 layar
  * HP — tanpa ini, bagian Harga butuh guliran panjang (Fitts).
  */
+/** Label pendek supaya keempatnya muat selebar HP (titik warna = status). */
+const SHORT_GROUP: Record<string, string> = {
+	"cluster-source": "Klien",
+	"cluster-event": "Jadwal",
+	"cluster-service": "Paket",
+	"cluster-price": "Harga",
+};
+
 function MobileGroupNav({ items }: { items: NavItem[] }) {
 	return (
 		<nav
@@ -5232,7 +5240,7 @@ function MobileGroupNav({ items }: { items: NavItem[] }) {
 									: "bg-border-strong"
 						}`}
 					/>
-					{it.label}
+					{SHORT_GROUP[it.id] ?? it.label}
 				</a>
 			))}
 		</nav>
