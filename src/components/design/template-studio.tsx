@@ -68,7 +68,6 @@ export const THEMES = [
 	"Wedding",
 	"Engagement",
 	"Birthday",
-	"Sweet 17",
 	"Corporate",
 	"Graduation",
 	"Aqiqah",

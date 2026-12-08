@@ -41,15 +41,16 @@ const MIN_COL: Record<Frame, number> = { "2R": 100, "4R": 150, polaroid: 140 };
 const TEMA_LABEL: Record<string, string> = {
 	Wedding: "Pernikahan",
 	Engagement: "Lamaran",
-	Birthday: "Ulang tahun",
-	"Sweet 17": "Sweet 17",
+	Birthday: "Ulang tahun / Sweet 17",
 	Graduation: "Wisuda",
 	Corporate: "Kantor & instansi",
 	Aqiqah: "Aqiqah",
 	Natal: "Natal",
 	Umum: "Serbaguna",
 };
-const temaOf = (t: KatalogItem) => t.tema ?? "Lainnya";
+// Sweet 17 = ulang tahun (Rama); tanda lama tetap digabung.
+const temaOf = (t: KatalogItem) =>
+	t.tema === "Sweet 17" ? "Birthday" : (t.tema ?? "Lainnya");
 const norm = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 export function KatalogGaleri({
