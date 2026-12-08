@@ -17,12 +17,12 @@ export const dynamic = "force-dynamic";
  */
 export default async function DesignTemplatesPage() {
 	const supabase = await createClient();
-	const [{ data, error }, { data: used }, { data: katalog }] =
+	const [{ data, error }, { data: used }, { data: katalog }, kat] =
 		await Promise.all([
 			supabase
 				.from("design_templates")
 				.select(
-					"id, kode, name, category, frame_size, orientation, preview_path, preview_filled_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at",
+					"id, kode, name, frame_size, orientation, preview_path, preview_filled_path, preview_url, source, text_mode, slot_count, is_active, featured, booth_archived, synced_at, design_template_categories(category_id)",
 				)
 				.order("featured", { ascending: false })
 				.order("sort")
@@ -38,6 +38,7 @@ export default async function DesignTemplatesPage() {
 					"design.katalog_kode_lengkap",
 					"design.katalog_link_token",
 				]),
+			supabase.from("design_categories").select("id, name").order("sort"),
 		]);
 	const cfg = new Map((katalog ?? []).map((r) => [r.key as string, r.value]));
 	const rows = data ?? [];
@@ -62,7 +63,9 @@ export default async function DesignTemplatesPage() {
 		id: t.id as string,
 		kode: (t.kode as string | null) ?? null,
 		name: t.name as string,
-		category: (t.category as string | null) ?? null,
+		categoryIds: (
+			(t.design_template_categories as { category_id: string }[] | null) ?? []
+		).map((c) => c.category_id),
 		frame_size: t.frame_size as string,
 		orientation: t.orientation as string,
 		url:
@@ -79,13 +82,14 @@ export default async function DesignTemplatesPage() {
 
 	return (
 		<Container size="xl" className="space-y-3 pb-6">
-			{error && (
+			{(error ?? kat.error) && (
 				<p className="rounded-xl bg-rose-50 px-4 py-3 text-[13px] text-rose-800">
-					Gagal memuat: {error.message}
+					Gagal memuat: {(error ?? kat.error)?.message}
 				</p>
 			)}
 			<TemplateStudio
 				templates={templates}
+				categories={kat.data ?? []}
 				boothReady={Boolean(boothUrl && process.env.TETRA_BOOTH_API_TOKEN)}
 				boothAdminUrl={boothUrl ? `${boothUrl}/admin/templates` : null}
 				lastSynced={lastSynced}

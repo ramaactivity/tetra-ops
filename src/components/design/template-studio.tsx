@@ -10,8 +10,10 @@ import {
 	Maximize2,
 	MoreHorizontal,
 	Pencil,
+	Plus,
 	RefreshCw,
 	Star,
+	Tags,
 	Trash2,
 	Type,
 	Wand2,
@@ -37,21 +39,25 @@ import { FilterSearchInput } from "@/components/ui/filter-search-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import {
+	createDesignCategory,
+	deleteDesignCategory,
 	deleteDesignTemplate,
 	gantiFotoContoh,
 	masukKatalog,
+	renameDesignCategory,
 	setKatalogKodeLengkap,
 	syncBoothTemplates,
 	updateDesignTemplate,
 } from "@/lib/actions/design-admin";
 import { cn } from "@/lib/utils";
 import { BatchFrameUploader } from "./batch-frame-uploader";
+import { CategoryChips, type DesignCategory } from "./category-chips";
 
 export type StudioTemplate = {
 	id: string;
 	kode: string | null;
 	name: string;
-	category: string | null;
+	categoryIds: string[];
 	frame_size: string;
 	orientation: string;
 	url: string | null;
@@ -63,17 +69,6 @@ export type StudioTemplate = {
 	booth_archived: boolean;
 	used: number;
 };
-
-export const THEMES = [
-	"Wedding",
-	"Engagement",
-	"Birthday",
-	"Corporate",
-	"Graduation",
-	"Aqiqah",
-	"Natal",
-	"Umum",
-];
 
 const SIZES = [
 	["semua", "Semua ukuran"],
@@ -103,6 +98,7 @@ const checker =
 
 export function TemplateStudio({
 	templates,
+	categories,
 	boothReady,
 	boothAdminUrl,
 	lastSynced,
@@ -110,6 +106,7 @@ export function TemplateStudio({
 	katalogUrl,
 }: {
 	templates: StudioTemplate[];
+	categories: DesignCategory[];
 	boothReady: boolean;
 	boothAdminUrl: string | null;
 	lastSynced: string | null;
@@ -126,21 +123,27 @@ export function TemplateStudio({
 	const [theme, setTheme] = useState("semua");
 	const [adding, setAdding] = useState(false);
 	const [editing, setEditing] = useState<StudioTemplate | null>(null);
+	const [kelola, setKelola] = useState(false);
 
-	const themes = useMemo(
-		() =>
-			[
-				...new Set([
-					...THEMES,
-					...templates.map((t) => t.category).filter(Boolean),
-				]),
-			] as string[],
-		[templates],
+	const namaKat = useMemo(
+		() => new Map(categories.map((c) => [c.id, c.name])),
+		[categories],
 	);
+	const katDari = (t: StudioTemplate) =>
+		t.categoryIds
+			.map((id) => namaKat.get(id))
+			.filter(Boolean)
+			.join(", ");
 	const live = templates.filter((t) => !t.booth_archived);
 	const shown = live
 		.filter((t) => size === "semua" || t.frame_size === size)
-		.filter((t) => theme === "semua" || t.category === theme)
+		.filter((t) =>
+			theme === "semua"
+				? true
+				: theme === "tanpa"
+					? t.categoryIds.length === 0
+					: t.categoryIds.includes(theme),
+		)
 		.filter((t) =>
 			status === "tampil"
 				? t.is_active
@@ -153,7 +156,7 @@ export function TemplateStudio({
 							: true,
 		)
 		.filter((t) =>
-			`${t.kode ?? ""} ${t.name} ${t.category ?? ""}`
+			`${t.kode ?? ""} ${t.name} ${katDari(t)}`
 				.toLowerCase()
 				.includes(q.toLowerCase()),
 		);
@@ -232,7 +235,7 @@ export function TemplateStudio({
 						[
 							"2",
 							"Sinkron ke etalase",
-							"Template muncul di sini. Atur tema, unggulan, dan tampil/tidak.",
+							"Template muncul di sini. Atur kategori, unggulan, dan tampil/tidak.",
 						],
 						[
 							"3",
@@ -285,7 +288,7 @@ export function TemplateStudio({
 				</div>
 				{katalogUrl && (
 					<div className="border-border-subtle mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
-						<div className="min-w-0 flex-1">
+						<div className="min-w-0 flex-1 basis-64">
 							<p className="text-[13.5px] font-semibold">
 								Link galeri katalog untuk klien
 							</p>
@@ -345,19 +348,27 @@ export function TemplateStudio({
 					<FilterSearchInput
 						value={q}
 						onValueChange={setQ}
-						placeholder="Cari nama atau tema…"
+						placeholder="Cari nama, kode, atau kategori…"
 						className="w-full sm:max-w-xs"
 					/>
 					<NativeSelect
 						value={theme}
 						onValueChange={(v) => setTheme(v || "semua")}
-						aria-label="Tema"
+						aria-label="Kategori"
 						triggerClassName="h-8 rounded-full bg-card px-3.5"
 						options={[
-							{ value: "semua", label: "Semua tema" },
-							...themes.map((t) => ({ value: t, label: t })),
+							{ value: "semua", label: "Semua kategori" },
+							...categories.map((c) => ({ value: c.id, label: c.name })),
+							{ value: "tanpa", label: "Tanpa kategori" },
 						]}
 					/>
+					<button
+						type="button"
+						onClick={() => setKelola(true)}
+						className="border-border-default bg-card hover:bg-secondary inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium"
+					>
+						<Tags className="size-4" aria-hidden /> Kelola kategori
+					</button>
 				</div>
 				<div className="hide-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
 					{SIZES.map(([k, l]) => (
@@ -476,11 +487,26 @@ export function TemplateStudio({
 									<p className="truncate text-[13.5px] font-semibold">
 										{t.name}
 									</p>
-									<p className="text-muted-foreground truncate text-[12px]">
-										{t.category ?? "Tanpa tema"}
-										{t.slot_count ? ` · ${t.slot_count} foto` : ""}
-										{t.used ? ` · dipilih ${t.used}×` : ""}
-									</p>
+									<button
+										type="button"
+										onClick={() => setEditing(t)}
+										title="Atur kategori"
+										className={cn(
+											"block max-w-full truncate text-left text-[12px] underline-offset-2 hover:underline",
+											t.categoryIds.length
+												? "text-muted-foreground"
+												: "text-amber-700",
+										)}
+									>
+										{katDari(t) || "Tanpa kategori"}
+									</button>
+									{(t.slot_count || t.used) && (
+										<p className="text-muted-foreground truncate text-[12px]">
+											{t.slot_count ? `${t.slot_count} foto` : ""}
+											{t.slot_count && t.used ? " · " : ""}
+											{t.used ? `dipilih ${t.used}×` : ""}
+										</p>
+									)}
 								</div>
 								<div className="flex flex-wrap gap-1">
 									<span
@@ -527,7 +553,7 @@ export function TemplateStudio({
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end">
 											<DropdownMenuItem onClick={() => setEditing(t)}>
-												<Pencil className="size-4" /> Ubah nama, kode & tema
+												<Pencil className="size-4" /> Ubah nama, kode & kategori
 											</DropdownMenuItem>
 											{!t.kode && (
 												<DropdownMenuItem
@@ -589,7 +615,7 @@ export function TemplateStudio({
 						</DialogDescription>
 					</DialogHeader>
 					<BatchFrameUploader
-						themes={themes}
+						categories={categories}
 						onDone={(close) => {
 							if (close) setAdding(false);
 							router.refresh();
@@ -604,14 +630,14 @@ export function TemplateStudio({
 						<DialogTitle>Ubah template</DialogTitle>
 						<DialogDescription>
 							{editing?.source === "booth"
-								? "Template Booth: nama & tema ikut Booth saat sinkron berikutnya. Ubah di Booth Studio supaya permanen."
-								: "Nama & tema yang tampil di portal klien."}
+								? "Template Booth: nama ikut Booth saat sinkron berikutnya. Kategori tetap tersimpan di sini."
+								: "Kategori menentukan chip jenis acara di galeri katalog. Boleh lebih dari satu."}
 						</DialogDescription>
 					</DialogHeader>
 					{editing && (
 						<EditForm
 							t={editing}
-							themes={themes}
+							categories={categories}
 							pending={pending}
 							onSave={(patch) =>
 								run(async () => {
@@ -624,28 +650,160 @@ export function TemplateStudio({
 					)}
 				</DialogContent>
 			</Dialog>
+
+			<Dialog open={kelola} onOpenChange={setKelola}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Kelola kategori</DialogTitle>
+						<DialogDescription>
+							Jenis acara yang jadi chip filter di galeri katalog klien.
+						</DialogDescription>
+					</DialogHeader>
+					<KelolaKategori
+						categories={categories}
+						jumlah={(id) =>
+							live.filter((t) => t.categoryIds.includes(id)).length
+						}
+						pending={pending}
+						run={run}
+						confirm={confirm}
+					/>
+				</DialogContent>
+			</Dialog>
+		</div>
+	);
+}
+
+function KelolaKategori({
+	categories,
+	jumlah,
+	pending,
+	run,
+	confirm,
+}: {
+	categories: DesignCategory[];
+	jumlah: (id: string) => number;
+	pending: boolean;
+	run: (
+		fn: () => Promise<{ ok: boolean; error?: string }>,
+		ok?: string,
+	) => void;
+	confirm: ReturnType<typeof useConfirm>;
+}) {
+	const [baru, setBaru] = useState("");
+	const [ubah, setUbah] = useState<Record<string, string>>({});
+	const input =
+		"border-border-default bg-background h-9 min-w-0 flex-1 rounded-full border px-3.5 text-sm";
+	return (
+		<div className="space-y-3">
+			<ul className="border-border-default divide-border-subtle divide-y rounded-2xl border">
+				{categories.map((c) => {
+					const nilai = ubah[c.id] ?? c.name;
+					const berubah = nilai.trim() !== c.name && nilai.trim().length > 0;
+					const n = jumlah(c.id);
+					return (
+						<li key={c.id} className="flex items-center gap-2 px-3 py-2">
+							<input
+								value={nilai}
+								aria-label={`Nama kategori ${c.name}`}
+								onChange={(e) =>
+									setUbah((u) => ({ ...u, [c.id]: e.target.value }))
+								}
+								className={input}
+							/>
+							<span className="tabular text-muted-foreground shrink-0 whitespace-nowrap text-right text-[12px]">
+								{n} frame
+							</span>
+							{berubah ? (
+								<button
+									type="button"
+									disabled={pending}
+									onClick={() =>
+										run(
+											() => renameDesignCategory(c.id, nilai),
+											"Nama kategori disimpan",
+										)
+									}
+									className="bg-foreground text-background h-8 shrink-0 rounded-full px-3 text-[12.5px] font-medium disabled:opacity-40"
+								>
+									Simpan
+								</button>
+							) : (
+								<button
+									type="button"
+									disabled={pending}
+									aria-label={`Hapus kategori ${c.name}`}
+									onClick={async () => {
+										if (
+											await confirm({
+												title: `Hapus kategori ${c.name}?`,
+												description: n
+													? `${n} frame dilepas dari kategori ini. Frame-nya tetap ada.`
+													: "Belum ada frame di kategori ini.",
+												confirmLabel: "Hapus",
+												variant: "destructive",
+											})
+										)
+											run(() => deleteDesignCategory(c.id), "Kategori dihapus");
+									}}
+									className="hover:bg-secondary text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full"
+								>
+									<Trash2 className="size-4" />
+								</button>
+							)}
+						</li>
+					);
+				})}
+			</ul>
+			<form
+				className="flex gap-2"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!baru.trim()) return;
+					run(async () => {
+						const r = await createDesignCategory(baru);
+						if (r.ok) setBaru("");
+						return r;
+					}, "Kategori ditambahkan");
+				}}
+			>
+				<input
+					value={baru}
+					onChange={(e) => setBaru(e.target.value)}
+					placeholder="Kategori baru, mis. Lamaran"
+					aria-label="Nama kategori baru"
+					className={input}
+				/>
+				<button
+					type="submit"
+					disabled={pending || !baru.trim()}
+					className="bg-foreground text-background inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-4 text-[13px] font-medium disabled:opacity-40"
+				>
+					<Plus className="size-4" aria-hidden /> Tambah
+				</button>
+			</form>
 		</div>
 	);
 }
 
 function EditForm({
 	t,
-	themes,
+	categories,
 	pending,
 	onSave,
 }: {
 	t: StudioTemplate;
-	themes: string[];
+	categories: DesignCategory[];
 	pending: boolean;
 	onSave: (p: {
 		name: string;
-		category: string | null;
+		categoryIds: string[];
 		kode: string | null;
 	}) => void;
 }) {
 	const [name, setName] = useState(t.name);
 	const [kode, setKode] = useState(t.kode ?? "");
-	const [category, setCategory] = useState(t.category ?? "");
+	const [category, setCategory] = useState(t.categoryIds);
 	const input =
 		"border-border-default bg-background h-10 w-full rounded-xl border px-3 text-sm";
 	return (
@@ -674,20 +832,12 @@ function EditForm({
 				</span>
 			</label>
 			<div className="space-y-1.5">
-				<span className="text-[13px] font-medium">Tema</span>
-				<div className="flex flex-wrap gap-1.5">
-					{themes.map((th) => (
-						<button
-							key={th}
-							type="button"
-							aria-pressed={category === th}
-							onClick={() => setCategory(category === th ? "" : th)}
-							className={chip(category === th)}
-						>
-							{th}
-						</button>
-					))}
-				</div>
+				<span className="text-[13px] font-medium">Kategori</span>
+				<CategoryChips
+					categories={categories}
+					value={category}
+					onChange={setCategory}
+				/>
 			</div>
 			<div className="flex justify-end">
 				<button
@@ -696,7 +846,7 @@ function EditForm({
 					onClick={() =>
 						onSave({
 							name: name.trim(),
-							category: category || null,
+							categoryIds: category,
 							kode: kode.trim() || null,
 						})
 					}

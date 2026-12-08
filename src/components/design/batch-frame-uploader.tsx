@@ -11,6 +11,7 @@ import {
 import { kodeFromFile, nameFromFile } from "@/lib/design/template-name";
 import type { FrameSize } from "@/lib/portal/design";
 import { cn } from "@/lib/utils";
+import { CategoryChips, type DesignCategory } from "./category-chips";
 import { checker, FrameUploader, uploadTemplate } from "./frame-uploader";
 
 type Item = {
@@ -57,15 +58,15 @@ async function inspect(file: File): Promise<Partial<Item>> {
  * File yang bermasalah bisa diatur satu per satu lewat editor biasa.
  */
 export function BatchFrameUploader({
-	themes,
+	categories,
 	onDone,
 }: {
-	themes: string[];
+	categories: DesignCategory[];
 	/** close=true kalau daftar sudah kosong (semua tersimpan). */
 	onDone: (close: boolean) => void;
 }) {
 	const [items, setItems] = useState<Item[]>([]);
-	const [category, setCategory] = useState("");
+	const [category, setCategory] = useState<string[]>([]);
 	const [progress, setProgress] = useState<{
 		done: number;
 		total: number;
@@ -163,7 +164,7 @@ export function BatchFrameUploader({
 		return (
 			<FrameUploader
 				key={editing.id}
-				themes={themes}
+				categories={categories}
 				initialFile={editing.file}
 				defaultName={editing.name}
 				defaultCategory={category}
@@ -272,30 +273,17 @@ export function BatchFrameUploader({
 
 					<div className="space-y-1.5">
 						<span className="text-[13px] font-medium">
-							Tema{" "}
+							Kategori{" "}
 							<span className="font-normal text-muted-foreground">
 								(opsional, untuk semua file)
 							</span>
 						</span>
-						<div className="flex flex-wrap gap-1.5">
-							{themes.map((th) => (
-								<button
-									key={th}
-									type="button"
-									aria-pressed={category === th}
-									disabled={busy}
-									onClick={() => setCategory(category === th ? "" : th)}
-									className={cn(
-										"press h-8 rounded-full border px-3 text-[12.5px] font-medium",
-										category === th
-											? "border-transparent bg-foreground text-background"
-											: "border-border-default text-muted-foreground",
-									)}
-								>
-									{th}
-								</button>
-							))}
-						</div>
+						<CategoryChips
+							categories={categories}
+							value={category}
+							onChange={setCategory}
+							disabled={busy}
+						/>
 					</div>
 
 					<div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">

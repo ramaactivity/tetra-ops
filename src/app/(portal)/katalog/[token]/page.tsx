@@ -30,7 +30,7 @@ export default async function KatalogPage({
 			kode: t.kode,
 			frame: t.frame,
 			landscape: t.landscape,
-			tema: t.tema,
+			temas: t.temas,
 			url: t.previewUrl ?? (t.path ? (urls.get(t.path) ?? null) : null),
 		}))
 		.filter((t): t is typeof t & { url: string } => !!t.url);

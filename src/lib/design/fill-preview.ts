@@ -414,18 +414,27 @@ export async function isiFotoContoh(
 	const admin = createAdminClient();
 	const { data: t } = await admin
 		.from("design_templates")
-		.select("id, kode, name, category, preview_path, preview_filled_path")
+		.select(
+			"id, kode, name, category, preview_path, preview_filled_path, design_template_categories(design_categories(name))",
+		)
 		.eq("id", id)
 		.maybeSingle();
 	if (!t?.preview_path)
 		return { ok: false, error: "Template tanpa file frame." };
 	const frame = await r2Get(t.preview_path as string);
 	if (!frame) return { ok: false, error: "File frame tidak terbaca." };
-	const tema = temaFoto(
-		t.name as string,
+	// Kategori Ops (design_categories) + kategori Booth, digabung untuk tebakan tema foto.
+	const kategori = [
 		t.category as string | null,
-		t.kode as string | null,
-	);
+		...(
+			(t.design_template_categories as unknown as
+				| { design_categories: { name: string } | null }[]
+				| null) ?? []
+		).map((c) => c.design_categories?.name),
+	]
+		.filter(Boolean)
+		.join(" ");
+	const tema = temaFoto(t.name as string, kategori, t.kode as string | null);
 	let out: Buffer | null;
 	try {
 		out = await susunContoh(frame.bytes, async (aspek) => {

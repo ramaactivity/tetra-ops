@@ -298,7 +298,7 @@ export async function requestTemplatePreviewUpload(file: {
 
 const TemplateSchema = z.object({
 	name: z.string().trim().min(2).max(80),
-	category: z.string().trim().max(40).optional(),
+	categoryIds: z.array(z.uuid()).max(20).default([]),
 	frameSize: z.enum(FRAME_SIZES),
 	orientation: z.enum(["portrait", "landscape"]),
 	previewPath: z.string().startsWith("templates/").max(200),
@@ -360,7 +360,6 @@ export async function createDesignTemplate(raw: unknown): Promise<Result> {
 		.from("design_templates")
 		.insert({
 			name: p.data.name,
-			category: p.data.category || null,
 			frame_size: p.data.frameSize,
 			orientation: p.data.orientation,
 			preview_path: p.data.previewPath,
@@ -376,6 +375,10 @@ export async function createDesignTemplate(raw: unknown): Promise<Result> {
 	if (error) {
 		if (error.code === "23505") await r2Delete([p.data.previewPath]);
 		return { ok: false, error: kodeDobel(error, k.kode) };
+	}
+	if (p.data.categoryIds.length) {
+		const c = await setKategori(baru.id as string, p.data.categoryIds);
+		if (!c.ok) return c;
 	}
 	// Contoh berisi foto acara dibuat setelah respons terkirim (unggah massal tetap cepat).
 	after(async () => {
@@ -459,7 +462,7 @@ export async function setDesignTemplateActive(
 const PatchSchema = z
 	.object({
 		name: z.string().trim().min(2).max(80),
-		category: z.string().trim().max(40).nullable(),
+		categoryIds: z.array(z.uuid()).max(20),
 		is_active: z.boolean(),
 		featured: z.boolean(),
 		sort: z.number().int().min(-9999).max(9999),
@@ -467,7 +470,83 @@ const PatchSchema = z
 	})
 	.partial();
 
-/** Kurasi etalase: tampil/tidak, unggulan, tema, urutan, nama. */
+/** Ganti seluruh kategori satu frame (tabel penghubung). */
+async function setKategori(id: string, ids: string[]): Promise<Result> {
+	const admin = createAdminClient();
+	const del = await admin
+		.from("design_template_categories")
+		.delete()
+		.eq("template_id", id);
+	if (del.error) return { ok: false, error: del.error.message };
+	if (!ids.length) return { ok: true };
+	const ins = await admin
+		.from("design_template_categories")
+		.insert(
+			[...new Set(ids)].map((c) => ({ template_id: id, category_id: c })),
+		);
+	return ins.error ? { ok: false, error: ins.error.message } : { ok: true };
+}
+
+const NamaKategori = z
+	.string()
+	.trim()
+	.min(1, "Nama kategori wajib diisi.")
+	.max(40, "Nama kategori maksimal 40 huruf.");
+const kategoriDobel = (e: { code?: string; message: string }, nama: string) =>
+	e.code === "23505" ? `Kategori "${nama}" sudah ada.` : e.message;
+
+/** Kategori baru (jenis acara) untuk chip galeri katalog; urutan = paling akhir. */
+export async function createDesignCategory(raw: string): Promise<Result> {
+	await requireOwnerLevel();
+	const p = NamaKategori.safeParse(raw);
+	if (!p.success) return { ok: false, error: p.error.issues[0].message };
+	const admin = createAdminClient();
+	const { data: last } = await admin
+		.from("design_categories")
+		.select("sort")
+		.order("sort", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	const { error } = await admin
+		.from("design_categories")
+		.insert({ name: p.data, sort: ((last?.sort as number) ?? 0) + 1 });
+	if (error) return { ok: false, error: kategoriDobel(error, p.data) };
+	revalidatePath("/design/templates");
+	return { ok: true };
+}
+
+export async function renameDesignCategory(
+	id: string,
+	raw: string,
+): Promise<Result> {
+	await requireOwnerLevel();
+	const p = NamaKategori.safeParse(raw);
+	if (!p.success || !z.uuid().safeParse(id).success)
+		return { ok: false, error: p.error?.issues[0].message ?? "Tidak valid." };
+	const { error } = await createAdminClient()
+		.from("design_categories")
+		.update({ name: p.data })
+		.eq("id", id);
+	if (error) return { ok: false, error: kategoriDobel(error, p.data) };
+	revalidatePath("/design/templates");
+	return { ok: true };
+}
+
+/** Hapus kategori; frame-nya tetap ada, hanya lepas dari kategori ini (CASCADE). */
+export async function deleteDesignCategory(id: string): Promise<Result> {
+	await requireOwnerLevel();
+	if (!z.uuid().safeParse(id).success)
+		return { ok: false, error: "Kategori tidak ditemukan." };
+	const { error } = await createAdminClient()
+		.from("design_categories")
+		.delete()
+		.eq("id", id);
+	if (error) return { ok: false, error: error.message };
+	revalidatePath("/design/templates");
+	return { ok: true };
+}
+
+/** Kurasi etalase: tampil/tidak, unggulan, kategori, urutan, nama. */
 export async function updateDesignTemplate(
 	id: string,
 	raw: unknown,
@@ -490,18 +569,20 @@ export async function updateDesignTemplate(
 		if ("error" in k) return { ok: false, error: k.error };
 		kode = k.kode;
 	}
+	const { categoryIds, ...kolom } = p.data;
 	const { error } = await admin
 		.from("design_templates")
 		.update({
-			...p.data,
+			...kolom,
 			...(kode !== undefined ? { kode } : {}),
-			...(p.data.category !== undefined
-				? { category: p.data.category || null }
-				: {}),
 			updated_at: new Date().toISOString(),
 		})
 		.eq("id", id);
 	if (error) return { ok: false, error: kodeDobel(error, kode ?? null) };
+	if (categoryIds) {
+		const c = await setKategori(id, categoryIds);
+		if (!c.ok) return c;
+	}
 	revalidatePath("/design/templates");
 	return { ok: true };
 }

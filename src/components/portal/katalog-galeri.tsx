@@ -18,7 +18,7 @@ export type KatalogItem = {
 	kode: string;
 	frame: Frame;
 	landscape: boolean;
-	tema: string | null;
+	temas: string[];
 	url: string;
 };
 
@@ -37,20 +37,6 @@ const RATIO = (t: KatalogItem) =>
 				: "2 / 3";
 // Lebar minimum kolom per ukuran: strip sempit muat 3 kolom di HP, 4R/polaroid 2 kolom.
 const MIN_COL: Record<Frame, number> = { "2R": 100, "4R": 150, polaroid: 140 };
-// Nilai category (THEMES di template-studio) → kata yang dipakai klien.
-const TEMA_LABEL: Record<string, string> = {
-	Wedding: "Pernikahan",
-	Engagement: "Lamaran",
-	Birthday: "Ulang tahun / Sweet 17",
-	Graduation: "Wisuda",
-	Corporate: "Kantor & instansi",
-	Aqiqah: "Aqiqah",
-	Natal: "Natal",
-	Umum: "Serbaguna",
-};
-// Sweet 17 = ulang tahun (Rama); tanda lama tetap digabung.
-const temaOf = (t: KatalogItem) =>
-	t.tema === "Sweet 17" ? "Birthday" : (t.tema ?? "Lainnya");
 const norm = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 export function KatalogGaleri({
@@ -75,13 +61,13 @@ export function KatalogGaleri({
 	// Jenis acara di ukuran ini, terbanyak dulu.
 	const temas = Object.entries(
 		diUkuran.reduce<Record<string, number>>((c, t) => {
-			c[temaOf(t)] = (c[temaOf(t)] ?? 0) + 1;
+			for (const k of t.temas) c[k] = (c[k] ?? 0) + 1;
 			return c;
 		}, {}),
 	).sort((a, b) => b[1] - a[1]);
 	const list = nq
 		? items.filter((t) => norm(t.kode).includes(nq))
-		: diUkuran.filter((t) => tema === "semua" || temaOf(t) === tema);
+		: diUkuran.filter((t) => tema === "semua" || t.temas.includes(tema));
 	const minCol = nq ? 110 : MIN_COL[tab];
 
 	const copy = async (kode: string) => {
@@ -242,7 +228,7 @@ export function KatalogGaleri({
 										transition: "background 150ms",
 									}}
 								>
-									{k === "semua" ? "Semua" : (TEMA_LABEL[k] ?? k)}
+									{k === "semua" ? "Semua" : k}
 									<span
 										style={{
 											marginLeft: 6,

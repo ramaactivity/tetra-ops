@@ -11,6 +11,7 @@ import { DEFAULT_TOLERANCE } from "@/lib/design/chroma";
 import { type FrameResult, toPngBlob } from "@/lib/design/process-frame";
 import { kodeFromFile } from "@/lib/design/template-name";
 import { cn } from "@/lib/utils";
+import { CategoryChips, type DesignCategory } from "./category-chips";
 import { useFrame } from "./use-frame";
 
 export const checker =
@@ -20,7 +21,7 @@ export const checker =
 export async function uploadTemplate(
 	r: FrameResult,
 	name: string,
-	category: string,
+	categoryIds: string[],
 	/** Kode katalog dari nama file ("4R-07 …"), DR-088. */
 	kode: string | null = null,
 ): Promise<void> {
@@ -40,7 +41,7 @@ export async function uploadTemplate(
 	if (!put.ok) throw new Error("Upload gagal. Cek koneksi lalu coba lagi.");
 	const res = await createDesignTemplate({
 		name: name.trim(),
-		category,
+		categoryIds,
 		frameSize: r.frameSize,
 		orientation: r.orientation,
 		previewPath: up.path,
@@ -56,24 +57,24 @@ export async function uploadTemplate(
  * Dipakai dari daftar unggahan banyak file (tombol "Atur") dengan file awal.
  */
 export function FrameUploader({
-	themes,
+	categories,
 	onDone,
 	initialFile,
 	defaultName = "",
-	defaultCategory = "",
+	defaultCategory = [],
 	onCancel,
 }: {
-	themes: string[];
+	categories: DesignCategory[];
 	onDone: () => void;
 	initialFile?: File;
 	defaultName?: string;
-	defaultCategory?: string;
+	defaultCategory?: string[];
 	/** Ada → tombol "Kembali ke daftar" menggantikan "Ganti file". */
 	onCancel?: () => void;
 }) {
 	const f = useFrame(520);
 	const [name, setName] = useState(defaultName);
-	const [category, setCategory] = useState(defaultCategory);
+	const [category, setCategory] = useState<string[]>(defaultCategory);
 	const [saving, setSaving] = useState(false);
 	const r = f.result;
 	const { load } = f;
@@ -279,25 +280,12 @@ export function FrameUploader({
 					/>
 				</label>
 				<div className="space-y-1.5">
-					<span className="text-[13px] font-medium">Tema</span>
-					<div className="flex flex-wrap gap-1.5">
-						{themes.map((th) => (
-							<button
-								key={th}
-								type="button"
-								aria-pressed={category === th}
-								onClick={() => setCategory(category === th ? "" : th)}
-								className={cn(
-									"h-8 rounded-full border px-3 text-[12.5px] font-medium",
-									category === th
-										? "border-transparent bg-foreground text-background"
-										: "border-border-default text-muted-foreground",
-								)}
-							>
-								{th}
-							</button>
-						))}
-					</div>
+					<span className="text-[13px] font-medium">Kategori</span>
+					<CategoryChips
+						categories={categories}
+						value={category}
+						onChange={setCategory}
+					/>
 				</div>
 				<p className="type-caption text-muted-foreground">
 					Template manual memakai teks yang sudah ada di PNG. Untuk teks
