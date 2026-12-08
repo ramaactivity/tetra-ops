@@ -26,6 +26,8 @@ interface CollapsibleCardProps {
 	icon?: React.ReactNode;
 	actions?: React.ReactNode;
 	defaultOpen?: boolean;
+	/** Isi tetap ada di DOM saat tertutup (form: input tetap ikut terkirim). */
+	keepMounted?: boolean;
 	className?: string;
 	bodyClassName?: string;
 	children: React.ReactNode;
@@ -37,6 +39,7 @@ export function CollapsibleCard({
 	icon,
 	actions,
 	defaultOpen = false,
+	keepMounted,
 	className,
 	bodyClassName,
 	children,
@@ -86,6 +89,7 @@ export function CollapsibleCard({
 				) : null}
 			</div>
 			<CollapsiblePrimitive.Panel
+				keepMounted={keepMounted}
 				className={cn(
 					"overflow-hidden",
 					"data-[panel-open]:animate-in data-[panel-open]:fade-in-0",

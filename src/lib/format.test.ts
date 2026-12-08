@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	formatRibuan,
+	groupPhone,
 	splitVenueRoom,
 	venueLabel,
 	venueWithRoom,
@@ -56,4 +57,10 @@ test("venue + ruangan: gabung dan pecah bolak-balik", () => {
 	});
 	assert.equal(venueWithRoom("Villa Puncak", null), "Villa Puncak");
 	assert.equal(venueLabel(null, "Ballroom"), "Lokasi menyusul");
+});
+
+test("groupPhone: nomor dikelompokkan untuk dibaca", () => {
+	assert.equal(groupPhone("082137137179"), "0821-3713-7179");
+	assert.equal(groupPhone("+62 813 1132 0436"), "0813-1132-0436");
+	assert.equal(groupPhone("lewat WO"), "lewat WO");
 });

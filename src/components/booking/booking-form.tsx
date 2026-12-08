@@ -159,7 +159,7 @@ const GUEST_GROUPS = new Set([
 	"guest_cam_extra",
 ]);
 const pill = (on: boolean) =>
-	`h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+	`h-11 sm:h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
 		on
 			? "border-transparent bg-foreground text-background"
 			: "border-border-default bg-card hover:bg-secondary"
@@ -1231,6 +1231,11 @@ export function BookingForm({
 			digits(get("client_wa")) === digits(get("vendor_contact"))
 		);
 	});
+	const [flashdisk, setFlashdisk] = useState(
+		stateValues
+			? stateValues.include_flashdisk_pouch === "on"
+			: (defaults?.include_flashdisk_pouch ?? true),
+	);
 	const [picName, setPicName] = useState(get("pic_name"));
 	const [picWa, setPicWa] = useState(get("pic_wa"));
 	const [picSameAsBooker, setPicSameAsBooker] = useState(false);
@@ -1411,60 +1416,56 @@ export function BookingForm({
 				0,
 			);
 
-		// A: Source & Vendor
-		const aErrN = errCount("channel", "vendor_name", "referrer_user_id");
+		// A: Yang booking & klien (sumber/EO + klien + kontak pembooking)
+		const aErrN = errCount(
+			"channel",
+			"vendor_name",
+			"referrer_user_id",
+			"event_category",
+			"client_name",
+			"client_wa",
+		);
+		// Lewat EO tapi klien acara belum diisi = belum lengkap (bukan error,
+		// tetap bisa disimpan) — jangan beri centang hijau palsu.
 		const aOk = Boolean(
 			channel &&
 				(channel === "direct" ||
 					(channel === "vendor" && vendorName) ||
-					(channel === "relasi" && referrerUserId)),
+					(channel === "relasi" && referrerUserId)) &&
+				(channel !== "vendor" || clientOrg.trim()) &&
+				eventCategory &&
+				clientName &&
+				clientWa,
 		);
-		// B: Event Details (category + date + venue)
-		const bErrN = errCount(
-			"event_category",
-			"event_date",
-			"start_time",
-			"venue_name",
-		);
-		// start_time & venue_name tidak lagi required — owner boleh tandai TBC
-		// kalau klien belum kasih jam / belum tahu tempatnya. Yang benar-benar
-		// wajib tinggal kategori + tanggal (tanggal tetap wajib karena jadi kunci
-		// jadwal, availability, cutoff, dan KPI — lihat migration 20260805).
-		const bOk = Boolean(eventCategory && eventDate);
-		// C: Service Package (service + package)
+		// B: Jadwal & lokasi. Jam & venue boleh TBC; tanggal wajib.
+		const bErrN = errCount("event_date", "start_time", "venue_name");
+		const bOk = Boolean(eventDate);
+		// C: Paket. Durasi tanpa ukuran = sudah lengkap: harga sama untuk semua
+		// ukuran (Rama 19 Nov) — ukuran boleh menyusul.
 		const cErrN = errCount("service_type", "package_id");
-		// Durasi tanpa ukuran = sudah lengkap: harga sama untuk semua ukuran
-		// (Rama 19 Nov) — ukuran boleh menyusul.
 		const cOk = Boolean(serviceType && (packageId || pendingHours));
-		// D: Contact & Pricing (client_wa + basePrice)
-		const dErrN = errCount("client_name", "client_wa", "base_price");
-		const dOk = Boolean(clientName && clientWa && basePrice > 0);
+		// D: Harga
+		const dErrN = errCount("base_price");
+		const dOk = basePrice > 0;
 
+		const item = (id: string, label: string, errN: number, ok: boolean) => ({
+			id,
+			label,
+			status: (errN > 0 ? "error" : ok ? "ok" : "empty") as NavItem["status"],
+			issueCount: errN,
+		});
 		return [
-			{
-				id: "cluster-source",
-				label: "Sumber & Vendor",
-				status: aErrN > 0 ? "error" : aOk ? "ok" : "empty",
-				issueCount: aErrN,
-			},
-			{
-				id: "cluster-event",
-				label: "Detail acara",
-				status: bErrN > 0 ? "error" : bOk ? "ok" : "empty",
-				issueCount: bErrN,
-			},
-			{
-				id: "cluster-service",
-				label: "Paket",
-				status: cErrN > 0 ? "error" : cOk ? "ok" : "empty",
-				issueCount: cErrN,
-			},
-			{
-				id: "cluster-contact",
-				label: "Kontak & harga",
-				status: dErrN > 0 ? "error" : dOk ? "ok" : "empty",
-				issueCount: dErrN,
-			},
+			item(
+				"cluster-source",
+				channel === "vendor" && vendorName && !clientOrg.trim()
+					? "Klien belum diisi"
+					: "Yang booking & klien",
+				aErrN,
+				aOk,
+			),
+			item("cluster-event", "Jadwal & lokasi", bErrN, bOk),
+			item("cluster-service", "Paket", cErrN, cOk),
+			item("cluster-price", "Harga", dErrN, dOk),
 		];
 	}, [
 		stateErrors,
@@ -1473,11 +1474,11 @@ export function BookingForm({
 		referrerUserId,
 		eventCategory,
 		eventDate,
-		startTime,
-		venueName,
 		serviceType,
 		packageId,
+		pendingHours,
 		clientName,
+		clientOrg,
 		clientWa,
 		basePrice,
 	]);
@@ -1501,8 +1502,18 @@ export function BookingForm({
 					type="checkbox"
 					checked={enabled}
 					onChange={(e) => toggleAddon(addon.id, e.target.checked)}
-					className="h-4 w-4 shrink-0 rounded text-primary"
+					className="peer sr-only"
 				/>
+				<span
+					aria-hidden
+					className={`grid size-5 shrink-0 place-items-center rounded-md border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${
+						enabled
+							? "border-[#059669] bg-[#059669] text-white"
+							: "border-border-strong bg-card"
+					}`}
+				>
+					{enabled ? <Check className="size-3.5" strokeWidth={3} /> : null}
+				</span>
 				<div className="min-w-0 flex-1">
 					<div className="text-[13.5px] font-medium leading-snug text-foreground">
 						{addon.name}
@@ -1752,7 +1763,7 @@ export function BookingForm({
 	 * pindahkan nama + orang + WA-nya ke blok EO sekali klik, kosongkan klien
 	 * supaya owner mengisi pemilik acara yang sebenarnya.
 	 */
-	function switchToEo() {
+	function switchToEo(dariDaftar = false) {
 		const eo = clientOrg.trim();
 		const person = (bookerName || picName).trim();
 		setChannel("vendor");
@@ -1767,13 +1778,25 @@ export function BookingForm({
 		setClientNameTouched(false);
 		toast.success(
 			eo
-				? `${eo} dipindah ke bagian EO. Isi klien pemilik acaranya.`
+				? `${eo}${dariDaftar ? " ada di daftar EO, jadi" : ""} dipindah ke bagian EO. Isi klien pemilik acaranya.`
 				: "Isi nama EO di bagian 2, lalu klien pemilik acaranya.",
 		);
 		requestAnimationFrame(() =>
 			document.getElementById("client_org_input")?.focus(),
 		);
 	}
+
+	// Dokumen ditujukan ke nama yang ada di daftar EO/rekanan (mis. Labiru Tour
+	// setelah sekali tersimpan) → langsung jadikan EO, sekali saat form dibuka.
+	const autoEoDone = useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: sekali saat mount
+	useEffect(() => {
+		if (autoEoDone.current || !sourceDoc || channel !== "direct") return;
+		autoEoDone.current = true;
+		const name = clientOrg.trim().toLowerCase();
+		if (name && vendorOptions.some((v) => v.name.trim().toLowerCase() === name))
+			switchToEo(true);
+	}, []);
 
 	/**
 	 * Venue dipilih dari master → alamat/kota/provinsi/Maps ikut terisi.
@@ -1840,6 +1863,32 @@ export function BookingForm({
 	}
 
 	const showReferrerBlock = channel === "vendor" || channel === "relasi";
+	const [grossUpOpen, setGrossUpOpen] = useState(false);
+	const showGrossUp =
+		grossUpOpen ||
+		grossUp > 0 ||
+		["corporate", "gathering", "instansi"].includes(eventCategory);
+
+	// Nomor bagian dihitung dari urutan yang tampil — tanpa lompatan saat
+	// bagian EO/relasi atau desain frame tidak muncul.
+	const frameShown = frameRelevan && frameSize !== "none";
+	const stepOrder = [
+		"source",
+		showReferrerBlock && "referrer",
+		"sales",
+		"klien",
+		"kontak",
+		"jadwal",
+		"lokasi",
+		"layanan",
+		"backdrop",
+		frameShown && "desain",
+		"addon",
+		"bonus",
+		"harga",
+	].filter(Boolean);
+	const stepOf = (k: string) => stepOrder.indexOf(k) + 1;
+
 	const backdropMissing = !backdropId;
 
 	function handleDismissError() {
@@ -1913,6 +1962,7 @@ export function BookingForm({
 						e.preventDefault();
 					}}
 				>
+					<MobileGroupNav items={navItems} />
 					{stateErrors?._form && (
 						<div className="rounded-md border border-destructive bg-destructive/10 p-3">
 							<p className="text-fluid-body font-medium text-destructive">
@@ -1924,10 +1974,9 @@ export function BookingForm({
 					{/* === 1. CHANNEL (Cluster A anchor — id on the section itself so
 					    it's the first flow child; a separate empty div would push
 					    Section 1 down by space-y-8 and misalign it with the rail). === */}
+					<GroupHeading id="cluster-source" title="Yang booking & klien" />
 					<Section
-						step={1}
-						id="cluster-source"
-						className="scroll-mt-20"
+						step={stepOf("source")}
 						title="Sumber booking"
 						description="Pilih dulu dari mana booking ini datang — selanjutnya form akan menyesuaikan."
 					>
@@ -1977,7 +2026,7 @@ export function BookingForm({
 					{showReferrerBlock && (
 						<div className="fade-in-on-mount">
 							<Section
-								step={2}
+								step={stepOf("referrer")}
 								title={
 									channel === "vendor"
 										? "EO / WO / vendor yang booking"
@@ -1995,7 +2044,7 @@ export function BookingForm({
 											label="Nama EO / vendor (perusahaan)"
 											name="vendor_name"
 											error={err("vendor_name")}
-											hint="Pilih dari master vendor, atau ketik nama baru (auto-create di /vendors saat save)."
+											hint="Pilih dari daftar, atau ketik nama baru (tersimpan otomatis)."
 											required
 										>
 											<Combobox
@@ -2067,13 +2116,13 @@ export function BookingForm({
 												label="WA PIC"
 												name="vendor_contact"
 												error={err("vendor_contact")}
-												tooltip="Kontak utama buat koordinasi event. Format: 08xxxxxxxxxx"
+												tooltip="Kontak utama buat koordinasi event. Format bebas, dirapikan otomatis."
 											>
 												<input
 													type="tel"
 													value={vendorContact}
 													onChange={(e) => setVendorContact(e.target.value)}
-													placeholder="08xxxxxxxxxx"
+													placeholder="0812-3456-7890"
 													className={`${inputClass} tabular`}
 												/>
 												<input
@@ -2106,7 +2155,7 @@ export function BookingForm({
 														type="button"
 														onClick={() => setBillToVendor(v)}
 														aria-pressed={billToVendor === v}
-														className={`h-9 rounded-full border px-4 text-fluid-caption font-medium transition ${
+														className={`h-11 sm:h-9 rounded-full border px-4 text-fluid-caption font-medium transition ${
 															billToVendor === v
 																? "border-[#059669] bg-[#059669] text-white"
 																: "border-border-default text-foreground/70 hover:bg-secondary"
@@ -2440,7 +2489,7 @@ export function BookingForm({
 											label="Relasi (User Tetra)"
 											name="referrer_user_id"
 											error={err("referrer_user_id")}
-											hint="Cari nama owner/crew. Komisi default Rp100.000."
+											hint="Cari nama owner/crew."
 											required
 										>
 											<Combobox
@@ -2469,7 +2518,7 @@ export function BookingForm({
 											label="Komisi relasi"
 											name="referrer_commission"
 											error={err("referrer_commission")}
-											hint="Default Rp100.000. Tentatif/nego boleh override."
+											hint="Biasanya Rp100.000, boleh diubah."
 										>
 											<RupiahInput
 												value={referrerCommission}
@@ -2496,7 +2545,8 @@ export function BookingForm({
 					{
 						<div className="fade-in-on-mount">
 							<Section
-								step={2}
+								step={stepOf("sales")}
+								defaultOpen={Boolean(get("sales_user_id"))}
 								title="Sales Tetra"
 								description="Opsional — sales/admin yang closing acara ini."
 							>
@@ -2555,7 +2605,7 @@ export function BookingForm({
 														onClick={() =>
 															setSalesCommission(String(preset.amount))
 														}
-														className={`press-down tabular h-8 rounded-full border px-3 text-[13px] transition-colors ${
+														className={`press-down tabular h-11 sm:h-8 rounded-full border px-3 text-[13px] transition-colors ${
 															active
 																? "border-primary bg-primary text-primary-foreground"
 																: "border-border-default bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -2604,12 +2654,9 @@ export function BookingForm({
 						</>
 					)}
 
-					{/* === Cluster B anchor === */}
-					<div id="cluster-event" className="scroll-mt-20" />
-
 					{/* === 3. EVENT TYPE + Category sub-fields === */}
 					<Section
-						step={3}
+						step={stepOf("klien")}
 						title="Klien & acara"
 						description={
 							channel === "vendor"
@@ -2651,7 +2698,7 @@ export function BookingForm({
 								</span>
 								<button
 									type="button"
-									onClick={switchToEo}
+									onClick={() => switchToEo()}
 									className="h-11 sm:h-9 rounded-full border border-border-default bg-card px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
 								>
 									{clientOrg.trim()
@@ -2743,7 +2790,7 @@ export function BookingForm({
 							name="client_instagram"
 							error={err("client_instagram")}
 							tooltip="Supaya tim sosmed bisa nge-tag klien waktu posting. Crew juga bisa lihat."
-							hint="Bisa lebih dari satu (mis. dua pengantin), pisahkan dengan koma."
+							hint="Lebih dari satu? Pisahkan dengan koma."
 						>
 							<input
 								type="text"
@@ -2763,7 +2810,6 @@ export function BookingForm({
 							name="photo_consent"
 							error={err("photo_consent")}
 							tooltip="Izin klien supaya beberapa foto acaranya boleh ditampilkan di Instagram & galeri Tetra. Booking dari web terisi otomatis dari centang klien."
-							hint="Kalau klien belum ditanya, biarkan Belum ditanya."
 						>
 							<div className="flex flex-wrap gap-2">
 								{(
@@ -2778,7 +2824,7 @@ export function BookingForm({
 										type="button"
 										onClick={() => setPhotoConsent(v)}
 										aria-pressed={photoConsent === v}
-										className={`h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+										className={`h-11 sm:h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
 											photoConsent === v
 												? "border-transparent bg-foreground text-background"
 												: "border-border-default bg-card hover:bg-secondary"
@@ -2823,16 +2869,270 @@ export function BookingForm({
 									name="klien_wa"
 									value={klienWa}
 									onChange={(e) => setKlienWa(e.target.value)}
-									placeholder="081234567890"
+									placeholder="0812-3456-7890"
 									className={`${inputClass} tabular`}
 								/>
 							</Field>
 						</div>
 					</Section>
 
+					{/* === 9. CONTACTS === */}
+					<Section
+						step={stepOf("kontak")}
+						title="Kontak"
+						description="Pembooking (yang booking + utama untuk billing) + PIC di lapangan untuk koordinasi crew hari-H."
+					>
+						<div className="grid gap-6 md:grid-cols-2">
+							<Field
+								label="Nama Pembooking"
+								name="booker_name"
+								error={err("booker_name")}
+								tooltip="Yang booking — bisa klien, kakak, panitia, atau vendor/WO. Jadi kontak utama untuk billing."
+								hint={
+									bookerSameAsVendor
+										? `Terisi dari PIC EO (${vendorPicName || vendorName || "—"})`
+										: bookerSameAsClient
+											? `Sama dengan klien (${klienName || clientOrg || clientName || "—"})`
+											: undefined
+								}
+							>
+								<input
+									type="text"
+									value={bookerName}
+									onChange={(e) => {
+										setBookerName(e.target.value);
+										setBookerSameAsClient(false);
+										setBookerSameAsVendor(false);
+									}}
+									placeholder="cth. Andi (kakak pengantin)"
+									disabled={bookerSameAsClient || bookerSameAsVendor}
+									className={`${inputClass} ${bookerSameAsClient || bookerSameAsVendor ? "opacity-60" : ""}`}
+								/>
+								<input type="hidden" name="booker_name" value={bookerName} />
+							</Field>
+							<Field
+								label="WA Pembooking"
+								name="client_wa"
+								error={err("client_wa")}
+								tooltip="Kontak utama untuk tagihan & pengingat. Format bebas, dirapikan otomatis."
+								hint={
+									bookerSameAsVendor
+										? "Terisi dari WA PIC EO."
+										: undefined
+								}
+								required
+							>
+								<input
+									type="tel"
+									required
+									value={clientWa}
+									onChange={(e) => {
+										setClientWa(e.target.value);
+										setBookerSameAsVendor(false);
+									}}
+									placeholder="0812-3456-7890"
+									className={`${inputClass} tabular`}
+								/>
+								<input
+									type="hidden"
+									name="client_wa"
+									value={clientWa}
+									required
+								/>
+							</Field>
+						</div>
+
+						<div className="space-y-2">
+							<ToggleRow
+								title="Pembooking sama dengan klien"
+								hint="Klien booking sendiri"
+								checked={bookerSameAsClient}
+								onChange={(v) => {
+									setBookerSameAsClient(v);
+									if (v) setBookerSameAsVendor(false);
+								}}
+							/>
+							{channel === "vendor" && (
+								<ToggleRow
+									title="Pembooking adalah PIC EO"
+									hint="Semua komunikasi lewat EO, bukan langsung ke klien"
+									checked={bookerSameAsVendor}
+									onChange={(v) => {
+										setBookerSameAsVendor(v);
+										if (v) setBookerSameAsClient(false);
+									}}
+								/>
+							)}
+						</div>
+
+						<div className="space-y-3 rounded-lg border border-border-default bg-surface-2 p-4">
+							<div className="flex items-baseline justify-between gap-2">
+								<div className="flex items-center gap-2 text-fluid-body font-medium">
+									<Users className="size-4 text-primary" />
+									PIC di Lokasi (WO / EO / Panitia / Keluarga)
+								</div>
+								<TbcToggle
+									active={picTbc}
+									onClick={() => {
+										if (picTbc) {
+											setPicTbc(false);
+											requestAnimationFrame(() => picInputRef.current?.focus());
+											return;
+										}
+										// Ke TBC — kunci + kosongkan, sekaligus lepas "sama dengan
+										// pembooking" supaya tidak diam-diam terisi ulang.
+										setPicTbc(true);
+										setPicSameAsBooker(false);
+										setPicName("");
+										setPicWa("");
+									}}
+								/>
+							</div>
+							<p className="text-fluid-caption text-muted-foreground">
+								Orang yang crew koordinasi di lapangan hari-H. Bisa pembooking
+								sendiri, WO, atau keluarga.
+							</p>
+
+							{picTbc ? (
+								<PendingNote>
+									PIC menyusul — crew bisa menekan &quot;Ingatkan owner&quot; di
+									jadwalnya. Diingatkan H-7 &amp; H-3.
+								</PendingNote>
+							) : null}
+
+							<ToggleRow
+								title="PIC sama dengan pembooking"
+								checked={picSameAsBooker}
+								disabled={picTbc}
+								onChange={setPicSameAsBooker}
+							/>
+
+							<div className="grid gap-3 md:grid-cols-2">
+								<Field
+									label="Nama PIC"
+									name="pic_name"
+									error={err("pic_name")}
+									tooltip="Opsional — orang yang crew koordinasi di lapangan hari-H (WO, EO, panitia, atau keluarga)."
+								>
+									<input
+										ref={picInputRef}
+										type="text"
+										value={picName}
+										onChange={(e) => {
+											setPicName(e.target.value);
+											setPicSameAsBooker(false);
+										}}
+										placeholder={
+											picTbc
+												? "Menyusul — belum ditentukan"
+												: "cth. Bu Hanna (WO)"
+										}
+										disabled={picSameAsBooker || picTbc}
+										className={`${inputClass} ${picSameAsBooker || picTbc ? "cursor-not-allowed opacity-60" : ""}`}
+									/>
+									<input type="hidden" name="pic_name" value={picName} />
+								</Field>
+								<Field
+									label="WA PIC"
+									name="pic_wa"
+									error={err("pic_wa")}
+									tooltip="Dipakai di pesan pengingat crew. Format bebas, dirapikan otomatis."
+								>
+									<input
+										type="tel"
+										value={picWa}
+										onChange={(e) => {
+											setPicWa(e.target.value);
+											setPicSameAsBooker(false);
+										}}
+										placeholder={picTbc ? "Menyusul" : "0812-3456-7890"}
+										disabled={picSameAsBooker || picTbc}
+										className={`${inputClass} tabular ${picSameAsBooker || picTbc ? "cursor-not-allowed opacity-60" : ""}`}
+									/>
+									<input type="hidden" name="pic_wa" value={picWa} />
+								</Field>
+							</div>
+
+							<input
+								type="hidden"
+								name="bill_to_mode"
+								value={
+									channel === "vendor" && billToVendor
+										? "vendor"
+										: initialBillTo === "vendor"
+											? "auto"
+											: initialBillTo
+								}
+							/>
+							{/* PIC cadangan: dihubungi crew kalau PIC utama slow respon. */}
+							<input
+								type="hidden"
+								name="extra_pics"
+								value={JSON.stringify(extraPics)}
+							/>
+							{extraPics.map((p, i) => (
+								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: baris tanpa id, urutan hanya berubah lewat hapus
+									key={i}
+									className="fade-in-on-mount space-y-2 border-t border-border-subtle pt-3"
+								>
+									<div className="flex items-center justify-between">
+										<p className="text-fluid-caption font-medium">
+											PIC cadangan {extraPics.length > 1 ? i + 1 : ""}
+										</p>
+										<button
+											type="button"
+											onClick={() =>
+												setExtraPics((list) => list.filter((_, j) => j !== i))
+											}
+											className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+											aria-label="Hapus PIC cadangan"
+										>
+											<X className="size-4" />
+										</button>
+									</div>
+									<div className="grid gap-3 md:grid-cols-2">
+										<input
+											type="text"
+											value={p.name}
+											onChange={(e) => setExtraPic(i, { name: e.target.value })}
+											placeholder="Nama, cth. Pak Budi (keluarga)"
+											aria-label="Nama PIC cadangan"
+											className={inputClass}
+										/>
+										<input
+											type="tel"
+											value={p.wa}
+											onChange={(e) => setExtraPic(i, { wa: e.target.value })}
+											placeholder="0812-3456-7890"
+											aria-label="WA PIC cadangan"
+											className={`${inputClass} tabular`}
+										/>
+									</div>
+								</div>
+							))}
+							{extraPics.length < 5 ? (
+								<button
+									type="button"
+									onClick={() =>
+										setExtraPics((list) => [...list, { name: "", wa: "" }])
+									}
+									className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-strong py-2 text-fluid-caption font-medium text-foreground/70 transition hover:border-primary/40 hover:bg-card hover:text-foreground"
+								>
+									<Plus className="size-4" /> Tambah PIC cadangan
+								</button>
+							) : null}
+							<p className="text-fluid-caption text-muted-foreground">
+								Dihubungi crew kalau PIC utama slow respon atau ada kendala.
+							</p>
+						</div>
+					</Section>
+
+					<GroupHeading id="cluster-event" title="Jadwal & lokasi" />
+
 					{/* === 4. SCHEDULE === */}
 					<Section
-						step={4}
+						step={stepOf("jadwal")}
 						title="Jadwal"
 						description="Setup auto-fill −1 jam dari mulai. Kalau ada jeda, acara bisa dipecah jadi beberapa sesi."
 					>
@@ -2883,7 +3183,14 @@ export function BookingForm({
 												: "border-border-default text-foreground/70 hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-900 dark:hover:text-amber-200"
 										}`}
 									>
-										{dateIsEstimate ? "✓ Perkiraan" : "Masih perkiraan?"}
+										{dateIsEstimate ? (
+											<span className="inline-flex items-center gap-1">
+												<Check className="size-3.5" aria-hidden />
+												Perkiraan
+											</span>
+										) : (
+											"Masih perkiraan?"
+										)}
 									</button>
 								</div>
 							</Field>
@@ -2955,8 +3262,8 @@ export function BookingForm({
 									error={err("setup_time")}
 									hint={
 										setupTouched
-											? "Manual override"
-											: "Auto: 1 jam sebelum sesi pertama"
+											? "Diisi manual"
+											: "Otomatis 1 jam sebelum mulai"
 									}
 								>
 									<TimePicker
@@ -2977,7 +3284,7 @@ export function BookingForm({
 										startTbc
 											? "Ditandai TBC — klik 'Menyusul' lagi kalau mau isi sekarang"
 											: startTime
-												? "Set ini dulu, setup + selesai auto-fill"
+												? "Isi ini dulu, jam setup & selesai ikut terisi"
 												: undefined
 									}
 								>
@@ -3050,8 +3357,8 @@ export function BookingForm({
 									error={err("setup_time")}
 									hint={
 										setupTouched
-											? "Manual override"
-											: "Auto: 1 jam sebelum mulai"
+											? "Diisi manual"
+											: "Otomatis 1 jam sebelum mulai"
 									}
 								>
 									<TimePicker
@@ -3069,12 +3376,12 @@ export function BookingForm({
 									error={err("end_time")}
 									hint={
 										endTouched
-											? "Manual override"
+											? "Diisi manual"
 											: selectedPkg
 												? extraHours > 0
-													? `Auto: mulai +${selectedPkg.duration_hours + extraHours} jam (paket ${selectedPkg.duration_hours} + tambahan ${extraHours})`
-													: `Auto: mulai +${selectedPkg.duration_hours} jam (durasi paket)`
-												: "Pilih paket dulu buat auto-fill"
+													? `Otomatis: mulai + ${selectedPkg.duration_hours + extraHours} jam (paket ${selectedPkg.duration_hours} + tambahan ${extraHours})`
+													: `Otomatis: mulai + ${selectedPkg.duration_hours} jam (durasi paket)`
+												: "Pilih paket dulu, jam selesai ikut terisi"
 									}
 								>
 									<TimePicker
@@ -3227,12 +3534,252 @@ export function BookingForm({
 						) : null}
 					</Section>
 
-					{/* === Cluster C anchor === */}
-					<div id="cluster-service" className="scroll-mt-20" />
+					{/* === 8. LOCATION === */}
+					<Section
+						step={stepOf("lokasi")}
+						title="Lokasi acara"
+						description="Venue + alamat. Klik 'Cari di Google Maps' buat pin lokasi & paste URL kembali ke kolom."
+					>
+						<Field
+							label="Nama Venue"
+							name="venue_name"
+							error={err("venue_name")}
+							hint={
+								venueTbc
+									? "Ditandai TBC — klik 'Menyusul' lagi kalau mau isi sekarang"
+									: "Pilih venue lama (alamat & Maps ikut terisi) atau ketik baru. Belum tahu tempatnya? Klik Menyusul."
+							}
+						>
+							<div className="flex items-stretch gap-2">
+								<div className="min-w-0 flex-1">
+									<Combobox
+										id="venue_name_input"
+										value={venueName}
+										onValueChange={(v) => handleVenueAutoFill(v ?? "")}
+										options={venueOptions.map(
+											(v): ComboboxOption => ({
+												value: v.name,
+												label: v.name,
+												sublabel:
+													[v.city, v.address].filter(Boolean).join(" · ") ||
+													undefined,
+											}),
+										)}
+										disabled={venueTbc}
+										placeholder={
+											venueTbc
+												? "Menyusul — belum ditentukan"
+												: "cth. Grand Ballroom Hotel ABC"
+										}
+										allowFreeText
+										emptyMessage="Venue baru — akan tersimpan di master saat save"
+										aria-label="Nama venue"
+									/>
+								</div>
+								<TbcToggle
+									active={venueTbc}
+									onClick={() => {
+										if (venueTbc) {
+											// Balik ke isi manual — buka kuncinya lalu taruh kursor
+											// di sana, jadi perubahannya langsung terasa.
+											setVenueTbc(false);
+											// Combobox tidak menerima ref — fokus lewat id yang
+											// dipasang di input-nya.
+											requestAnimationFrame(() =>
+												document.getElementById("venue_name_input")?.focus(),
+											);
+											return;
+										}
+										// Ke TBC — kunci input + kosongkan venue beserta
+										// turunannya supaya tak ada sisa alamat/kota dari lokasi
+										// yang batal.
+										setVenueTbc(true);
+										setVenueName("");
+										setVenueRoom("");
+										setVenueAddress("");
+										setVenueCity("");
+										setVenueProvince("");
+										setMapsUrl("");
+									}}
+								/>
+							</div>
+							<input type="hidden" name="venue_name" value={venueName} />
+						</Field>
+						{venueTbc ? (
+							<input type="hidden" name="venue_room" value="" />
+						) : (
+							<Field
+								label="Ruangan / ballroom"
+								name="venue_room"
+								error={err("venue_room")}
+								hint="Opsional, untuk venue yang punya banyak ruangan."
+							>
+								<input
+									type="text"
+									name="venue_room"
+									value={venueRoom}
+									onChange={(e) => setVenueRoom(e.target.value)}
+									placeholder="cth. Kayu Manis Room / Grand Ballroom lt. 3"
+									className={inputClass}
+								/>
+							</Field>
+						)}
+
+						{/* Peringatan amber muncul kalau memang ditandai menyusul, atau saat
+						    mengedit event lama yang venue-nya masih kosong. Di booking baru
+						    yang belum sempat diketik, tidak perlu diomeli duluan — panel
+						    amber yang selalu nongol justru bikin state tombol Menyusul
+						    susah dibedakan. */}
+						{venueTbc || (defaults && !venueName) ? (
+							<PendingNote>
+								Lokasi menyusul — booking tetap bisa disimpan, crew melihat
+								&quot;Lokasi menyusul&quot;. Diingatkan H-7 &amp; H-3.
+							</PendingNote>
+						) : null}
+						<Field
+							label="Google Maps URL"
+							name="google_maps_url"
+							error={err("google_maps_url")}
+							hint={mapsHint(resolvingMaps, resolveStatus, addressSource)}
+						>
+							<div className="flex gap-2">
+								<input
+									type="url"
+									value={mapsUrl}
+									onChange={(e) => handleMapsUrlChange(e.target.value)}
+									// onPaste menutup tab lebih cepat dari onChange (nilai input
+									// belum diperbarui saat paste), tanpa ikut menyetel nilainya.
+									onPaste={(e) => {
+										if (isGoogleMapsUrl(e.clipboardData.getData("text"))) {
+											closeMapsTab();
+										}
+									}}
+									placeholder="https://maps.app.goo.gl/..."
+									className={`${inputClass} flex-1`}
+								/>
+								<button
+									type="button"
+									onClick={openMapsSearch}
+									disabled={!venueName}
+									title={
+										venueName
+											? `Cari "${venueName}${venueCity ? `, ${venueCity}` : ""}" di Google Maps`
+											: "Isi nama venue dulu"
+									}
+									className="press-down inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-border-default bg-surface-2 px-3 text-fluid-caption font-medium transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-40"
+								>
+									<MapPin className="size-4" />
+									Cari di Maps
+								</button>
+							</div>
+							<input type="hidden" name="google_maps_url" value={mapsUrl} />
+						</Field>
+
+						<Field
+							label="Alamat"
+							name="venue_address"
+							error={err("venue_address")}
+							hint={
+								addressPasteSplit
+									? <HintStatus tone="ok">Alamat dipecah ke alamat, kota, dan provinsi</HintStatus>
+									: addressTouched
+										? "Diisi manual"
+										: venueAddress
+											? "Terisi dari Maps, boleh diubah."
+											: "Tempel alamat lengkap dari Maps, kota & provinsi ikut terisi."
+							}
+						>
+							<input
+								type="text"
+								value={venueAddress}
+								onChange={(e) => {
+									setVenueAddress(e.target.value);
+									setAddressTouched(true);
+									setAddressPasteSplit(false);
+								}}
+								// Alamat versi Google sudah terpampang di layar owner dan
+								// tinggal disalin — jauh lebih akurat daripada tebakan
+								// koordinat. Kalau yang ditempel memang alamat lengkap, dipecah
+								// ke tiga kolom sekaligus.
+								onPaste={(e) => {
+									const pasted = e.clipboardData.getData("text");
+									if (!looksLikeFullAddress(pasted)) return;
+									e.preventDefault();
+									const parsed = parseIndonesianAddress(pasted);
+									if (parsed.address) setVenueAddress(parsed.address);
+									if (parsed.city) setVenueCity(parsed.city);
+									if (parsed.province) setVenueProvince(parsed.province);
+									setAddressTouched(true);
+									setCityTouched(true);
+									setProvinceTouched(true);
+									setAddressPasteSplit(true);
+								}}
+								placeholder="Jl. ..."
+								className={inputClass}
+							/>
+							<input type="hidden" name="venue_address" value={venueAddress} />
+						</Field>
+						<div className="grid gap-6 md:grid-cols-2">
+							<Field
+								label="Kota / Kabupaten"
+								name="venue_city"
+								error={err("venue_city")}
+								hint={
+									cityTouched
+										? "Diisi manual"
+										: venueCity
+											? "Terisi dari Maps, boleh diubah"
+											: "cth. Kota Bogor / Kabupaten Bogor"
+								}
+							>
+								<input
+									type="text"
+									value={venueCity}
+									onChange={(e) => {
+										setVenueCity(e.target.value);
+										setCityTouched(true);
+									}}
+									placeholder="Kabupaten Bogor"
+									className={inputClass}
+								/>
+								<input type="hidden" name="venue_city" value={venueCity} />
+							</Field>
+							<Field
+								label="Provinsi"
+								name="venue_province"
+								error={err("venue_province")}
+								hint={
+									provinceTouched
+										? "Diisi manual"
+										: venueProvince
+											? "Terisi dari Maps, boleh diubah"
+											: "Opsional"
+								}
+							>
+								<input
+									type="text"
+									value={venueProvince}
+									onChange={(e) => {
+										setVenueProvince(e.target.value);
+										setProvinceTouched(true);
+									}}
+									placeholder="Jawa Barat"
+									className={inputClass}
+								/>
+								<input
+									type="hidden"
+									name="venue_province"
+									value={venueProvince}
+								/>
+							</Field>
+						</div>
+					</Section>
+
+					<GroupHeading id="cluster-service" title="Paket & perlengkapan" />
 
 					{/* === 5. SERVICE & PACKAGE === */}
 					<Section
-						step={5}
+						step={stepOf("layanan")}
 						title="Layanan & paket"
 						description="Jenis layanan dan paket dari pricelist."
 					>
@@ -3310,7 +3857,7 @@ export function BookingForm({
 										? "Ukuran masih menyusul — pilih durasinya saja. Paket final dikunci otomatis begitu ukuran diisi."
 										: filteredPackages.length === 0
 											? "Tidak ada paket yang cocok dengan kombinasi ini — pakai custom."
-											: `${filteredPackages.length} paket cocok. Pilih untuk auto-fill base price.`
+											: `${filteredPackages.length} paket cocok.`
 							}
 						>
 							<Combobox
@@ -3360,7 +3907,7 @@ export function BookingForm({
 											type="button"
 											onClick={() => setUnitCount(n)}
 											aria-pressed={unitCount === n}
-											className={`h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+											className={`h-11 sm:h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${
 												unitCount === n
 													? "border-transparent bg-foreground text-background"
 													: "border-border-default bg-card hover:bg-secondary"
@@ -3447,7 +3994,7 @@ export function BookingForm({
 
 					{/* === 6. CUSTOMIZATION & BACKDROP === */}
 					<Section
-						step={6}
+						step={stepOf("backdrop")}
 						title="Backdrop & flashdisk"
 						description="Backdrop + flashdisk. Bisa di-update nanti kalau klien belum mutusin."
 					>
@@ -3461,13 +4008,13 @@ export function BookingForm({
 									error={err("backdrop_id")}
 									hint={
 										selectedBackdrop?.type === "rental_owned"
-											? `Premium rental Tetra — auto-add ${formatRupiah(selectedBackdrop.rental_price)} ke grand total`
+											? `Sewa premium, ${formatRupiah(selectedBackdrop.rental_price)} ikut ke grand total`
 											: selectedBackdrop?.type === "vendor_decor"
-												? "Custom request — Tetra cariin vendor rekanan. Isi markup Tetra di field bawah (vendor charge belum termasuk)."
+												? "Tetra carikan vendor. Isi markup Tetra di bawah (harga vendor belum termasuk)."
 												: selectedBackdrop?.type === "client_provided"
-													? "Klien bawa vendor dekorasi sendiri — Tetra cuma execute, tanpa markup."
+													? "Klien bawa vendor dekor sendiri, tanpa markup."
 													: selectedBackdrop?.type === "basic_included"
-														? "Backdrop standar Tetra (gratis bundled di paket)"
+														? "Backdrop standar, sudah termasuk paket."
 														: selectedBackdrop?.type === "cetak_banner"
 															? "Banner dicetak Tetra dari desain klien — pastikan add-on Cetak Backdrop Banner ikut di daftar add-on."
 															: undefined
@@ -3526,7 +4073,7 @@ export function BookingForm({
 									label="Markup Vendor Decor"
 									name="vendor_decor_markup"
 									error={err("vendor_decor_markup")}
-									hint="Otomatis ditambahkan ke grand total. Default Rp 300k baseline."
+									hint="Ikut ditambahkan ke grand total."
 								>
 									<RupiahInput
 										name="vendor_decor_markup"
@@ -3546,33 +4093,20 @@ export function BookingForm({
 							/>
 						)}
 
-						<label className="flex items-center gap-3 rounded-md border border-border-default bg-surface-2 p-4">
-							<input
-								type="checkbox"
-								name="include_flashdisk_pouch"
-								defaultChecked={
-									stateValues
-										? stateValues.include_flashdisk_pouch === "on"
-										: (defaults?.include_flashdisk_pouch ?? true)
-								}
-								className="h-4 w-4 rounded text-primary"
-							/>
-							<div className="space-y-0.5">
-								<div className="text-fluid-body font-medium">
-									Termasuk flashdisk + pouch
-								</div>
-								<div className="text-fluid-caption text-muted-foreground">
-									Standar Tetra: pouch + flashdisk berisi semua foto/video
-									event. Uncheck kalau klien bawa FD sendiri / cuma minta
-									softfile.
-								</div>
-							</div>
-						</label>
+						<ToggleRow
+							title="Termasuk flashdisk + pouch"
+							hint="Standar Tetra. Matikan kalau klien bawa flashdisk sendiri atau cuma minta file."
+							checked={flashdisk}
+							onChange={setFlashdisk}
+						/>
+						{flashdisk ? (
+							<input type="hidden" name="include_flashdisk_pouch" value="on" />
+						) : null}
 					</Section>
 
 					{frameRelevan && frameSize !== "none" && (
 						<Section
-							step={7}
+							step={stepOf("desain")}
 							title="Desain frame"
 							description="Template katalog, custom, atau desain dari klien. Masuk ke Antrean Desain."
 						>
@@ -3584,556 +4118,9 @@ export function BookingForm({
 						</Section>
 					)}
 
-					{/* === 8. LOCATION === */}
-					<Section
-						step={8}
-						title="Lokasi acara"
-						description="Venue + alamat. Klik 'Cari di Google Maps' buat pin lokasi & paste URL kembali ke kolom."
-					>
-						<Field
-							label="Nama Venue"
-							name="venue_name"
-							error={err("venue_name")}
-							hint={
-								venueTbc
-									? "Ditandai TBC — klik 'Menyusul' lagi kalau mau isi sekarang"
-									: "Pilih venue yang pernah dipakai (alamat & Maps ikut terisi), atau ketik nama baru. Klien belum tau tempatnya? Klik 'Menyusul'."
-							}
-						>
-							<div className="flex items-stretch gap-2">
-								<div className="min-w-0 flex-1">
-									<Combobox
-										id="venue_name_input"
-										value={venueName}
-										onValueChange={(v) => handleVenueAutoFill(v ?? "")}
-										options={venueOptions.map(
-											(v): ComboboxOption => ({
-												value: v.name,
-												label: v.name,
-												sublabel:
-													[v.city, v.address].filter(Boolean).join(" · ") ||
-													undefined,
-											}),
-										)}
-										disabled={venueTbc}
-										placeholder={
-											venueTbc
-												? "Menyusul — belum ditentukan"
-												: "cth. Grand Ballroom Hotel ABC"
-										}
-										allowFreeText
-										emptyMessage="Venue baru — akan tersimpan di master saat save"
-										aria-label="Nama venue"
-									/>
-								</div>
-								<TbcToggle
-									active={venueTbc}
-									onClick={() => {
-										if (venueTbc) {
-											// Balik ke isi manual — buka kuncinya lalu taruh kursor
-											// di sana, jadi perubahannya langsung terasa.
-											setVenueTbc(false);
-											// Combobox tidak menerima ref — fokus lewat id yang
-											// dipasang di input-nya.
-											requestAnimationFrame(() =>
-												document.getElementById("venue_name_input")?.focus(),
-											);
-											return;
-										}
-										// Ke TBC — kunci input + kosongkan venue beserta
-										// turunannya supaya tak ada sisa alamat/kota dari lokasi
-										// yang batal.
-										setVenueTbc(true);
-										setVenueName("");
-										setVenueRoom("");
-										setVenueAddress("");
-										setVenueCity("");
-										setVenueProvince("");
-										setMapsUrl("");
-									}}
-								/>
-							</div>
-							<input type="hidden" name="venue_name" value={venueName} />
-						</Field>
-						{venueTbc ? (
-							<input type="hidden" name="venue_room" value="" />
-						) : (
-							<Field
-								label="Ruangan / ballroom"
-								name="venue_room"
-								error={err("venue_room")}
-								hint="Opsional. Isi kalau venue punya banyak ruangan, supaya crew langsung ke ruangan yang benar."
-							>
-								<input
-									type="text"
-									name="venue_room"
-									value={venueRoom}
-									onChange={(e) => setVenueRoom(e.target.value)}
-									placeholder="cth. Kayu Manis Room / Grand Ballroom lt. 3"
-									className={inputClass}
-								/>
-							</Field>
-						)}
-
-						{/* Peringatan amber muncul kalau memang ditandai menyusul, atau saat
-						    mengedit event lama yang venue-nya masih kosong. Di booking baru
-						    yang belum sempat diketik, tidak perlu diomeli duluan — panel
-						    amber yang selalu nongol justru bikin state tombol Menyusul
-						    susah dibedakan. */}
-						{venueTbc || (defaults && !venueName) ? (
-							<PendingNote>
-								Lokasi menyusul — booking tetap bisa disimpan, crew melihat
-								&quot;Lokasi menyusul&quot;. Diingatkan H-7 &amp; H-3.
-							</PendingNote>
-						) : null}
-						<Field
-							label="Google Maps URL"
-							name="google_maps_url"
-							error={err("google_maps_url")}
-							hint={
-								resolvingMaps
-									? "🔄 Mengambil info dari Maps…"
-									: resolveStatus === "ok"
-										? addressSource === "google"
-											? "✓ Alamat + kota diambil dari data Google Maps"
-											: "✓ Alamat + kota terisi dari OpenStreetMap — ini perkiraan, cek dulu sebelum simpan"
-										: resolveStatus === "noop"
-											? "✓ Pin Maps OK — alamat/kota sudah diisi manual, biarin aja."
-											: resolveStatus === "share_google"
-												? "⚠ Ini link share.google (dari hasil Google Search), bukan link Maps. Buka venue-nya di Google Maps → Bagikan → Salin link (maps.app.goo.gl)."
-												: resolveStatus === "search_only"
-													? "⚠ Ini URL halaman search, belum pinpoint venue. Klik salah satu hasil di Maps dulu, lalu copy URL dari address bar."
-													: resolveStatus === "no_coordinates"
-														? "⚠ URL ini nggak ada info lokasi. Paste URL share dari Maps (yang ada @lat,lng)."
-														: resolveStatus === "geocode_failed"
-															? "⚠ Pin Maps OK, tapi data alamat di koordinat itu kosong. Isi manual."
-															: resolveStatus === "error"
-																? "⚠ Gagal akses URL — cek koneksi atau paste ulang."
-																: "Klik 'Cari di Maps' → pin lokasi → copy share URL → paste di sini. Alamat + kota auto-fill."
-							}
-						>
-							<div className="flex gap-2">
-								<input
-									type="url"
-									value={mapsUrl}
-									onChange={(e) => handleMapsUrlChange(e.target.value)}
-									// onPaste menutup tab lebih cepat dari onChange (nilai input
-									// belum diperbarui saat paste), tanpa ikut menyetel nilainya.
-									onPaste={(e) => {
-										if (isGoogleMapsUrl(e.clipboardData.getData("text"))) {
-											closeMapsTab();
-										}
-									}}
-									placeholder="https://maps.app.goo.gl/..."
-									className={`${inputClass} flex-1`}
-								/>
-								<button
-									type="button"
-									onClick={openMapsSearch}
-									disabled={!venueName}
-									title={
-										venueName
-											? `Cari "${venueName}${venueCity ? `, ${venueCity}` : ""}" di Google Maps`
-											: "Isi nama venue dulu"
-									}
-									className="press-down inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-border-default bg-surface-2 px-3 text-fluid-caption font-medium transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-40"
-								>
-									<MapPin className="size-4" />
-									Cari di Maps
-								</button>
-							</div>
-							<input type="hidden" name="google_maps_url" value={mapsUrl} />
-						</Field>
-
-						<Field
-							label="Alamat"
-							name="venue_address"
-							error={err("venue_address")}
-							hint={
-								addressPasteSplit
-									? "✓ Alamat Google dipecah otomatis ke Alamat + Kota + Provinsi"
-									: addressTouched
-										? "Manual override"
-										: venueAddress
-											? "Auto-fill dari Maps — jalan, kelurahan/desa. Bisa di-edit."
-											: "Tempel alamat lengkap dari Google Maps di sini — kota & provinsi ikut terisi sendiri."
-							}
-						>
-							<input
-								type="text"
-								value={venueAddress}
-								onChange={(e) => {
-									setVenueAddress(e.target.value);
-									setAddressTouched(true);
-									setAddressPasteSplit(false);
-								}}
-								// Alamat versi Google sudah terpampang di layar owner dan
-								// tinggal disalin — jauh lebih akurat daripada tebakan
-								// koordinat. Kalau yang ditempel memang alamat lengkap, dipecah
-								// ke tiga kolom sekaligus.
-								onPaste={(e) => {
-									const pasted = e.clipboardData.getData("text");
-									if (!looksLikeFullAddress(pasted)) return;
-									e.preventDefault();
-									const parsed = parseIndonesianAddress(pasted);
-									if (parsed.address) setVenueAddress(parsed.address);
-									if (parsed.city) setVenueCity(parsed.city);
-									if (parsed.province) setVenueProvince(parsed.province);
-									setAddressTouched(true);
-									setCityTouched(true);
-									setProvinceTouched(true);
-									setAddressPasteSplit(true);
-								}}
-								placeholder="Jl. ..."
-								className={inputClass}
-							/>
-							<input type="hidden" name="venue_address" value={venueAddress} />
-						</Field>
-						<div className="grid gap-6 md:grid-cols-2">
-							<Field
-								label="Kota / Kabupaten"
-								name="venue_city"
-								error={err("venue_city")}
-								hint={
-									cityTouched
-										? "Manual override"
-										: venueCity
-											? "Auto-fill dari Maps — bisa di-edit"
-											: "cth. Kota Bogor / Kabupaten Bogor"
-								}
-							>
-								<input
-									type="text"
-									value={venueCity}
-									onChange={(e) => {
-										setVenueCity(e.target.value);
-										setCityTouched(true);
-									}}
-									placeholder="Kabupaten Bogor"
-									className={inputClass}
-								/>
-								<input type="hidden" name="venue_city" value={venueCity} />
-							</Field>
-							<Field
-								label="Provinsi"
-								name="venue_province"
-								error={err("venue_province")}
-								hint={
-									provinceTouched
-										? "Manual override"
-										: venueProvince
-											? "Auto-fill dari Maps — bisa di-edit"
-											: "Opsional"
-								}
-							>
-								<input
-									type="text"
-									value={venueProvince}
-									onChange={(e) => {
-										setVenueProvince(e.target.value);
-										setProvinceTouched(true);
-									}}
-									placeholder="Jawa Barat"
-									className={inputClass}
-								/>
-								<input
-									type="hidden"
-									name="venue_province"
-									value={venueProvince}
-								/>
-							</Field>
-						</div>
-					</Section>
-
-					{/* === Cluster D anchor === */}
-					<div id="cluster-contact" className="scroll-mt-20" />
-
-					{/* === 9. CONTACTS === */}
-					<Section
-						step={9}
-						title="Kontak"
-						description="Pembooking (yang booking + utama untuk billing) + PIC di lapangan untuk koordinasi crew hari-H."
-					>
-						<div className="grid gap-6 md:grid-cols-2">
-							<Field
-								label="Nama Pembooking"
-								name="booker_name"
-								error={err("booker_name")}
-								tooltip="Yang booking — bisa klien, kakak, panitia, atau vendor/WO. Jadi kontak utama untuk billing."
-								hint={
-									bookerSameAsVendor
-										? `Auto: PIC vendor (${vendorPicName || vendorName || "—"})`
-										: bookerSameAsClient
-											? `Auto: sama dengan klien (${klienName || clientOrg || clientName || "—"})`
-											: undefined
-								}
-							>
-								<input
-									type="text"
-									value={bookerName}
-									onChange={(e) => {
-										setBookerName(e.target.value);
-										setBookerSameAsClient(false);
-										setBookerSameAsVendor(false);
-									}}
-									placeholder="cth. Andi (kakak pengantin)"
-									disabled={bookerSameAsClient || bookerSameAsVendor}
-									className={`${inputClass} ${bookerSameAsClient || bookerSameAsVendor ? "opacity-60" : ""}`}
-								/>
-								<input type="hidden" name="booker_name" value={bookerName} />
-							</Field>
-							<Field
-								label="WA Pembooking"
-								name="client_wa"
-								error={err("client_wa")}
-								tooltip="Primary contact untuk billing + reminder. Format: 08xxxxxxxxxx"
-								hint={
-									bookerSameAsVendor
-										? "Auto: kontak vendor — pakai ini untuk reminder."
-										: undefined
-								}
-								required
-							>
-								<input
-									type="tel"
-									required
-									value={clientWa}
-									onChange={(e) => {
-										setClientWa(e.target.value);
-										setBookerSameAsVendor(false);
-									}}
-									placeholder="081234567890"
-									className={`${inputClass} tabular`}
-								/>
-								<input
-									type="hidden"
-									name="client_wa"
-									value={clientWa}
-									required
-								/>
-							</Field>
-						</div>
-
-						<div className="space-y-2">
-							<label className="flex cursor-pointer items-center gap-2 rounded-md border border-border-default bg-surface-2 px-3 py-2 text-fluid-caption">
-								<input
-									type="checkbox"
-									checked={bookerSameAsClient}
-									onChange={(e) => {
-										setBookerSameAsClient(e.target.checked);
-										if (e.target.checked) setBookerSameAsVendor(false);
-									}}
-									className="h-4 w-4 rounded text-primary"
-								/>
-								<span>
-									Pembooking sama dengan klien{" "}
-									<span className="text-muted-foreground">
-										(pengantin/yang punya acara booking sendiri)
-									</span>
-								</span>
-							</label>
-
-							{channel === "vendor" && (
-								<label className="fade-in-on-mount flex cursor-pointer items-center gap-2 rounded-md border border-border-default bg-surface-2 px-3 py-2 text-fluid-caption">
-									<input
-										type="checkbox"
-										checked={bookerSameAsVendor}
-										onChange={(e) => {
-											setBookerSameAsVendor(e.target.checked);
-											if (e.target.checked) setBookerSameAsClient(false);
-										}}
-										className="h-4 w-4 rounded text-primary"
-									/>
-									<span>
-										Pembooking adalah vendor{" "}
-										<span className="text-muted-foreground">
-											(kami nggak komunikasi langsung sama klien — semua via PIC
-											vendor)
-										</span>
-									</span>
-								</label>
-							)}
-						</div>
-
-						<div className="space-y-3 rounded-lg border border-border-default bg-surface-2 p-4">
-							<div className="flex items-baseline justify-between gap-2">
-								<div className="flex items-center gap-2 text-fluid-body font-medium">
-									<Users className="size-4 text-primary" />
-									PIC di Lokasi (WO / EO / Panitia / Keluarga)
-								</div>
-								<TbcToggle
-									active={picTbc}
-									onClick={() => {
-										if (picTbc) {
-											setPicTbc(false);
-											requestAnimationFrame(() => picInputRef.current?.focus());
-											return;
-										}
-										// Ke TBC — kunci + kosongkan, sekaligus lepas "sama dengan
-										// pembooking" supaya tidak diam-diam terisi ulang.
-										setPicTbc(true);
-										setPicSameAsBooker(false);
-										setPicName("");
-										setPicWa("");
-									}}
-								/>
-							</div>
-							<p className="text-fluid-caption text-muted-foreground">
-								Orang yang crew koordinasi di lapangan hari-H. Bisa pembooking
-								sendiri, WO, atau keluarga.
-							</p>
-
-							{picTbc ? (
-								<PendingNote>
-									PIC menyusul — crew bisa menekan &quot;Ingatkan owner&quot; di
-									jadwalnya. Diingatkan H-7 &amp; H-3.
-								</PendingNote>
-							) : null}
-
-							<label
-								className={`flex items-center gap-2 text-fluid-caption ${
-									picTbc ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-								}`}
-							>
-								<input
-									type="checkbox"
-									checked={picSameAsBooker}
-									disabled={picTbc}
-									onChange={(e) => setPicSameAsBooker(e.target.checked)}
-									className="h-4 w-4 rounded text-primary"
-								/>
-								<span>
-									PIC sama dengan pembooking{" "}
-									<span className="text-muted-foreground">
-										(auto-fill dari atas)
-									</span>
-								</span>
-							</label>
-
-							<div className="grid gap-3 md:grid-cols-2">
-								<Field
-									label="Nama PIC"
-									name="pic_name"
-									error={err("pic_name")}
-									tooltip="Opsional — orang yang crew koordinasi di lapangan hari-H (WO, EO, panitia, atau keluarga)."
-								>
-									<input
-										ref={picInputRef}
-										type="text"
-										value={picName}
-										onChange={(e) => {
-											setPicName(e.target.value);
-											setPicSameAsBooker(false);
-										}}
-										placeholder={
-											picTbc
-												? "Menyusul — belum ditentukan"
-												: "cth. Bu Hanna (WO)"
-										}
-										disabled={picSameAsBooker || picTbc}
-										className={`${inputClass} ${picSameAsBooker || picTbc ? "cursor-not-allowed opacity-60" : ""}`}
-									/>
-									<input type="hidden" name="pic_name" value={picName} />
-								</Field>
-								<Field
-									label="WA PIC"
-									name="pic_wa"
-									error={err("pic_wa")}
-									tooltip="Akan dipakai di template reminder crew. Format: 08xxxxxxxxxx"
-								>
-									<input
-										type="tel"
-										value={picWa}
-										onChange={(e) => {
-											setPicWa(e.target.value);
-											setPicSameAsBooker(false);
-										}}
-										placeholder={picTbc ? "Menyusul" : "081234567890"}
-										disabled={picSameAsBooker || picTbc}
-										className={`${inputClass} tabular ${picSameAsBooker || picTbc ? "cursor-not-allowed opacity-60" : ""}`}
-									/>
-									<input type="hidden" name="pic_wa" value={picWa} />
-								</Field>
-							</div>
-
-							<input
-								type="hidden"
-								name="bill_to_mode"
-								value={
-									channel === "vendor" && billToVendor
-										? "vendor"
-										: initialBillTo === "vendor"
-											? "auto"
-											: initialBillTo
-								}
-							/>
-							{/* PIC cadangan: dihubungi crew kalau PIC utama slow respon. */}
-							<input
-								type="hidden"
-								name="extra_pics"
-								value={JSON.stringify(extraPics)}
-							/>
-							{extraPics.map((p, i) => (
-								<div
-									// biome-ignore lint/suspicious/noArrayIndexKey: baris tanpa id, urutan hanya berubah lewat hapus
-									key={i}
-									className="fade-in-on-mount space-y-2 border-t border-border-subtle pt-3"
-								>
-									<div className="flex items-center justify-between">
-										<p className="text-fluid-caption font-medium">
-											PIC cadangan {extraPics.length > 1 ? i + 1 : ""}
-										</p>
-										<button
-											type="button"
-											onClick={() =>
-												setExtraPics((list) => list.filter((_, j) => j !== i))
-											}
-											className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
-											aria-label="Hapus PIC cadangan"
-										>
-											<X className="size-4" />
-										</button>
-									</div>
-									<div className="grid gap-3 md:grid-cols-2">
-										<input
-											type="text"
-											value={p.name}
-											onChange={(e) => setExtraPic(i, { name: e.target.value })}
-											placeholder="Nama, cth. Pak Budi (keluarga)"
-											aria-label="Nama PIC cadangan"
-											className={inputClass}
-										/>
-										<input
-											type="tel"
-											value={p.wa}
-											onChange={(e) => setExtraPic(i, { wa: e.target.value })}
-											placeholder="081234567890"
-											aria-label="WA PIC cadangan"
-											className={`${inputClass} tabular`}
-										/>
-									</div>
-								</div>
-							))}
-							{extraPics.length < 5 ? (
-								<button
-									type="button"
-									onClick={() =>
-										setExtraPics((list) => [...list, { name: "", wa: "" }])
-									}
-									className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-strong py-2 text-fluid-caption font-medium text-foreground/70 transition hover:border-primary/40 hover:bg-card hover:text-foreground"
-								>
-									<Plus className="size-4" /> Tambah PIC cadangan
-								</button>
-							) : null}
-							<p className="text-fluid-caption text-muted-foreground">
-								Dihubungi crew kalau PIC utama slow respon atau ada kendala.
-							</p>
-						</div>
-					</Section>
-
 					{/* === 10. ADD-ONS === */}
 					<Section
-						step={10}
+						step={stepOf("addon")}
 						title="Add-on"
 						description="Voucher, print extras, Snapbook (Guest Cam), dll. Yang tampil hanya pilihan yang cocok dengan paket."
 					>
@@ -4267,7 +4254,8 @@ export function BookingForm({
 
 					{/* === BONUS (free items, internal only) === */}
 					<Section
-						step={11}
+						step={stepOf("bonus")}
+						defaultOpen={initialBonuses.length > 0}
 						title={
 							<span className="inline-flex items-center gap-2">
 								<Gift className="size-5 text-primary" />
@@ -4398,8 +4386,14 @@ export function BookingForm({
 						)}
 					</Section>
 
+					<GroupHeading id="cluster-price" title="Harga" />
+
 					{/* === 12. FINANCIAL === */}
-					<Section step={12} title="Harga" description="Harga dan modifier.">
+					<Section
+						step={stepOf("harga")}
+						title="Harga"
+						description="Harga paket, diskon, dan catatan untuk crew."
+					>
 						{sourceDoc ? (
 							<div
 								className={`flex items-start gap-2 rounded-md border p-3 text-fluid-caption ${
@@ -4433,7 +4427,7 @@ export function BookingForm({
 							label="Harga paket"
 							name="base_price"
 							error={err("base_price")}
-							hint="Auto-fill dari paket; bisa override manual"
+							hint="Terisi dari paket, boleh diubah."
 						>
 							<RupiahInput
 								name="base_price"
@@ -4452,7 +4446,6 @@ export function BookingForm({
 								label="Diskon"
 								name="discount_amount"
 								error={err("discount_amount")}
-								hint="Potongan dalam Rupiah"
 							>
 								<RupiahInput
 									name="discount_amount"
@@ -4461,11 +4454,12 @@ export function BookingForm({
 									className={inputClass}
 								/>
 							</Field>
+							{showGrossUp ? (
 							<Field
 								label="Gross-up PPh"
 								name="gross_up_pph_amount"
 								error={err("gross_up_pph_amount")}
-								hint={`Markup pajak untuk corporate. Auto-calc pakai ${grossupRate}% (config di Settings → Sistem).`}
+								hint={`Pajak PPh untuk klien kantor. Tombol Auto = ${grossupRate}%.`}
 							>
 								<div className="flex gap-2">
 									<RupiahInput
@@ -4492,6 +4486,18 @@ export function BookingForm({
 									</button>
 								</div>
 							</Field>
+							) : (
+								<div className="flex items-end">
+									<input type="hidden" name="gross_up_pph_amount" value="0" />
+									<button
+										type="button"
+										onClick={() => setGrossUpOpen(true)}
+										className="h-11 rounded-full border border-dashed border-border-default px-4 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary sm:h-9"
+									>
+										+ Gross-up PPh
+									</button>
+								</div>
+							)}
 						</div>
 
 						{discount > 0 && (
@@ -4500,7 +4506,7 @@ export function BookingForm({
 									label="Tipe Diskon"
 									name="discount_type"
 									error={err("discount_type")}
-									hint="Klasifikasi diskon — dipakai reports untuk slice 'diskon per kategori' dan journal."
+									hint="Untuk laporan diskon per jenis."
 									required
 								>
 									<Combobox
@@ -4526,7 +4532,6 @@ export function BookingForm({
 							label="Catatan untuk Crew"
 							name="crew_notes"
 							error={err("crew_notes")}
-							hint="Optional — instruksi spesifik untuk tim lapangan"
 						>
 							<RichTextarea
 								name="crew_notes"
@@ -4767,8 +4772,11 @@ function Section({
 	children,
 	id,
 	className,
+	defaultOpen = true,
 }: {
 	step: number;
+	/** Bagian opsional yang masih kosong boleh mulai tertutup (Hick). */
+	defaultOpen?: boolean;
 	title: React.ReactNode;
 	description: string;
 	children: React.ReactNode;
@@ -4787,7 +4795,12 @@ function Section({
 		</span>
 	);
 	const card = (
-		<SectionCard title={eyebrowTitle} subtitle={description} defaultOpen>
+		<SectionCard
+			title={eyebrowTitle}
+			subtitle={description}
+			defaultOpen={defaultOpen}
+			keepMounted
+		>
 			<div className="space-y-4">{children}</div>
 		</SectionCard>
 	);
@@ -4943,7 +4956,7 @@ function FrameDesignFields({
 						type="button"
 						onClick={() => setMode(m)}
 						aria-pressed={mode === m}
-						className={`h-9 rounded-full border px-4 text-fluid-caption font-medium transition ${
+						className={`h-11 sm:h-9 rounded-full border px-4 text-fluid-caption font-medium transition ${
 							mode === m
 								? "border-[#059669] bg-[#059669] text-white"
 								: "border-border-default text-foreground/70 hover:bg-secondary"
@@ -5075,5 +5088,153 @@ function FrameDesignFields({
 				</Field>
 			) : null}
 		</div>
+	);
+}
+
+/** Baris sakelar on/off (pengganti checkbox bawaan browser). Seluruh baris bisa diketuk. */
+function ToggleRow({
+	title,
+	hint,
+	checked,
+	onChange,
+	disabled,
+}: {
+	title: string;
+	hint?: string;
+	checked: boolean;
+	onChange: (v: boolean) => void;
+	disabled?: boolean;
+}) {
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard lewat tombol switch di dalamnya (klik-nya naik ke sini)
+		// biome-ignore lint/a11y/noStaticElementInteractions: area ketuk diperluas ke seluruh baris (Fitts)
+		<div
+			onClick={() => !disabled && onChange(!checked)}
+			className={`flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-border-default bg-surface-2 px-3 py-2 ${
+				disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+			}`}
+		>
+			<div className="min-w-0">
+				<p className="text-[13px] font-medium text-foreground">{title}</p>
+				{hint ? (
+					<p className="text-[12px] text-muted-foreground">{hint}</p>
+				) : null}
+			</div>
+			<Switch checked={checked} disabled={disabled} aria-label={title} />
+		</div>
+	);
+}
+
+/** Keterangan berstatus dengan ikon (bukan emoji). */
+function HintStatus({
+	tone,
+	children,
+}: {
+	tone: "ok" | "warn" | "busy";
+	children: React.ReactNode;
+}) {
+	const Icon =
+		tone === "ok" ? Check : tone === "warn" ? AlertTriangle : Loader2;
+	return (
+		<span
+			className={`inline-flex items-start gap-1 ${
+				tone === "warn" ? "text-amber-800 dark:text-amber-200" : ""
+			}`}
+		>
+			<Icon
+				className={`mt-0.5 size-3.5 shrink-0 ${tone === "busy" ? "animate-spin" : ""} ${
+					tone === "ok" ? "text-emerald-600" : ""
+				}`}
+				aria-hidden
+			/>
+			<span>{children}</span>
+		</span>
+	);
+}
+
+const MAPS_WARN: Record<string, string> = {
+	share_google:
+		"Ini link share.google, bukan link Maps. Buka venue di Google Maps → Bagikan → Salin link.",
+	search_only:
+		"Ini halaman pencarian. Klik salah satu hasil di Maps dulu, lalu salin link-nya.",
+	no_coordinates: "Link ini tidak berisi lokasi. Tempel link Bagikan dari Maps.",
+	geocode_failed: "Pin Maps terbaca, tapi alamatnya kosong. Isi manual.",
+	error: "Gagal membuka link. Cek koneksi atau tempel ulang.",
+};
+
+function mapsHint(
+	resolving: boolean,
+	status: string,
+	source: "google" | "osm" | null,
+): React.ReactNode {
+	if (resolving)
+		return <HintStatus tone="busy">Mengambil info dari Maps…</HintStatus>;
+	if (status === "ok")
+		return source === "google" ? (
+			<HintStatus tone="ok">Alamat dan kota diambil dari Google Maps</HintStatus>
+		) : (
+			<HintStatus tone="warn">
+				Alamat dan kota dari OpenStreetMap, ini perkiraan. Cek dulu.
+			</HintStatus>
+		);
+	if (status === "noop")
+		return (
+			<HintStatus tone="ok">
+				Pin Maps terbaca. Alamat yang sudah diisi tidak diubah.
+			</HintStatus>
+		);
+	const warn = MAPS_WARN[status];
+	if (warn) return <HintStatus tone="warn">{warn}</HintStatus>;
+	return "Klik Cari di Maps → pilih lokasi → salin link → tempel di sini.";
+}
+
+/** Judul kelompok bagian form (4 kelompok = 4 item di panel kanan). */
+function GroupHeading({ id, title }: { id: string; title: string }) {
+	return (
+		<h2
+			id={id}
+			className="scroll-mt-20 px-1 pt-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground"
+		>
+			{title}
+		</h2>
+	);
+}
+
+/**
+ * Lompat antarkelompok di HP/tablet (desktop pakai panel kanan). Form ±9 layar
+ * HP — tanpa ini, bagian Harga butuh guliran panjang (Fitts).
+ */
+function MobileGroupNav({ items }: { items: NavItem[] }) {
+	return (
+		<nav
+			aria-label="Bagian form"
+			className="sticky top-0 z-20 -mx-3 flex gap-2 overflow-x-auto bg-surface-2/85 px-3 py-2 backdrop-blur lg:hidden"
+		>
+			{items.map((it) => (
+				<a
+					key={it.id}
+					href={`#${it.id}`}
+					onClick={(e) => {
+						e.preventDefault();
+						document
+							.getElementById(it.id)
+							?.scrollIntoView({ behavior: "smooth", block: "start" });
+					}}
+					className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-card px-3 text-[13px] font-medium text-foreground sm:h-9"
+				>
+					<span
+						aria-hidden
+						className={`size-2 rounded-full ${
+							it.status === "ok"
+								? "bg-emerald-500"
+								: it.status === "error"
+									? "bg-red-500"
+									: "bg-border-strong"
+						}`}
+					/>
+					{it.label}
+				</a>
+			))}
+		</nav>
 	);
 }

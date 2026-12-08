@@ -6,7 +6,7 @@ import {
 	type NavItem,
 	SectionNav,
 } from "@/components/booking/_shared/section-nav";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, groupPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface AddonLine {
@@ -195,6 +195,11 @@ export function SummaryRail({
 							{clientName}
 						</p>
 					) : null}
+					{eoName && !clientName ? (
+						<p className="text-[13px] font-medium text-amber-700 dark:text-amber-300">
+							Klien belum diisi
+						</p>
+					) : null}
 					{eoName ? (
 						<p className="text-[12px] text-muted-foreground">
 							Dibooking EO: {eoName}
@@ -204,7 +209,7 @@ export function SummaryRail({
 						<p className="text-[12px] text-muted-foreground">
 							PIC lokasi: {picName}
 							{picContact ? (
-								<span className="tabular"> · {picContact}</span>
+								<span className="tabular"> · {groupPhone(picContact)}</span>
 							) : null}
 						</p>
 					) : null}

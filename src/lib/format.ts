@@ -248,6 +248,15 @@ export function formatPhoneLocal(phone: string): string {
 	return digits;
 }
 
+/** Nomor HP untuk dibaca mata, berkelompok: "082137137179" → "0821-3713-7179". */
+export function groupPhone(phone: string): string {
+	const local = formatPhoneLocal(phone);
+	if (!/^0\d{8,}$/.test(local)) return phone;
+	return [local.slice(0, 4), local.slice(4, 8), local.slice(8)]
+		.filter(Boolean)
+		.join("-");
+}
+
 /**
  * Bentuk simpan nomor HP (satu aturan untuk semua kolom nomor event):
  * "+62 896-5056-2373" / "8965056…" → "089650562373". Isian yang bukan murni
