@@ -27,9 +27,30 @@ export function parseTimeRange(
  * lewat package_id/addon_id yang disimpan di item; harga ikut angka quotation
  * (yang disepakati klien), bukan harga master hari ini.
  */
+/** Add-on internal penampung biaya transport (harga diisi admin per acara). */
+export const TRANSPORT_ADDON_NAME = "Charge Transport";
+
+/**
+ * Baris "Transport" / "Transport backdrop custom" dari quotation-plan tidak
+ * punya addon_id → dulu hilang saat Deal dan tagihan event kurang (Filbert &
+ * Yuli, 150rb). Digabung jadi satu baris Charge Transport: form booking
+ * menyimpan add-on per id, jadi dua baris id sama saling menimpa.
+ */
+function transportAddon(q: DocumentRow, addonId: string | null | undefined) {
+	if (!addonId) return [];
+	const total = q.items
+		.filter((i) => !i.addon_id && !i.package_id && /^transport\b/i.test(i.name))
+		.reduce((s, i) => s + i.unit_price * i.qty, 0);
+	return total > 0
+		? [{ addon_id: addonId, quantity: 1, unit_price: total }]
+		: [];
+}
+
 export function quotationToBookingDefaults(
 	q: DocumentRow,
 	packages: PackageOption[],
+	/** id add-on TRANSPORT_ADDON_NAME; kosong = baris transport tidak dibawa. */
+	transportAddonId?: string | null,
 ): BookingFormDefaults {
 	const pkgItem = q.items.find((i) => i.package_id);
 	const pkg = pkgItem
@@ -99,15 +120,18 @@ export function quotationToBookingDefaults(
 		// Room", lihat venueWithRoom) → pecah lagi ke dua kolom event.
 		...splitVenueRoom(q.event_info.venue ?? ""),
 		venue_city: q.event_info.city ?? "",
-		addons: q.items
-			.filter((i) => i.addon_id)
-			// Harga ikut quotation (bisa beda dari master: break time, banner
-			// ukuran lain) — dulu hilang saat deal, total booking ≠ quotation.
-			.map((i) => ({
-				addon_id: i.addon_id as string,
-				quantity: i.qty,
-				unit_price: i.unit_price,
-			})),
+		addons: [
+			...q.items
+				.filter((i) => i.addon_id)
+				// Harga ikut quotation (bisa beda dari master: break time, banner
+				// ukuran lain) — dulu hilang saat deal, total booking ≠ quotation.
+				.map((i) => ({
+					addon_id: i.addon_id as string,
+					quantity: i.qty,
+					unit_price: i.unit_price,
+				})),
+			...transportAddon(q, transportAddonId),
+		],
 		discount_amount: Math.max(0, q.discount - vendorCut),
 		gross_up_pph_amount: totals.grossUp,
 		// crew_notes sengaja kosong: dulu diisi "Dari quotation <nomor>" dan

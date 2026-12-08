@@ -23,7 +23,10 @@ import {
 import { fetchGuestCards } from "@/lib/booth-sync";
 import { loadTemplateOptions } from "@/lib/design/frame-design-server";
 import { frameDesignFromBot } from "@/lib/design/frame-form";
-import { quotationToBookingDefaults } from "@/lib/documents/booking-defaults";
+import {
+	quotationToBookingDefaults,
+	TRANSPORT_ADDON_NAME,
+} from "@/lib/documents/booking-defaults";
 import { loadDocument } from "@/lib/documents/load";
 import { computeTotals } from "@/lib/documents/totals";
 import { parseGrossUpRate } from "@/lib/documents/types";
@@ -138,6 +141,9 @@ export default async function NewBookingPage({
 		? quotationToBookingDefaults(
 				validSource,
 				(packages ?? []) as PackageOption[],
+				(addons ?? []).find((a) => a.name === TRANSPORT_ADDON_NAME)?.id as
+					| string
+					| undefined,
 			)
 		: undefined;
 	// Desain frame dari chat (DR-088) → bagian Desain frame, bukan catatan crew.
