@@ -6,6 +6,13 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-08 — form booking: EO dipisah dari klien + kontak klien + ruangan (DR-097) LIVE:** migration
+> `20261208b` (events.venue_room, events.klien_name). Bagian Klien punya tombol "<nama> itu EO, bukan klien" (switchToEo di
+> booking-form.tsx) → pindah ke channel vendor + PIC + WA + tagihan ke EO. Ruangan tampil lewat `venueWithRoom` (format.ts) di
+> detail event, crew jadwal, briefing, dokumen/PDF; teks dokumen dipecah balik `splitVenueRoom`. Bar Simpan HP dulu ketutup
+> menu bawah → sekarang di atas nav. Audit 6 hukum: `docs/AUDIT-FORM-BOOKING-6-HUKUM-2026-12.md` (4 usulan menunggu Rama).
+> Belum: ruangan di portal booking klien, kontrak bot/MCP (sengaja tidak diubah), saran ruangan dari event lama.
+>
 > **Update 2026-12-07 (6) — booking v5.6 + v5.7 + pengingat tagihan LIVE (0eea9dac, a2979c61, 68ff82d8):** D halaman
 > akun klien: `DpCard` (portal-view.tsx) = pola layar sukses (nominal peach, `Rekening` + Salin, upload bukti via proof.ts;
 > pelunasan pakai kartu yang sama + RupiahInput nominal); "Sedang dicek" = linimasa `Track` (ui.tsx, diangkat dari done.tsx);
