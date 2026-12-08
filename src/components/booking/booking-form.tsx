@@ -4539,7 +4539,8 @@ export function BookingForm({
 						</Field>
 					</Section>
 
-					<div className="sticky bottom-0 -mx-3 flex flex-col gap-3 border-t border-border-default bg-surface-2 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-surface-2/85 sm:flex-row sm:items-center sm:justify-between lg:hidden">
+					{/* Di HP bar naik di atas menu bawah (dulu tombol Simpan ketutup menu). */}
+					<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-3 flex items-center justify-between gap-3 border-t border-border-default bg-surface-2 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface-2/85 md:bottom-0 lg:hidden">
 						<dl className="flex items-baseline gap-6 text-fluid-body">
 							<div>
 								<dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -4549,7 +4550,7 @@ export function BookingForm({
 									{formatRupiah(grandTotal)}
 								</dd>
 							</div>
-							<div className="text-[11px] text-muted-foreground">
+							<div className="hidden text-[11px] text-muted-foreground sm:block">
 								{formatRupiah(basePrice)}
 								{addonsTotal > 0 && <> + {formatRupiah(addonsTotal)} addons</>}
 								{backdropContribution > 0 && (
@@ -4562,7 +4563,7 @@ export function BookingForm({
 						<div className="flex items-center gap-3">
 							<Link
 								href="/operations"
-								className="h-10 rounded-md border border-border-default bg-surface-2 px-4 text-fluid-body font-medium leading-10 hover:bg-muted"
+								className="hidden h-11 rounded-md border border-border-default bg-surface-2 px-4 text-fluid-body font-medium leading-[2.75rem] hover:bg-muted sm:inline-block"
 							>
 								Batal
 							</Link>
@@ -4571,7 +4572,7 @@ export function BookingForm({
 								disabled={
 									pending || Boolean(sessionValidation && !sessionValidation.ok)
 								}
-								className="press-down h-10 rounded-md bg-[#059669] dark:bg-[#0b9e6a] px-4 text-fluid-body font-medium text-white transition-colors hover:bg-[#047857] dark:hover:bg-[#059669] disabled:opacity-60"
+								className="press-down h-11 rounded-md bg-[#059669] dark:bg-[#0b9e6a] px-5 text-fluid-body font-medium text-white transition-colors hover:bg-[#047857] dark:hover:bg-[#059669] disabled:opacity-60"
 							>
 								{pending ? "Menyimpan…" : submitLabel}
 							</button>
