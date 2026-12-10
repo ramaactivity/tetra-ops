@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-10 (2) — jenis bukti bisa dipilih LIVE (6d93be08):** kolom `payment_drafts.jenis_bayar` (migrasi
+> 20261210, sudah diterapkan; NULL = otomatis). `jenisBayar({..., pilihan})` — pilihan owner selalu menang → label kartu,
+> Telegram, payments.payment_type. Dialog Ubah: dropdown "Jenis pembayaran" (Otomatis (tebakan) / DP / Cicilan / Pelunasan).
+> Draft Riky & Ita `22e84596` sudah dipindah ke event 0380d3c0 (sisa 1,8jt, syarat tinggal "bacaan AI kurang yakin").
+> Belum dicek di browser (ekstensi Chrome tidak tersambung) — build + 429 test hijau.
+>
 > **Update 2026-12-10 — Uang Masuk: bukti tidak lagi nyangkut ke acara lunas LIVE (c9dd5343):** `resolveDraftTarget`
 > melewati dokumen/Booking Masuk yang event-nya `payment_status=paid` (kasus Dea/Primera: pelunasan Riky & Ita 12 Des
 > 1,8jt tertaut ke Hidayat & Uci Agustus). DATA BELUM BERES: event Riky & Ita TIDAK PERNAH dibuat — cuma invoice lepas
