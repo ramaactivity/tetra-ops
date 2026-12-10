@@ -845,10 +845,18 @@ export async function dismissSendApproval(id: string): Promise<{ ok: true }> {
  * kirim → mis. pengirim bukti transfer, atau nomor di dokumen), pilihan lain
  * dari event, dan peringatan kalau bukan nomor klien.
  */
-export async function penerimaKirim(id: string): Promise<InfoPenerima> {
+/** `nomorAwal` = tujuan bawaan dari pemanggil (mis. pengirim bukti transfer). */
+export async function penerimaKirim(
+	id: string,
+	nomorAwal?: string | null,
+): Promise<InfoPenerima> {
 	await requireOwnerLevel();
 	const supabase = await createClient();
-	return infoPenerima(supabase, id, await nomorPermintaanTerbuka(supabase, id));
+	return infoPenerima(
+		supabase,
+		id,
+		nomorAwal || (await nomorPermintaanTerbuka(supabase, id)),
+	);
 }
 
 /**

@@ -3,6 +3,7 @@
 import { Check, ImageUp, Loader2, Pencil, Send, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { SendToClientDialog } from "@/components/documents/send-to-client";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -159,6 +160,11 @@ function DraftRow({
 	const confirm = useConfirm();
 	const [pending, start] = useTransition();
 	const [dialog, setDialog] = useState<"konfirmasi" | "ubah" | null>(null);
+	// "Konfirmasi & kirim": dokumen terima kasih dibuka di dialog kirim yang sama dengan invoice/quotation.
+	const [kirimDoc, setKirimDoc] = useState<{
+		docId: string;
+		nomor: string | null;
+	} | null>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const open = d.status === "menunggu" || d.status === "disetujui";
 	const st = d.keWeb
@@ -415,6 +421,22 @@ function DraftRow({
 					banks={banks}
 					hasEvent={hasEvent}
 					onClose={() => setDialog(null)}
+					onKirim={(k) => {
+						setDialog(null);
+						setKirimDoc(k);
+					}}
+				/>
+			) : null}
+			{kirimDoc ? (
+				<SendToClientDialog
+					documentId={kirimDoc.docId}
+					nomorAwal={kirimDoc.nomor}
+					open
+					onOpenChange={(o) => {
+						if (o) return;
+						setKirimDoc(null);
+						router.refresh();
+					}}
 				/>
 			) : null}
 			{dialog === "ubah" ? (
@@ -429,11 +451,14 @@ function KonfirmasiDialog({
 	banks,
 	hasEvent,
 	onClose,
+	onKirim,
 }: {
 	d: DraftView;
 	banks: BankOption[];
 	hasEvent: boolean;
 	onClose: () => void;
+	/** Sudah masuk buku → buka dialog kirim untuk dokumen ini. */
+	onKirim: (k: { docId: string; nomor: string | null }) => void;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -457,11 +482,15 @@ function KonfirmasiDialog({
 				res = await konfirmasiDraft(d.id, bank, true, kirim);
 			}
 			if (!res.ok) return void toast.error(res.error ?? res.warning);
+			if (res.kirimDoc) {
+				// Belum refresh: baris ini pindah ke "Sudah diproses" dan dialog kirim ikut tertutup.
+				toast.success(`Masuk buku — periksa pesan ${dokumen} lalu Kirim`);
+				onKirim(res.kirimDoc);
+				return;
+			}
 			toast.success(
 				res.tercatat
-					? kirim
-						? `Masuk buku — ${dokumen} + ucapan terima kasih sedang dikirim ke klien`
-						: `Masuk buku — ${dokumen} terbit, tinggal disetujui kirim di Dokumen › Perlu persetujuan`
+					? `Masuk buku — ${dokumen} terbit, tinggal disetujui kirim di Dokumen › Perlu persetujuan`
 					: hasEvent
 						? "Pembayaran disetujui"
 						: "Disetujui — masuk buku saat event dibuat",
@@ -565,9 +594,9 @@ function KonfirmasiDialog({
 				</DialogFooter>
 				{hasEvent ? (
 					<p className="text-[12.5px] text-muted-foreground">
-						“Kirim terima kasih” = setelah masuk buku, {dokumen} langsung
-						terkirim ke WA klien dengan pesan bahwa pembayarannya sudah kami
-						terima.
+						“Kirim terima kasih” = setelah masuk buku, {dokumen} dan pesan
+						terima kasihnya terbuka di jendela kirim — periksa atau ubah
+						pesannya dulu, lalu Kirim ke WA klien.
 					</p>
 				) : null}
 			</DialogContent>

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
@@ -66,9 +66,58 @@ export function SendToClientButton({
 	label?: string;
 	primary?: boolean;
 }) {
-	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [id, setId] = useState<string | null>(documentId);
+
+	async function openDialog() {
+		if (blockedBy.length > 0) {
+			toast.error(`Isi dulu harga: ${blockedBy.join(", ")}`);
+			return;
+		}
+		const savedId = ensureSaved ? await ensureSaved() : documentId;
+		if (!savedId) return;
+		setId(savedId);
+		setOpen(true);
+	}
+
+	return (
+		<>
+			<Button
+				size="sm"
+				variant={primary ? "default" : "outline"}
+				onClick={openDialog}
+				disabled={disabled}
+			>
+				<Send className="size-3.5" /> {label}
+			</Button>
+			{id ? (
+				<SendToClientDialog
+					documentId={id}
+					open={open}
+					onOpenChange={setOpen}
+				/>
+			) : null}
+		</>
+	);
+}
+
+/**
+ * Dialog kirim (pesan bisa disunting + pilih penerima). Dipakai tombol di
+ * dokumen dan "Konfirmasi & kirim terima kasih" di Uang Masuk (Rama 10 Des).
+ */
+export function SendToClientDialog({
+	documentId: id,
+	open,
+	onOpenChange: setOpen,
+	nomorAwal,
+}: {
+	documentId: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Tujuan bawaan (mis. pengirim bukti transfer); kosong = aturan dokumen. */
+	nomorAwal?: string | null;
+}) {
+	const router = useRouter();
 	const [pesan, setPesan] = useState("");
 	// PDF selalu terkirim; pesan teks di gelembung terpisah, boleh tidak ada.
 	const [withText, setWithText] = useState(true);
@@ -96,38 +145,29 @@ export function SendToClientButton({
 	}
 
 	async function muatPenerima(docId: string) {
-		const i = await penerimaKirim(docId);
+		const i = await penerimaKirim(docId, nomorAwal);
 		setInfo(i);
 		setPilih(i.tujuan?.nomor ?? "");
 	}
 
-	async function openDialog() {
-		if (blockedBy.length > 0) {
-			toast.error(`Isi dulu harga: ${blockedBy.join(", ")}`);
-			return;
-		}
-		const savedId = ensureSaved ? await ensureSaved() : documentId;
-		if (!savedId) return;
-		setId(savedId);
-		setOpen(true);
+	// Dimuat ulang tiap kali dialog dibuka.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: muatPenerima dibuat ulang tiap render; cukup saat dibuka / dokumen ganti.
+	useEffect(() => {
+		if (!open) return;
 		setInfo(null);
 		setKurang([]);
 		setTanya([]);
 		kalimatLama.current = "";
 		start(async () => {
-			const [m] = await Promise.all([
-				defaultSendMessage(savedId),
-				muatPenerima(savedId),
-			]);
+			const [m] = await Promise.all([defaultSendMessage(id), muatPenerima(id)]);
 			setPesan(m.pesan);
 			setKurang(m.kurang);
 			setTanya(m.tanya);
 			kalimatLama.current = m.kalimat;
 		});
-	}
+	}, [open, id]);
 
 	function kirim() {
-		if (!id) return;
 		start(async () => {
 			const res = await sendDocumentToClient(
 				id,
@@ -147,138 +187,125 @@ export function SendToClientButton({
 	}
 
 	return (
-		<>
-			<Button
-				size="sm"
-				variant={primary ? "default" : "outline"}
-				onClick={openDialog}
-				disabled={disabled}
-			>
-				<Send className="size-3.5" /> {label}
-			</Button>
-			<Dialog open={open} onOpenChange={setOpen}>
-				{/* Owner 4 Des ("layout 4/10, masih numpuk"): dialog lebar dua kolom — kiri tulis pesan, kanan penerima +
+		<Dialog open={open} onOpenChange={setOpen}>
+			{/* Owner 4 Des ("layout 4/10, masih numpuk"): dialog lebar dua kolom — kiri tulis pesan, kanan penerima +
 				    pratinjau WhatsApp. HP: satu kolom, pratinjau disembunyikan supaya tidak memanjang. */}
-				<DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-5xl sm:p-6">
-					<DialogHeader>
-						<DialogTitle>Kirim ke klien via WA</DialogTitle>
-						<DialogDescription>
-							Perubahan disimpan dulu, lalu bot WA Tetra mengirim PDF versi
-							terbaru ke klien.
-						</DialogDescription>
-					</DialogHeader>
-					<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-						<div className="min-w-0 space-y-3">
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<span className="text-[13px] font-semibold">
-									{withText ? "Pesan" : "Isi kiriman"}
-								</span>
-								<div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-border-subtle bg-card p-1">
-									{(
-										[
-											[true, "PDF + pesan"],
-											[false, "PDF saja"],
-										] as const
-									).map(([v, text]) => (
-										<button
-											key={text}
-											type="button"
-											onClick={() => setWithText(v)}
-											aria-pressed={withText === v}
-											className={cn(
-												"inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-												withText === v
-													? "bg-primary text-primary-foreground"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											{text}
-										</button>
-									))}
-								</div>
+			<DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-5xl sm:p-6">
+				<DialogHeader>
+					<DialogTitle>Kirim ke klien via WA</DialogTitle>
+					<DialogDescription>
+						Perubahan disimpan dulu, lalu bot WA Tetra mengirim PDF versi
+						terbaru ke klien.
+					</DialogDescription>
+				</DialogHeader>
+				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+					<div className="min-w-0 space-y-3">
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<span className="text-[13px] font-semibold">
+								{withText ? "Pesan" : "Isi kiriman"}
+							</span>
+							<div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-border-subtle bg-card p-1">
+								{(
+									[
+										[true, "PDF + pesan"],
+										[false, "PDF saja"],
+									] as const
+								).map(([v, text]) => (
+									<button
+										key={text}
+										type="button"
+										onClick={() => setWithText(v)}
+										aria-pressed={withText === v}
+										className={cn(
+											"inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+											withText === v
+												? "bg-primary text-primary-foreground"
+												: "text-muted-foreground hover:text-foreground",
+										)}
+									>
+										{text}
+									</button>
+								))}
 							</div>
-							{withText ? (
-								<>
-									<RichTextarea
-										value={pesan}
-										onChange={setPesan}
-										rows={12}
-										maxLength={1500}
-										disabled={pending && !pesan}
-									/>
-									<ChipTanyakan
-										kurang={kurang}
-										tanya={tanya}
-										onToggle={toggleTanya}
-									/>
-								</>
-							) : (
-								<p className="flex items-center gap-2 rounded-2xl bg-secondary px-3.5 py-2.5 text-[13px] text-muted-foreground">
-									<FileText className="size-4 shrink-0" />
-									Hanya file PDF yang dikirim, tanpa pesan teks.
-								</p>
-							)}
 						</div>
-						<div className="min-w-0 space-y-5 lg:border-l lg:border-border-subtle lg:pl-6">
-							<PenerimaPicker
-								info={info}
-								pilih={pilih}
-								onPilih={setPilih}
-								nomor={nomor}
-								onNomor={setNomor}
-								disabled={pending}
-								onSamakan={() =>
-									id &&
-									start(async () => {
-										const r = await samakanNomorDokumen(id);
-										if (!r.ok) return void toast.error(r.error);
-										toast.success(`Nomor diperbarui di ${r.jumlah} dokumen`);
-										await muatPenerima(id);
-										router.refresh();
-									})
-								}
-							/>
-							<div className="hidden space-y-2 lg:block">
-								<span className="text-[13px] font-semibold">
-									Tampilan di WhatsApp
-								</span>
-								{withText ? (
-									<WhatsAppPreview text={pesan} label={null} />
-								) : null}
-								<p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-									<FileText className="size-3.5 shrink-0" />
-									{withText
-										? "Pesan dikirim dulu, lalu file PDF."
-										: "Hanya file PDF yang dikirim."}
-								</p>
-							</div>
+						{withText ? (
+							<>
+								<RichTextarea
+									value={pesan}
+									onChange={setPesan}
+									rows={12}
+									maxLength={1500}
+									disabled={pending && !pesan}
+								/>
+								<ChipTanyakan
+									kurang={kurang}
+									tanya={tanya}
+									onToggle={toggleTanya}
+								/>
+							</>
+						) : (
+							<p className="flex items-center gap-2 rounded-2xl bg-secondary px-3.5 py-2.5 text-[13px] text-muted-foreground">
+								<FileText className="size-4 shrink-0" />
+								Hanya file PDF yang dikirim, tanpa pesan teks.
+							</p>
+						)}
+					</div>
+					<div className="min-w-0 space-y-5 lg:border-l lg:border-border-subtle lg:pl-6">
+						<PenerimaPicker
+							info={info}
+							pilih={pilih}
+							onPilih={setPilih}
+							nomor={nomor}
+							onNomor={setNomor}
+							disabled={pending}
+							onSamakan={() =>
+								start(async () => {
+									const r = await samakanNomorDokumen(id);
+									if (!r.ok) return void toast.error(r.error);
+									toast.success(`Nomor diperbarui di ${r.jumlah} dokumen`);
+									await muatPenerima(id);
+									router.refresh();
+								})
+							}
+						/>
+						<div className="hidden space-y-2 lg:block">
+							<span className="text-[13px] font-semibold">
+								Tampilan di WhatsApp
+							</span>
+							{withText ? <WhatsAppPreview text={pesan} label={null} /> : null}
+							<p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+								<FileText className="size-3.5 shrink-0" />
+								{withText
+									? "Pesan dikirim dulu, lalu file PDF."
+									: "Hanya file PDF yang dikirim."}
+							</p>
 						</div>
 					</div>
-					<DialogFooter className="sm:items-center">
-						<p className="mr-auto min-w-0 truncate text-[13px] text-muted-foreground">
-							{tujuanTeks(info, pilih, nomor)}
-						</p>
-						<Button
-							variant="ghost"
-							onClick={() => setOpen(false)}
-							disabled={pending}
-						>
-							Batal
-						</Button>
-						<Button
-							onClick={kirim}
-							disabled={
-								pending ||
-								(withText && !pesan.trim()) ||
-								(!pilih && !nomor.trim())
-							}
-						>
-							{pending ? <Loader2 className="animate-spin" /> : <Send />} Kirim
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
+				</div>
+				<DialogFooter className="sm:items-center">
+					<p className="mr-auto min-w-0 truncate text-[13px] text-muted-foreground">
+						{tujuanTeks(info, pilih, nomor)}
+					</p>
+					<Button
+						variant="ghost"
+						onClick={() => setOpen(false)}
+						disabled={pending}
+					>
+						Batal
+					</Button>
+					<Button
+						onClick={kirim}
+						disabled={
+							pending ||
+							(withText && !pesan.trim()) ||
+							(!pilih && !nomor.trim())
+						}
+					>
+						{pending ? <Loader2 className="animate-spin" /> : <Send />} Kirim
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 

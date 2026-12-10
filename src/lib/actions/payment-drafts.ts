@@ -26,7 +26,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 type Result =
-	| { ok: true; tercatat?: boolean }
+	| {
+			ok: true;
+			tercatat?: boolean;
+			/** "Konfirmasi & kirim": dokumen yang dibuka di dialog kirim. */
+			kirimDoc?: { docId: string; nomor: string | null };
+	  }
 	| { ok: false; error: string; warning?: undefined }
 	| { ok: false; warning: string; error?: undefined };
 
@@ -62,7 +67,8 @@ function revalidate(d: Pick<DraftRow, "booking_inbox_id">) {
  * Konfirmasi di Tetra Ops → disetujui. Lebih bayar ditahan (keputusan Rama);
  * nominal sama dalam 24 jam = peringatan (force untuk tetap lanjut).
  * `kirim` = tombol "Konfirmasi & kirim terima kasih": kalau event sudah ada,
- * kuitansi/nota lunas langsung terkirim ke klien setelah masuk buku.
+ * kuitansi/nota lunas dikembalikan (kirimDoc) supaya owner menyunting pesan
+ * di dialog kirim yang sama dengan invoice/quotation (Rama 10 Des).
  */
 export async function konfirmasiDraft(
 	id: string,
@@ -80,7 +86,7 @@ export async function konfirmasiDraft(
 		me.profile.id,
 		{
 			force,
-			kirim,
+			editDulu: kirim,
 		},
 	);
 	if (res.ok) revalidate(d);

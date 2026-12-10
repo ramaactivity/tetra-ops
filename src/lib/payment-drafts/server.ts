@@ -665,7 +665,26 @@ export async function eventOfDraft(
  * 2026): setelah masuk buku, kuitansi — atau nota lunas kalau lunas — langsung
  * terkirim ke pengirim bukti transfer dengan pesan bawaan.
  */
-export type PostOpts = { kirimLangsung?: boolean };
+export type PostOpts = {
+	kirimLangsung?: boolean;
+	/**
+	 * App (Rama 10 Des): owner mau menyunting pesan dulu di dialog kirim yang
+	 * sama dengan invoice/quotation. Terisi → dokumen terima kasih tiap bukti
+	 * yang masuk buku dikumpulkan di sini; tidak dikirim & tidak ditawarkan.
+	 */
+	editDulu?: KirimDoc[];
+};
+
+export type KirimDoc = { docId: string; nomor: string | null };
+
+/** Dokumen untuk ucapan terima kasih: nota lunas kalau lunas, selain itu kuitansi. */
+function dokumenTerimaKasih(res: Pick<Posted, "lunas" | "docs">) {
+	return (
+		(res.lunas && res.docs.find((x) => x.docType === "nota_lunas")) ||
+		res.docs.find((x) => x.docType === "receipt") ||
+		null
+	);
+}
 
 export async function postApprovedDrafts(
 	eventId: string,
@@ -781,6 +800,11 @@ async function postDraft(
 			.update({ payment_id: res.paymentId })
 			.eq("id", d.id);
 		const posted = { ...res, paymentType, nominal: d.nominal };
+		const pick = opts.editDulu ? dokumenTerimaKasih(posted) : null;
+		if (opts.editDulu && pick) {
+			opts.editDulu.push({ docId: pick.id, nomor: d.client_wa });
+			return "posted";
+		}
 		// Satu jalur (DR-063): kuitansi/nota lunas selalu lewat Tetra Ops —
 		// langsung terkirim (tombol "kirim terima kasih") atau ditawarkan ke
 		// owner. Penerima = pengirim bukti transfer, bukan nomor yang tersalin
@@ -806,7 +830,7 @@ async function postDraft(
 }
 
 export type KonfirmasiResult =
-	| { ok: true; tercatat?: boolean }
+	| { ok: true; tercatat?: boolean; kirimDoc?: KirimDoc }
 	| { ok: false; error: string; warning?: undefined }
 	| { ok: false; warning: string; error?: undefined };
 
@@ -823,7 +847,7 @@ export async function konfirmasiCore(
 	d: DraftRow,
 	bankAccountId: string,
 	actorId: string,
-	opts: { force?: boolean; kirim?: boolean } = {},
+	opts: { force?: boolean; kirim?: boolean; editDulu?: boolean } = {},
 ): Promise<KonfirmasiResult> {
 	if (d.status === "disetujui") return { ok: true };
 	// Hanya bukti yang menunggu: tercatat/dibatalkan/dipindah ke booking web tidak boleh sampai ke posting.
@@ -896,11 +920,17 @@ export async function konfirmasiCore(
 			error: "Bukti ini baru saja diproses di tempat lain. Muat ulang halaman.",
 		};
 	// Booking sudah punya event → langsung masuk buku (DR-055).
+	const edit: KirimDoc[] | undefined = opts.editDulu ? [] : undefined;
 	const tercatat = await postIfEventExists(admin, d, actorId, {
 		kirimLangsung: opts.kirim,
+		editDulu: edit,
 	});
 	await resolveDraftNotifications(admin, d.id);
-	return { ok: true, tercatat };
+	return {
+		ok: true,
+		tercatat,
+		kirimDoc: edit?.find((k) => k.nomor === d.client_wa) ?? edit?.[0],
+	};
 }
 
 /** Tolak/batalkan bukti — tetap tersimpan sebagai jejak, tidak masuk buku. */
@@ -1291,9 +1321,7 @@ async function kirimTerimaKasih(
 	nomor: string | null,
 ) {
 	const admin = createAdminClient();
-	const pick =
-		(res.lunas && res.docs.find((x) => x.docType === "nota_lunas")) ||
-		res.docs.find((x) => x.docType === "receipt");
+	const pick = dokumenTerimaKasih(res);
 	let sent = false;
 	if (pick) {
 		const { data: doc } = await admin
