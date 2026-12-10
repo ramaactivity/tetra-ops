@@ -213,6 +213,14 @@ test("jenis pembayaran: lunas > DP > cicilan", () => {
 	);
 });
 
+test("jenis pembayaran: pilihan owner menang atas tebakan", () => {
+	// Riky & Ita 10 Des: 1,8jt menutup sisa (tebakan pelunasan) tapi owner pilih DP.
+	const t = { terbayar: 0, sisa: 1_800_000, nominal: 1_800_000 };
+	assert.equal(jenisBayar(t), "pelunasan");
+	assert.equal(jenisBayar({ ...t, pilihan: "dp" }), "dp");
+	assert.equal(jenisBayar({ ...t, pilihan: null }), "pelunasan");
+});
+
 test("event_id dari bot: uuid valid dipakai, sampah diabaikan (bukan 400)", () => {
 	const base = { pesan_id_wa: "abc123", sumber: "client_only" as const };
 	const ok = BotDraftSchema.parse({

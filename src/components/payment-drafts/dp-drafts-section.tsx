@@ -28,6 +28,7 @@ import {
 	ubahDraft,
 } from "@/lib/actions/payment-drafts";
 import { compressImage } from "@/lib/crew/image-compression";
+import { JENIS_BAYAR_LABEL, type JenisBayar } from "@/lib/payment-drafts/core";
 import { cn } from "@/lib/utils";
 
 /** Baris draft yang sudah diformat di server (tanggal WIB → tanpa hydration error). */
@@ -66,6 +67,10 @@ export type DraftView = {
 	sisa?: { sebelum: number; sesudah: number } | null;
 	/** "DP" | "Cicilan" | "Pelunasan" — null kalau tagihan belum ketemu. */
 	jenis?: string | null;
+	/** Jenis tebakan otomatis (label) — opsi "Otomatis" di dialog Ubah. */
+	jenisOtomatis?: string | null;
+	/** Pilihan owner (null = otomatis). */
+	jenisPilihan?: JenisBayar | null;
 	/** Event yang sekarang ditautkan (dialog Ubah → "Untuk event"). */
 	event?: { id: string; label: string } | null;
 	/** Nama tidak tertera di bukti → saran dari klien/pemesan (Rama memilih). */
@@ -588,6 +593,9 @@ function UbahDialog({
 	const [tanggal, setTanggal] = useState(d.tanggal);
 	const [rekening, setRekening] = useState(d.bank_account_id ?? "");
 	const [eventId, setEventId] = useState(d.event?.id ?? "");
+	const [jenisPilih, setJenisPilih] = useState<string>(
+		d.jenisPilihan ?? "otomatis",
+	);
 	const [events, setEvents] = useState<ComboboxOption[] | null>(null);
 	const [pending, start] = useTransition();
 	const jenis = d.jenis ? d.jenis.toLowerCase() : "transfer";
@@ -634,6 +642,8 @@ function UbahDialog({
 				bank_tujuan: bankKe,
 				tanggal_transfer: tanggal || null,
 				bank_account_id: rekening || null,
+				jenis_bayar:
+					jenisPilih === "otomatis" ? null : (jenisPilih as JenisBayar),
 				...(eventId && eventId !== d.event?.id ? { event_id: eventId } : {}),
 			});
 			if (!res.ok) return void toast.error(res.error ?? res.warning);
@@ -758,7 +768,7 @@ function UbahDialog({
 							aria-label="Bank tujuan"
 						/>
 					</div>
-					<div className="space-y-1.5 sm:col-span-2">
+					<div className="space-y-1.5">
 						<Label>Masuk ke rekening</Label>
 						<NativeSelect
 							value={rekening}
@@ -766,6 +776,25 @@ function UbahDialog({
 							options={banks}
 							placeholder="Belum dipilih"
 							aria-label="Rekening tujuan"
+						/>
+					</div>
+					<div className="space-y-1.5">
+						<Label>Jenis pembayaran</Label>
+						<NativeSelect
+							value={jenisPilih}
+							onValueChange={setJenisPilih}
+							options={[
+								{
+									value: "otomatis",
+									label: d.jenisOtomatis
+										? `Otomatis (${d.jenisOtomatis})`
+										: "Otomatis",
+								},
+								...(
+									Object.entries(JENIS_BAYAR_LABEL) as [JenisBayar, string][]
+								).map(([value, label]) => ({ value, label })),
+							]}
+							aria-label="Jenis pembayaran"
 						/>
 					</div>
 				</div>

@@ -750,6 +750,7 @@ async function postDraft(
 		terbayar: g.billable - g.sisaSebelum,
 		sisa: g.sisaSebelum,
 		nominal: d.nominal,
+		pilihan: d.jenis_bayar,
 	});
 	try {
 		const res = await logPaymentCore(
@@ -988,7 +989,9 @@ export async function offerDraftToOwner(d: DraftRow): Promise<void> {
 			: null;
 	const sisa = tagihan?.sisa ?? null;
 	const jenis = tagihan
-		? JENIS_BAYAR_LABEL[jenisBayar({ ...tagihan, nominal: d.nominal })]
+		? JENIS_BAYAR_LABEL[
+				jenisBayar({ ...tagihan, nominal: d.nominal, pilihan: d.jenis_bayar })
+			]
 		: "transfer";
 	const nominal = d.nominal ? rpx(d.nominal) : "nominal belum terbaca";
 	const bank =

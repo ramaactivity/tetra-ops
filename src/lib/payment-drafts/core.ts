@@ -167,6 +167,8 @@ export type DraftRow = DraftFields & {
 		| "belum_disiapkan"
 		| null;
 	kuitansi_catatan?: string | null;
+	/** Pilihan owner (dialog Ubah); null = otomatis lewat jenisBayar. */
+	jenis_bayar?: JenisBayar | null;
 	created_at: string;
 	updated_at: string;
 };
@@ -294,12 +296,15 @@ export const JENIS_BAYAR_LABEL: Record<JenisBayar, string> = {
  * belum ada yang dibayar → DP; selebihnya Cicilan. Satu aturan untuk label
  * (Uang Masuk, Booking Masuk, Telegram) dan payment_type saat masuk buku.
  * `terbayar` sudah termasuk bukti lain yang disetujui tapi belum masuk buku.
+ * `pilihan` = pilihan owner di dialog Ubah (Rama 10 Des) — selalu menang.
  */
 export function jenisBayar(t: {
 	terbayar: number;
 	sisa: number;
 	nominal: number | null;
+	pilihan?: JenisBayar | null;
 }): JenisBayar {
+	if (t.pilihan) return t.pilihan;
 	if (t.nominal && t.nominal >= t.sisa) return "pelunasan";
 	return t.terbayar <= 0 ? "dp" : "partial";
 }

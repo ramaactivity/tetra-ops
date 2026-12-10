@@ -5,7 +5,12 @@ import type {
 	BankOption,
 	DraftView,
 } from "@/components/payment-drafts/dp-drafts-section";
-import { type DraftRow, JENIS_BAYAR_LABEL, jenisBayar } from "./core";
+import {
+	type DraftRow,
+	JENIS_BAYAR_LABEL,
+	type JenisBayar,
+	jenisBayar,
+} from "./core";
 import { eventOfDraft, tagihanDraft } from "./server";
 
 /**
@@ -87,6 +92,8 @@ export async function draftViewsAndBanks(
 							jenisPay.get(r.payment_id) as keyof typeof JENIS_BAYAR_LABEL
 						] ?? null)
 					: null),
+			jenisOtomatis: extra[i].jenisOtomatis,
+			jenisPilihan: extra[i].jenisPilihan,
 			sisa: extra[i].sisa,
 			event: extra[i].event,
 			saranPengirim: extra[i].saranPengirim,
@@ -106,6 +113,8 @@ export async function draftViewsAndBanks(
 
 type Konteks = {
 	jenis: string | null;
+	jenisOtomatis: string | null;
+	jenisPilihan: JenisBayar | null;
 	sisa: { sebelum: number; sesudah: number } | null;
 	event: { id: string; label: string } | null;
 	saranPengirim: string[];
@@ -125,6 +134,8 @@ async function konteks(
 ): Promise<Konteks> {
 	const kosong: Konteks = {
 		jenis: null,
+		jenisOtomatis: null,
+		jenisPilihan: r.jenis_bayar ?? null,
 		sisa: null,
 		event: null,
 		saranPengirim: [],
@@ -178,8 +189,16 @@ async function konteks(
 		.filter((x): x is string => Boolean(x));
 	return {
 		jenis: tagihan
+			? JENIS_BAYAR_LABEL[
+					jenisBayar({ ...tagihan, nominal: r.nominal, pilihan: r.jenis_bayar })
+				]
+			: r.jenis_bayar
+				? JENIS_BAYAR_LABEL[r.jenis_bayar]
+				: null,
+		jenisOtomatis: tagihan
 			? JENIS_BAYAR_LABEL[jenisBayar({ ...tagihan, nominal: r.nominal })]
 			: null,
+		jenisPilihan: r.jenis_bayar ?? null,
 		sisa:
 			tagihan && r.nominal
 				? {

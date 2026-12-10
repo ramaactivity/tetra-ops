@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { tagihanEvent } from "@/lib/finance/tagihan";
-import { autoConfirmGates, type DraftRow } from "@/lib/payment-drafts/core";
+import {
+	autoConfirmGates,
+	type DraftRow,
+	JENIS_BAYAR_LABEL,
+	type JenisBayar,
+} from "@/lib/payment-drafts/core";
 import {
 	batalCore,
 	hasDuplicate,
@@ -92,6 +97,8 @@ export type DraftEdit = {
 	bank_account_id: string | null;
 	/** Untuk event mana (hermes-ff 25 Nov). undefined = tidak diubah. */
 	event_id?: string;
+	/** DP/Cicilan/Pelunasan pilihan owner; null = otomatis. undefined = tidak diubah. */
+	jenis_bayar?: JenisBayar | null;
 };
 
 /**
@@ -155,6 +162,14 @@ export async function ubahDraft(id: string, edit: DraftEdit): Promise<Result> {
 			bank_pengirim: t(edit.bank_pengirim),
 			bank_tujuan: t(edit.bank_tujuan),
 			bank_account_id: edit.bank_account_id || null,
+			...(edit.jenis_bayar !== undefined
+				? {
+						jenis_bayar:
+							edit.jenis_bayar && edit.jenis_bayar in JENIS_BAYAR_LABEL
+								? edit.jenis_bayar
+								: null,
+					}
+				: {}),
 			waktu_transfer: tanggal
 				? keepTime
 					? d.waktu_transfer
