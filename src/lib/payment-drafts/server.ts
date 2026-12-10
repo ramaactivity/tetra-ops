@@ -172,7 +172,33 @@ export async function resolveDraftTarget(
 		const t = await targetForEvent(admin, q.event_id);
 		if (t) return t;
 	}
-	const docs = await loadClientDocs(admin, { jid: q.wa_jid, wa: q.client_wa });
+	const allDocs = await loadClientDocs(admin, {
+		jid: q.wa_jid,
+		wa: q.client_wa,
+	});
+	const allInbox = await inboxForDocs(admin, allDocs, q.client_wa);
+	// Acara yang sudah lunas bukan tujuan bukti baru — tanpa ini nomor pemesan
+	// acara lama ikut menyedot bukti acara lain (Dea/Primera 10 Des: bukti Riky
+	// & Ita tertaut ke Hidayat & Uci, Agustus, lunas). Kosong → owner memilih.
+	const evIds = [
+		...new Set(
+			[...allDocs, ...allInbox]
+				.map((x) => x.event_id)
+				.filter((id): id is string => Boolean(id)),
+		),
+	];
+	const { data: paid, error: paidErr } = evIds.length
+		? await admin
+				.from("events")
+				.select("id")
+				.in("id", evIds)
+				.eq("payment_status", "paid")
+		: { data: [], error: null };
+	if (paidErr) throw new Error(`events: ${paidErr.message}`);
+	const lunas = new Set((paid ?? []).map((e) => e.id as string));
+	const open = <T extends { event_id?: string | null }>(x: T) =>
+		!x.event_id || !lunas.has(x.event_id);
+	const docs = allDocs.filter(open);
 	let doc = q.invoice_no
 		? (docs.find((d) => d.doc_number === q.invoice_no) ?? null)
 		: null;
@@ -191,7 +217,7 @@ export async function resolveDraftTarget(
 			};
 	}
 	doc = doc ?? pickPrimaryDoc(docs);
-	const inbox = (await inboxForDocs(admin, docs, q.client_wa))[0] ?? null;
+	const inbox = allInbox.filter(open)[0] ?? null;
 	// Tidak ada dokumen yang cocok → cari acara mendatang lewat nomor. Satu =
 	// target; lebih dari satu = owner memilih. Ada Booking Masuk baru tanpa
 	// event = bisa jadi booking kedua → juga owner yang memilih (kartu
