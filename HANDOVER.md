@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-10 — Uang Masuk: bukti tidak lagi nyangkut ke acara lunas LIVE (c9dd5343):** `resolveDraftTarget`
+> melewati dokumen/Booking Masuk yang event-nya `payment_status=paid` (kasus Dea/Primera: pelunasan Riky & Ita 12 Des
+> 1,8jt tertaut ke Hidayat & Uci Agustus). DATA BELUM BERES: event Riky & Ita TIDAK PERNAH dibuat — cuma invoice lepas
+> `INV-TP-05-08122026` (draft, event_id null, tidak ada jejak event dibuat/dihapus di audit_log). Langkah Rama: invoice itu →
+> "DP masuk → Buat event" → lalu draft `22e84596` di Uang Masuk → Ubah → pilih event Riky & Ita → Konfirmasi.
+>
 > **Update 2026-12-08 (3) — Charge Transport LIVE:** add-on internal "Charge Transport" (harga master 0, tidak publik) =
 > biaya transport kasus khusus (Jabodetabek gratis; mis. Puncak weekend satu arah), harga selalu kesepakatan.
 > `quotationToBookingDefaults` menggabung baris quotation berawalan "Transport" tanpa addon_id jadi satu baris add-on ini
