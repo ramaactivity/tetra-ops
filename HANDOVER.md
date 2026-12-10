@@ -6,6 +6,13 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-10 (3) — "Konfirmasi & kirim terima kasih" bisa sunting pesan LIVE (e42e18e1):** `SendToClientDialog`
+> dipisah dari `SendToClientButton` (send-to-client.tsx) dan dipakai Uang Masuk/Booking Masuk. `konfirmasiDraft(kirim)` →
+> `konfirmasiCore({editDulu})` → `PostOpts.editDulu` mengumpulkan dokumen terima kasih (nota lunas / kuitansi) tanpa
+> kirim/tawar → `kirimDoc` → dialog terbuka, tujuan bawaan pengirim bukti (`penerimaKirim(id, nomorAwal)`). Dialog
+> diuji headless di halaman dokumen; alur Konfirmasi belum diuji ujung-ke-ujung (tak ada bukti menunggu, tidak mau
+> menulis jurnal palsu). Tutup dialog tanpa kirim = tidak ada tawaran owner; kirim nanti dari dokumen di event.
+>
 > **Update 2026-12-10 (2) — jenis bukti bisa dipilih LIVE (6d93be08):** kolom `payment_drafts.jenis_bayar` (migrasi
 > 20261210, sudah diterapkan; NULL = otomatis). `jenisBayar({..., pilihan})` — pilihan owner selalu menang → label kartu,
 > Telegram, payments.payment_type. Dialog Ubah: dropdown "Jenis pembayaran" (Otomatis (tebakan) / DP / Cicilan / Pelunasan).
