@@ -1,0 +1,319 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { fetchBoothEvents } from "@/lib/booth-sync";
+import { isAuthorizedBearer } from "@/lib/bot-auth";
+import { katalogRows } from "@/lib/design/katalog";
+import { signedUrls } from "@/lib/portal/design-server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { addDaysISO, isoDateUTC, wibNow } from "@/lib/telegram/digest";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/**
+ * GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain} — bahan konten IG
+ * untuk repo Studio Konten (Rama 11 Des 2026). Bearer STUDIO_KONTEN_TOKEN,
+ * BACA SAJA.
+ *
+ * Rahasia disaring DI SINI, bukan di penerima: nama klien → inisial; tanpa
+ * nomor HP, email, alamat, nominal per klien, HPP/margin, atau data crew.
+ * Harga katalog boleh (pricelist publik). Galeri hanya untuk acara yang tidak
+ * menolak izin foto (photo_consent false = disembunyikan; NULL ikut keputusan
+ * Rama 5 Des: semua klien setuju fotonya dipakai).
+ */
+
+type Db = ReturnType<typeof createAdminClient>;
+
+type Row = {
+	project_id: string;
+	event_title: string | null;
+	client_name: string | null;
+	event_date: string;
+	start_time: string | null;
+	end_time: string | null;
+	venue_name: string | null;
+	venue_city: string | null;
+	event_category: string | null;
+	frame_size: string | null;
+	custom_package_name: string | null;
+	unit_count: number | null;
+	photo_consent: boolean | null;
+	package: {
+		name: string;
+		category: string | null;
+		duration_hours: number | null;
+	} | null;
+	crew_rekap:
+		| { cetak_total: number | null }
+		| { cetak_total: number | null }[]
+		| null;
+};
+
+const COLS = `project_id, event_title, client_name, event_date, start_time, end_time,
+	venue_name, venue_city, event_category, frame_size, custom_package_name, unit_count,
+	photo_consent, package:packages(name, category, duration_hours), crew_rekap(cetak_total)`;
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const tgl = (sp: URLSearchParams, k: string) => {
+	const v = sp.get(k);
+	return v && ISO.test(v) ? v : null;
+};
+
+/** "Riky & Ita" → "R & I"; "PT Maju Jaya" → "P M J". */
+function inisial(nama: string | null): string | null {
+	if (!nama?.trim()) return null;
+	return nama
+		.trim()
+		.split(/\s+/)
+		.map((w) =>
+			w === "&" ? "&" : (w.match(/[\p{L}\p{N}]/u)?.[0] ?? "").toUpperCase(),
+		)
+		.filter(Boolean)
+		.join(" ");
+}
+
+async function events(db: Db, dari: string, sampai: string, asc: boolean) {
+	return fetchAllRows<Row>(
+		(from, to) =>
+			db
+				.from("events")
+				.select(COLS)
+				.is("deleted_at", null)
+				.neq("status", "cancelled")
+				.or("is_demo.is.null,is_demo.eq.false")
+				.gte("event_date", dari)
+				.lte("event_date", sampai)
+				.order("event_date", { ascending: asc })
+				.order("project_id")
+				.range(from, to),
+		"studio-konten events",
+	);
+}
+
+async function jenisLabel(db: Db) {
+	const { data } = await db.from("event_types").select("code, label");
+	return new Map(
+		(data ?? []).map((t) => [t.code as string, t.label as string]),
+	);
+}
+
+function bentuk(r: Row, label: Map<string, string>) {
+	// UNIQUE-FK embed bisa objek atau array — baca keduanya (gotcha PostgREST).
+	const rekap = Array.isArray(r.crew_rekap) ? r.crew_rekap[0] : r.crew_rekap;
+	return {
+		kode: r.project_id,
+		tanggal: r.event_date,
+		jam: r.start_time
+			? `${r.start_time.slice(0, 5)}–${r.end_time?.slice(0, 5) ?? "?"}`
+			: null,
+		nama_inisial: inisial(r.event_title || r.client_name),
+		jenis_acara: r.event_category
+			? (label.get(r.event_category) ?? r.event_category)
+			: null,
+		paket: r.package?.name ?? r.custom_package_name ?? null,
+		produk: r.package?.category ?? null,
+		durasi_jam: r.package?.duration_hours ?? null,
+		ukuran_cetak: r.frame_size,
+		jumlah_unit: r.unit_count ?? 1,
+		venue: r.venue_name,
+		kota: r.venue_city,
+		jumlah_cetakan: rekap?.cetak_total ?? null,
+		izin_foto: r.photo_consent,
+	};
+}
+
+async function acara(db: Db, sp: URLSearchParams, today: string) {
+	const sampai = tgl(sp, "sampai") ?? addDaysISO(today, -1);
+	const dari = tgl(sp, "dari") ?? addDaysISO(sampai, -60);
+	const rows = await events(db, dari, sampai, false);
+	const label = await jenisLabel(db);
+	// ponytail: galeri diambil dari Booth satu per acara (timeout 5 dtk), jadi
+	// dibatasi 30 acara terbaru per panggilan; persempit rentang untuk yang lebih lama.
+	const MAKS_GALERI = 30;
+	const hasil = await Promise.all(
+		rows.map(async (r, i) => {
+			const base = bentuk(r, label);
+			if (i >= MAKS_GALERI || r.photo_consent === false)
+				return { ...base, galeri: null };
+			const booth = await fetchBoothEvents(r.project_id);
+			return {
+				...base,
+				galeri:
+					booth
+						?.filter((b) => b.gallery_url || b.guest_gallery_url)
+						.map((b) => ({
+							url: b.gallery_url,
+							url_tamu: b.guest_gallery_url ?? null,
+							jumlah_foto: b.photo_count ?? null,
+							aktif_sampai: b.client_expires_at,
+						})) ?? null,
+			};
+		}),
+	);
+	return {
+		rentang: `${dari} s/d ${sampai}`,
+		jumlah: hasil.length,
+		acara: hasil,
+		catatan: `Galeri hanya dicari untuk ${MAKS_GALERI} acara terbaru; galeri null = tidak ada / Booth tidak menjawab / klien menolak izin foto.`,
+	};
+}
+
+async function jadwal(db: Db, sp: URLSearchParams, today: string) {
+	const hari = Math.min(Math.max(Number(sp.get("hari")) || 30, 1), 120);
+	const sampai = addDaysISO(today, hari);
+	const rows = await events(db, today, sampai, true);
+	const label = await jenisLabel(db);
+	return {
+		rentang: `${today} s/d ${sampai}`,
+		jumlah: rows.length,
+		acara: rows.map((r) => {
+			const { jumlah_cetakan: _, ...x } = bentuk(r, label);
+			return x;
+		}),
+	};
+}
+
+async function ringkasan(db: Db, sp: URLSearchParams, today: string) {
+	const dari = tgl(sp, "dari") ?? `${today.slice(0, 4)}-01-01`;
+	const sampai = tgl(sp, "sampai") ?? today;
+	const semua = await events(db, "2000-01-01", today, true);
+	const rows = semua.filter(
+		(r) => r.event_date >= dari && r.event_date <= sampai,
+	);
+	const label = await jenisLabel(db);
+	const hitung = (pick: (r: Row) => string | null | undefined, list = rows) => {
+		const m = new Map<string, number>();
+		for (const r of list) {
+			const k = pick(r)?.trim();
+			if (k) m.set(k, (m.get(k) ?? 0) + 1);
+		}
+		return [...m]
+			.sort((a, b) => b[1] - a[1])
+			.map(([nama, jumlah]) => ({ nama, jumlah }));
+	};
+	return {
+		rentang: `${dari} s/d ${sampai}`,
+		total_acara: rows.length,
+		total_cetakan_tercatat: rows.reduce(
+			(s, r) => s + (bentuk(r, label).jumlah_cetakan ?? 0),
+			0,
+		),
+		per_tahun_sepanjang_masa: hitung(
+			(r) => r.event_date.slice(0, 4),
+			semua,
+		).sort((a, b) => a.nama.localeCompare(b.nama)),
+		per_bulan: hitung((r) => r.event_date.slice(0, 7)).sort((a, b) =>
+			a.nama.localeCompare(b.nama),
+		),
+		per_produk: hitung((r) => r.package?.category),
+		per_paket: hitung((r) => r.package?.name ?? r.custom_package_name).slice(
+			0,
+			15,
+		),
+		per_jenis_acara: hitung((r) =>
+			r.event_category
+				? (label.get(r.event_category) ?? r.event_category)
+				: null,
+		),
+		per_durasi_jam: hitung((r) =>
+			r.package?.duration_hours ? `${r.package.duration_hours} jam` : null,
+		),
+		per_kota: hitung((r) => r.venue_city).slice(0, 15),
+		venue_tersering: hitung((r) => r.venue_name).slice(0, 15),
+		catatan:
+			"Sama dengan KPI Operations: semua status kecuali batal, termasuk acara historis hasil impor; tanpa acara demo. Kota kosong di banyak acara lama.",
+	};
+}
+
+async function katalog(db: Db) {
+	const [paket, addon, backdrop] = await Promise.all([
+		db
+			.from("packages")
+			.select(
+				"name, category, frame_size, duration_hours, base_price, public_description, quotation_includes",
+			)
+			.eq("is_active", true)
+			.eq("is_public", true)
+			.is("deleted_at", null)
+			.order("category")
+			.order("duration_hours"),
+		db
+			.from("addons")
+			.select(
+				"name, unit, price, category, addon_group, print_size, includes, min_qty, max_guests",
+			)
+			.eq("is_active", true)
+			.eq("is_public", true)
+			.is("deleted_at", null)
+			.order("category"),
+		db
+			.from("backdrops")
+			.select("code, name, type, rental_price, description")
+			.eq("is_active", true)
+			.order("display_order"),
+	]);
+	const err = paket.error ?? addon.error ?? backdrop.error;
+	if (err) throw new Error(err.message);
+	return { paket: paket.data, addon: addon.data, backdrop: backdrop.data };
+}
+
+/** Katalog frame berkode + gambar (link R2 7 hari — ambil ulang, jangan disimpan). */
+async function desain() {
+	const rows = await katalogRows();
+	const TUJUH_HARI = 7 * 24 * 3600;
+	const urls = await signedUrls(
+		rows.flatMap((r) => [r.path, r.kosong]).filter((p): p is string => !!p),
+		TUJUH_HARI,
+	);
+	const url = (p: string | null) => (p ? (urls.get(p) ?? null) : null);
+	return {
+		jumlah: rows.length,
+		catatan:
+			"Link gambar berlaku 7 hari. gambar_contoh = frame sudah diisi foto klien asli; gambar_frame = frame kosong.",
+		frame: rows.map((r) => ({
+			kode: r.kode,
+			ukuran: r.frame,
+			orientasi: r.landscape ? "landscape" : "portrait",
+			tema: r.temas,
+			gambar_contoh: url(r.path),
+			gambar_frame: url(r.kosong),
+		})),
+	};
+}
+
+export async function GET(
+	req: NextRequest,
+	{ params }: { params: Promise<{ bagian: string }> },
+) {
+	if (!isAuthorizedBearer(req, "STUDIO_KONTEN_TOKEN"))
+		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	const { bagian } = await params;
+	const db = createAdminClient();
+	const today = isoDateUTC(wibNow());
+	const sp = req.nextUrl.searchParams;
+	try {
+		switch (bagian) {
+			case "acara":
+				return NextResponse.json(await acara(db, sp, today));
+			case "jadwal":
+				return NextResponse.json(await jadwal(db, sp, today));
+			case "ringkasan":
+				return NextResponse.json(await ringkasan(db, sp, today));
+			case "katalog":
+				return NextResponse.json(await katalog(db));
+			case "desain":
+				return NextResponse.json(await desain());
+			default:
+				return NextResponse.json(
+					{ error: "bagian: acara | jadwal | ringkasan | katalog | desain" },
+					{ status: 404 },
+				);
+		}
+	} catch (e) {
+		return NextResponse.json(
+			{ error: e instanceof Error ? e.message : String(e) },
+			{ status: 500 },
+		);
+	}
+}

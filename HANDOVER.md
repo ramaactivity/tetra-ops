@@ -6,6 +6,10 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-11 (3) — API Studio Konten (DR-099):** `GET /api/studio-konten/{acara,jadwal,ringkasan,katalog,desain}`
+> Bearer `STUDIO_KONTEN_TOKEN` (Vercel prod + .env.local Ops & Studio Konten). Nama klien jadi inisial, tanpa kontak/nominal/crew.
+> ⏳ `/api/studio-konten/foto` menunggu endpoint foto lengkap dari Booth (sesi tetra-booth-app-26).
+
 > **Update 2026-12-11 (2) — pesan kuitansi DP/cicilan + sisa tagihan (06c78feb):** `defaultClientMessage` receipt
 > menambah "Sisa tagihannya tinggal Rp…, jatuh tempo …" dari `buildPdfData` (remainingAfter/dueDate = angka PDF);
 > pelunasan tanpa kalimat ini. Diuji lokal: kuitansi Febi & Rifki → Rp 2.700.000; Filbert (pelunasan) tanpa sisa.

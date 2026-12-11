@@ -10,6 +10,8 @@ export type KatalogRow = {
 	temas: string[];
 	/** Gambar yang dilihat klien: berisi foto kalau ada, selain itu frame kosong. */
 	path: string | null;
+	/** Frame kosong (tanpa foto) — untuk bahan desain konten. */
+	kosong: string | null;
 	previewUrl: string | null;
 };
 
@@ -28,15 +30,7 @@ export async function loadKatalog(
 			.select("value")
 			.eq("key", "design.katalog_link_token")
 			.maybeSingle(),
-		admin
-			.from("design_templates")
-			.select(
-				"id, kode, frame_size, orientation, preview_path, preview_filled_path, preview_url, design_template_categories(design_categories(name))",
-			)
-			.eq("is_active", true)
-			.eq("booth_archived", false)
-			.not("kode", "is", null)
-			.order("sort"),
+		katalogRows(),
 		admin
 			.from("system_config")
 			.select("value")
@@ -46,26 +40,41 @@ export async function loadKatalog(
 	const secret = cfg.data?.value;
 	if (typeof secret !== "string" || secret.length < 8 || secret !== token)
 		return null;
-	if (tpl.error) throw new Error(tpl.error.message);
 	return {
-		rows: (tpl.data ?? []).map((t) => ({
-			id: t.id as string,
-			kode: t.kode as string,
-			frame: t.frame_size as KatalogRow["frame"],
-			landscape: t.orientation === "landscape",
-			temas: (
-				(t.design_template_categories as unknown as
-					| { design_categories: { name: string } | null }[]
-					| null) ?? []
-			)
-				.map((c) => c.design_categories?.name)
-				.filter((n): n is string => !!n),
-			path:
-				(t.preview_filled_path as string | null) ??
-				(t.preview_path as string | null) ??
-				null,
-			previewUrl: (t.preview_url as string | null) ?? null,
-		})),
+		rows: tpl,
 		phone: typeof biz.data?.value === "string" ? biz.data.value : null,
 	};
+}
+
+/** Semua frame berkode aktif, urut katalog. Juga dipakai /api/studio-konten. */
+export async function katalogRows(): Promise<KatalogRow[]> {
+	const { data, error } = await createAdminClient()
+		.from("design_templates")
+		.select(
+			"id, kode, frame_size, orientation, preview_path, preview_filled_path, preview_url, design_template_categories(design_categories(name))",
+		)
+		.eq("is_active", true)
+		.eq("booth_archived", false)
+		.not("kode", "is", null)
+		.order("sort");
+	if (error) throw new Error(error.message);
+	return (data ?? []).map((t) => ({
+		id: t.id as string,
+		kode: t.kode as string,
+		frame: t.frame_size as KatalogRow["frame"],
+		landscape: t.orientation === "landscape",
+		temas: (
+			(t.design_template_categories as unknown as
+				| { design_categories: { name: string } | null }[]
+				| null) ?? []
+		)
+			.map((c) => c.design_categories?.name)
+			.filter((n): n is string => !!n),
+		path:
+			(t.preview_filled_path as string | null) ??
+			(t.preview_path as string | null) ??
+			null,
+		kosong: (t.preview_path as string | null) ?? null,
+		previewUrl: (t.preview_url as string | null) ?? null,
+	}));
 }

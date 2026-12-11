@@ -2115,3 +2115,21 @@ Audit `docs/AUDIT-FORM-BOOKING-6-HUKUM-2026-12.md` menemukan 12 bagian tanpa kel
 7. Dokumen ditujukan ke nama yang ada di daftar EO/rekanan → form langsung pindah ke bagian EO saat dibuka.
 8. Nomor WA dibaca mata lewat `groupPhone` (0821-3713-7179); penyimpanan tetap `rapikanNomor`.
 9. Tidak dipasang: peringatan "Kota vs Kabupaten" — availability.ts membuang kata itu sebelum membandingkan, jadi tidak berpengaruh.
+
+## DR-099: API baca-saja untuk Studio Konten (Rama 11 Des 2026)
+
+Rama: "buat mcp atau api tetra ops dengan studio konten supaya dia lebih tahu tentang Tetra Photobooth".
+Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/tetra-ops.mjs` di sana).
+
+1. `GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain}`, Bearer `STUDIO_KONTEN_TOKEN`
+   (token sendiri, bukan MCP_API_TOKEN yang setara owner). Satu file: `src/app/api/studio-konten/[bagian]/route.ts`.
+2. Disaring di server: nama klien → inisial ("R & I"), tanpa HP/email/alamat, tanpa nominal per klien,
+   HPP/margin, atau data crew. Harga katalog boleh (pricelist publik); add-on tanpa kolom `hpp`.
+3. Galeri acara dari Booth hanya kalau `photo_consent` bukan false (NULL ikut keputusan Rama 5 Des: semua
+   klien setuju fotonya dipakai); dibatasi 30 acara terbaru per panggilan (satu fetch Booth per acara).
+4. `desain` = katalog frame berkode (`katalogRows()` dipakai bareng /katalog/<token>) + link R2 7 hari
+   (frame terisi foto & frame kosong).
+5. Kunci R2 Booth sengaja TIDAK diberikan ke Studio Konten (kuncinya bisa hapus, melewati foto yang
+   disembunyikan klien, tak terpetakan ke acara). Foto lengkap per acara lewat endpoint Booth baru
+   (dikerjakan sesi Booth) yang nanti diteruskan Ops sebagai `/api/studio-konten/foto`.
+6. Tidak tersimpan di Ops: testimoni klien & pertanyaan tersering (sumbernya FAQ-KLIEN.md di repo bot WA).
