@@ -2141,3 +2141,4 @@ Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/te
    merata (satu per sesi). ±1 MB/foto → ±20 MB/acara, aman di free tier R2. Booth menghapus SEMUA objek acara saat purge;
    file resolusi kamera penuh tetap di laptop booth (tanpa pembersihan otomatis) sampai dihapus manual.
 9. Rama 11 Des: Studio Konten yang memilih foto terbaik tiap Senin (rutin dicatat di repo Studio Konten); cron Ops tetap cadangan.
+10. Jadwal cloud Claude "Tetra: arsip foto terbaik tiap Senin" (trig_01YNcQzhDxtN7swGUoRXhdXW, Senin 09.00 WIB, Sonnet) memilih & POST /arsip tanpa perlu sesi Studio Konten dibuka. Token terpisah `STUDIO_KONTEN_CLOUD_TOKEN` (env Vercel + variabel environment cloud "Default"), bisa dicabut tanpa mematikan skrip lokal.

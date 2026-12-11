@@ -10,6 +10,7 @@
 > Bearer `STUDIO_KONTEN_TOKEN` (Vercel prod + .env.local Ops & Studio Konten). Nama klien jadi inisial, tanpa kontak/nominal/crew.
 > + `foto?kode=` (semua foto galeri publik dari Booth #378) + `arsip` (GET lihat / POST simpan 5–20 foto terbaik ke R2 Ops
 > `stok-foto/`, tabel `foto_arsip`); cron `/api/cron/arsip-foto` = jaring pengaman 10 foto 14 hari sebelum galeri dihapus.
+> Pemilih utama: jadwal cloud Senin 09.00 WIB https://claude.ai/code/routines/trig_01YNcQzhDxtN7swGUoRXhdXW (token STUDIO_KONTEN_CLOUD_TOKEN di variabel environment cloud).
 
 > **Update 2026-12-11 (2) — pesan kuitansi DP/cicilan + sisa tagihan (06c78feb):** `defaultClientMessage` receipt
 > menambah "Sisa tagihannya tinggal Rp…, jatuh tempo …" dari `buildPdfData` (remainingAfter/dueDate = angka PDF);
