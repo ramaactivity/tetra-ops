@@ -6,6 +6,10 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-11 (2) — pesan kuitansi DP/cicilan + sisa tagihan (06c78feb):** `defaultClientMessage` receipt
+> menambah "Sisa tagihannya tinggal Rp…, jatuh tempo …" dari `buildPdfData` (remainingAfter/dueDate = angka PDF);
+> pelunasan tanpa kalimat ini. Diuji lokal: kuitansi Febi & Rifki → Rp 2.700.000; Filbert (pelunasan) tanpa sisa.
+>
 > **Update 2026-12-11 — fix dialog kirim terima kasih Uang Masuk hilang sekejap:** dialog dulu dirender di baris
 > bukti; `revalidate` di `konfirmasiDraft` memindah baris ke "Sudah diproses" (dan seksi "Perlu dicek" hilang kalau
 > kosong) → dialog ikut unmount, dokumen tidak terkirim DAN tidak ditawarkan (Filbert & Yuli NOTA-TP-05-11122026 +
