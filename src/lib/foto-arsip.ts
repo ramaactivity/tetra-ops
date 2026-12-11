@@ -31,7 +31,8 @@ export type BoothPhotoPage = {
 	photos?: BoothPhoto[];
 };
 
-export const MAKS_ARSIP = 20;
+// Sama dengan batas Booth #379 & kebijakan privasi Booth: "paling banyak 15 foto pilihan per acara".
+export const MAKS_ARSIP = 15;
 
 export async function boothPhotos(
 	kode: string,
@@ -95,6 +96,7 @@ export async function arsipkan(
 			disimpan: 0,
 			dilewati: pilihan.length,
 			catatan: `sudah ${MAKS_ARSIP} foto`,
+			booth_keep: await tahanDiBooth(db, kode),
 		};
 
 	const foto = await semuaFoto(kode);
@@ -140,7 +142,57 @@ export async function arsipkan(
 		if (error) gagal.push(`${id}: ${error.message}`);
 		else disimpan++;
 	}
-	return { disimpan, gagal, dilewati };
+	return {
+		disimpan,
+		gagal,
+		dilewati,
+		booth_keep: await tahanDiBooth(db, kode),
+	};
+}
+
+/**
+ * Booth #379: foto pilihan ikut ditahan di R2 Booth & tetap tampil di galeri
+ * klien setelah purge. Kirim daftar LENGKAP arsip acara ini (pilihan lama
+ * diganti); wajib terjadi sebelum purge_at. Gagal → dilaporkan, tidak dilempar
+ * (salinan R2 Ops sudah aman), dan diulang pada penyimpanan berikutnya.
+ */
+export async function tahanDiBooth(db: Db, kode: string) {
+	const url = process.env.TETRA_BOOTH_URL;
+	const token = process.env.TETRA_BOOTH_API_TOKEN;
+	if (!url || !token) return { error: "Booth belum disetel" };
+	const { data, error } = await db
+		.from("foto_arsip")
+		.select("session_id, kind, idx")
+		.eq("project_id", kode)
+		.order("created_at")
+		.limit(MAKS_ARSIP);
+	if (error) return { error: error.message };
+	try {
+		const res = await fetch(
+			`${url.replace(/\/$/, "")}/api/ops/events/${encodeURIComponent(kode)}/keep`,
+			{
+				method: "POST",
+				headers: {
+					Authorization: `Bearer ${token}`,
+					"content-type": "application/json",
+				},
+				body: JSON.stringify({ photos: data ?? [] }),
+				signal: AbortSignal.timeout(20000),
+			},
+		);
+		const json = (await res.json().catch(() => ({}))) as {
+			kept?: unknown[];
+			rejected?: unknown[];
+			error?: string;
+		};
+		if (!res.ok)
+			return {
+				error: `Booth ${res.status}${json.error ? `: ${json.error}` : ""}`,
+			};
+		return { ditahan: json.kept?.length ?? 0, ditolak: json.rejected ?? [] };
+	} catch (e) {
+		return { error: e instanceof Error ? e.message : String(e) };
+	}
 }
 
 /**
@@ -205,7 +257,7 @@ export async function arsipOtomatis(db: Db, todayISO: string) {
 	const batas = new Date(Date.now() + 14 * 86400_000).toISOString();
 
 	const hasil: Record<string, unknown> = {};
-	const booth = await boothEventsBanyak(kandidat.filter((k) => !punya.has(k)));
+	const booth = await boothEventsBanyak(kandidat);
 	const cek = [...booth].map(([kode, ev]) => ({
 		kode,
 		hampir: (ev ?? []).some(
@@ -217,6 +269,11 @@ export async function arsipOtomatis(db: Db, todayISO: string) {
 	// dan menyentuh batas 60 dtk, sisanya terambil besok (masih ada jeda 14 hari).
 	for (const { kode } of cek.filter((c) => c.hampir)) {
 		try {
+			// Sudah dipilih Studio Konten → cukup pastikan Booth menahannya (aman diulang).
+			if (punya.has(kode)) {
+				hasil[kode] = { booth_keep: await tahanDiBooth(db, kode) };
+				continue;
+			}
 			hasil[kode] = await arsipkan(
 				db,
 				kode,
