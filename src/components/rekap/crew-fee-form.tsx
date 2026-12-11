@@ -73,7 +73,7 @@ export type CrewAssignmentRow = {
 	payment_proof_labels: string[];
 	/** Ongkos transfer ke rekening crew ini (beda bank tujuan, beda ongkos). */
 	payment_admin_fee: number;
-	/** Grup transfer gabungan beberapa event sehari (DR-072). */
+	/** Grup transfer gabungan beberapa event (DR-072). */
 	fee_gabungan?: string | null;
 	is_paid: boolean;
 	paid_via_account?: string | null;
@@ -154,7 +154,7 @@ type Props = {
 	 * dengan panel uang jalan. Tidak ada = sudah diperhitungkan saat bayar fee.
 	 */
 	uangJalanSisa?: Record<string, number>;
-	/** Fee crew yang sama di event lain hari ini, per users.id — bayar sekalian. */
+	/** Fee crew yang sama di event lain yang belum dibayar, per users.id — bayar sekalian. */
 	feeSekalian?: Record<string, FeeSekalian[]>;
 	/** Rencana bayar fee crew yang sudah diantre untuk settle (pre-settle). */
 	queuedPayment?: {
@@ -192,11 +192,11 @@ export function CrewFeeForm({
 	const router = useRouter();
 	// Transfer gabungan (DR-072): biaya admin di kartu = untuk SATU transfer
 	// gabungan → tampilkan totalnya (tersimpan terbagi rata per event).
-	const lainHariIni = (r: CrewAssignmentRow) =>
+	const lainEvent = (r: CrewAssignmentRow) =>
 		r.user_id ? (feeSekalian[r.user_id] ?? []) : [];
 	const baseRows = initialRows.map((r) => {
 		const satuGrup = r.fee_gabungan
-			? lainHariIni(r).filter((x) => x.gabungan === r.fee_gabungan)
+			? lainEvent(r).filter((x) => x.gabungan === r.fee_gabungan)
 			: [];
 		return satuGrup.length
 			? {
@@ -209,15 +209,18 @@ export function CrewFeeForm({
 	const [rows, setRows] = useState<CrewAssignmentRow[]>(baseRows);
 	const [pending, startTransition] = useTransition();
 	// Event lain yang ikut transfer gabungan, per assignment. Bawaan: grup yang
-	// sudah tersimpan; belum ada grup → semua event lain hari ini (rekomendasi
-	// satu transfer per crew per hari). Baru berlaku setelah Simpan.
+	// sudah tersimpan; belum ada grup → event lain di hari yang sama (rekomendasi
+	// satu transfer per crew per hari). Event beda hari bawaannya tidak ikut —
+	// owner pilih sendiri (bayar mingguan). Baru berlaku setelah Simpan.
 	const gabAwal: Record<string, string[]> = Object.fromEntries(
 		initialRows
-			.filter((r) => lainHariIni(r).length > 0)
+			.filter((r) => lainEvent(r).length > 0)
 			.map((r) => [
 				r.assignment_id,
-				lainHariIni(r)
-					.filter((x) => !r.fee_gabungan || x.gabungan === r.fee_gabungan)
+				lainEvent(r)
+					.filter((x) =>
+						r.fee_gabungan ? x.gabungan === r.fee_gabungan : x.hariSama,
+					)
 					.map((x) => x.assignmentId),
 			]),
 	);
@@ -226,7 +229,7 @@ export function CrewFeeForm({
 	// paketnya lebih lama → fee lebih besar). Tersimpan lewat Simpan fee crew.
 	const [feeLain, setFeeLain] = useState<Record<string, number>>({});
 	const feeLainBerubah = (r: CrewAssignmentRow) =>
-		lainHariIni(r)
+		lainEvent(r)
 			.filter(
 				(x) =>
 					feeLain[x.assignmentId] !== undefined &&
@@ -1062,7 +1065,7 @@ export function CrewFeeForm({
 								<div className="mt-3 space-y-2 rounded-xl border border-border-default bg-surface-1 p-3">
 									<PemberitahuanGabungan
 										crewName={row.user_full_name}
-										items={lainHariIni(row)}
+										items={lainEvent(row)}
 										on={gabOn[row.assignment_id] ?? false}
 										terhubung={Boolean(row.fee_gabungan)}
 										onChange={(v) =>
@@ -1076,7 +1079,7 @@ export function CrewFeeForm({
 												0,
 												total - (uangJalanPotong[row.assignment_id] ?? 0),
 											);
-											const items = lainHariIni(row);
+											const items = lainEvent(row);
 											const feeOf = (x: FeeSekalian) =>
 												feeLain[x.assignmentId] ?? x.fee;
 											const totalTf =
@@ -1272,10 +1275,10 @@ function CrewPayPanel({
 	proof,
 	terhubung = false,
 }: {
-	/** Fee ini sudah tergabung (fee_gabungan) dengan event lain hari itu. */
+	/** Fee ini sudah tergabung (fee_gabungan) dengan event lain. */
 	terhubung?: boolean;
 	potongUangJalan?: number;
-	/** Fee crew yang sama di event lain hari ini (belum dibayar) — bayar sekalian. */
+	/** Fee crew yang sama di event lain (belum dibayar) — bayar sekalian. */
 	sekalian?: FeeSekalian[];
 	/** Bukti transfer di kartu ini — ikut menempel di semua event saat bayar sekalian. */
 	proof?: { urls: string[]; labels: string[] };
@@ -1314,10 +1317,11 @@ function CrewPayPanel({
 	} | null>(null);
 
 	const feeNum = Number(adminFee) || 0;
-	// Bayar sekalian: event lain hari ini yang sudah di-settle, bawaan ikut.
+	// Bayar sekalian: event lain yang sudah di-settle. Bawaan ikut hanya yang
+	// hari sama; beda hari dipilih owner sendiri.
 	const siap = sekalian.filter((s) => !s.alasan);
 	const [ikut, setIkut] = useState<string[]>(() =>
-		siap.map((s) => s.assignmentId),
+		siap.filter((s) => s.hariSama).map((s) => s.assignmentId),
 	);
 	const [gabung, setGabung] = useState(terhubung);
 	const dipilih = gabung
@@ -1615,7 +1619,7 @@ function CrewPayPanel({
 }
 
 /**
- * Rincian transfer gabungan fee satu crew untuk beberapa event sehari: Event
+ * Rincian transfer gabungan fee satu crew untuk beberapa event (boleh beda hari): Event
  * ini, tiap event lain (fee/bonus/reimburse/potongan uang jalan + Buka rekap +
  * Ikut/Tidak), lalu Total transfer. Dipakai sebelum settle (rencana transfer)
  * dan sesudah settle (Bayar sekalian).
@@ -1624,7 +1628,7 @@ function CrewPayPanel({
  */
 /**
  * Pemberitahuan sebelum rincian gabungan (owner 1 Des 2026): crew ini juga
- * bertugas di event lain hari itu + sakelar "Transfer sekalian". Rincian baru
+ * bertugas di event lain + sakelar "Transfer sekalian". Rincian baru
  * muncul kalau dinyalakan. Sudah tergabung → menyala & menyebut pasangannya
  * (grupnya sama dilihat dari event mana pun).
  */
@@ -1641,12 +1645,17 @@ function PemberitahuanGabungan({
 	terhubung: boolean;
 	onChange: (v: boolean) => void;
 }) {
-	const nama = items.map((x) => x.eventName).join(", ");
+	const satuHari = items.every((x) => x.hariSama);
+	const nama = items
+		.map((x) => (x.hariSama ? x.eventName : `${x.eventName} (${x.tanggal})`))
+		.join(", ");
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
 			<div className="min-w-0 flex-1 basis-56">
 				<p className="text-[12.5px] font-medium text-foreground">
-					{crewName} juga bertugas di {nama} hari ini
+					{satuHari
+						? `${crewName} juga bertugas di ${nama} hari ini`
+						: `Fee ${crewName} yang belum dibayar juga ada di ${nama}`}
 				</p>
 				<p className="text-[12px] text-muted-foreground">
 					{terhubung && on
@@ -1753,6 +1762,14 @@ function DaftarGabungan({
 							</div>
 						</div>
 						<div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-muted-foreground">
+							{!s.hariSama && (
+								<>
+									<span className="font-medium text-foreground">
+										{s.tanggal}
+									</span>
+									<span aria-hidden>·</span>
+								</>
+							)}
 							{bisaUbah && (
 								<span className="inline-flex items-center gap-1.5">
 									Fee

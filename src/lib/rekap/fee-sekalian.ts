@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { todayWIB } from "@/lib/dates";
 import { potongFee, potongPraSettle } from "@/lib/rekap/uang-jalan";
 import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
@@ -78,6 +79,10 @@ export type FeeSekalian = {
 	assignmentId: string;
 	projectId: string;
 	eventName: string;
+	/** "Sen, 8 Des" — tanggal event itu. */
+	tanggal: string;
+	/** Event itu di hari yang sama dengan event yang sedang dibuka. */
+	hariSama: boolean;
 	fee: number;
 	bonus: number;
 	reimburse: number;
@@ -98,8 +103,12 @@ export type FeeSekalian = {
 };
 
 /**
- * Fee crew yang SAMA di event lain pada hari yang sama, belum dibayar —
- * pilihan "Bayar sekalian" (satu transfer per crew per hari). Per user_id.
+ * Fee crew yang SAMA di event lain yang belum dibayar — pilihan "Bayar
+ * sekalian" (satu transfer). Sejak 12 Des 2026 lintas tanggal (Rama: bayar
+ * crew mingguan): event sampai hari ini (atau sampai tanggal event yang
+ * dibuka kalau lebih maju), tidak sebelum finance cutoff. Event yang sudah
+ * di-settle tapi tidak bisa dibayar dari sini (pre-cutoff / di-reopen)
+ * dilewati supaya daftar tidak penuh event lama. Per user_id.
  */
 export async function loadFeeSekalian(
 	db: SupabaseClient,
@@ -108,67 +117,99 @@ export async function loadFeeSekalian(
 	userIds: string[],
 ): Promise<Record<string, FeeSekalian[]>> {
 	if (userIds.length === 0) return {};
-	const { data: lain } = await db
-		.from("events")
-		.select("id, project_id, client_name, start_time, status")
-		.eq("event_date", eventDate)
-		.neq("id", eventId)
-		.is("deleted_at", null)
-		.neq("status", "cancelled")
-		.order("start_time");
-	if (!lain?.length) return {};
-	const { data: tugas } = await db
+	const today = todayWIB();
+	const { data: cutoffCfg } = await db
+		.from("system_config")
+		.select("value")
+		.eq("key", "finance_cutoff_date")
+		.maybeSingle();
+	let q = db
 		.from("crew_assignments")
 		.select(
-			"id, event_id, user_id, fee_amount, bonus_amount, reimbursement_amount, payment_admin_fee, fee_gabungan",
-		)
-		.in(
-			"event_id",
-			lain.map((e) => e.id as string),
+			`id, event_id, user_id, fee_amount, bonus_amount, reimbursement_amount, payment_admin_fee, fee_gabungan,
+			event:events!inner(project_id, client_name, event_date, start_time, status, deleted_at)`,
 		)
 		.in("user_id", userIds)
-		.eq("is_paid", false);
+		.eq("is_paid", false)
+		.neq("event_id", eventId)
+		.lte("event.event_date", eventDate > today ? eventDate : today)
+		.is("event.deleted_at", null)
+		.neq("event.status", "cancelled");
+	if (typeof cutoffCfg?.value === "string" && cutoffCfg.value)
+		q = q.gte("event.event_date", cutoffCfg.value);
+	const { data: tugas, error } = await q;
+	if (error) {
+		// Fitur pelengkap — jangan jatuhkan halaman rekap, tapi tinggalkan jejak.
+		console.error("[loadFeeSekalian]", error.message);
+		return {};
+	}
+	type Ev = {
+		project_id: string;
+		client_name: string | null;
+		event_date: string;
+		start_time: string | null;
+		status: string;
+	};
+	const evOf = (t: { event: unknown }) =>
+		(Array.isArray(t.event) ? t.event[0] : t.event) as Ev;
+	const urut = [...(tugas ?? [])].sort(
+		(x, y) =>
+			evOf(x).event_date.localeCompare(evOf(y).event_date) ||
+			String(evOf(x).start_time ?? "").localeCompare(
+				String(evOf(y).start_time ?? ""),
+			),
+	);
 	const out: Record<string, FeeSekalian[]> = {};
 	const alasanCache = new Map<string, string | null>();
-	for (const e of lain) {
-		for (const a of (tugas ?? []).filter((t) => t.event_id === e.id)) {
-			if (!alasanCache.has(e.id as string))
-				alasanCache.set(
-					e.id as string,
-					await alasanBelumBisaBayar(db, e.id as string),
-				);
-			const src = {
-				event_id: a.event_id as string,
-				user_id: a.user_id as string,
-				fee_amount: a.fee_amount,
-				bonus_amount: a.bonus_amount,
-				reimbursement_amount: a.reimbursement_amount,
-			};
-			const { total, potong, sisaUj } =
-				e.status === "completed"
-					? { ...(await hitungBayarFee(db, src)), sisaUj: null }
-					: await pratinjauBayarFee(db, src);
-			if (total <= 0) continue;
-			const u = a.user_id as string;
-			out[u] = out[u] ?? [];
-			out[u].push({
-				assignmentId: a.id as string,
-				projectId: e.project_id as string,
-				eventName: (e.client_name as string | null) ?? "Event",
-				fee: Number(a.fee_amount ?? 0),
-				bonus: Number(a.bonus_amount ?? 0),
-				reimburse: Number(a.reimbursement_amount ?? 0),
-				admin: Number(a.payment_admin_fee ?? 0),
-				gabungan: (a.fee_gabungan as string | null) ?? null,
-				sisaUj,
-				total,
-				potong,
-				alasan: alasanCache.get(e.id as string) ?? null,
-			});
-		}
+	for (const a of urut) {
+		const e = evOf(a);
+		const evId = a.event_id as string;
+		if (!alasanCache.has(evId))
+			alasanCache.set(evId, await alasanBelumBisaBayar(db, evId));
+		// Sudah di-settle tapi tetap tidak bisa dibayar = event lama, buang.
+		if (e.status === "completed" && alasanCache.get(evId)) continue;
+		const src = {
+			event_id: evId,
+			user_id: a.user_id as string,
+			fee_amount: a.fee_amount,
+			bonus_amount: a.bonus_amount,
+			reimbursement_amount: a.reimbursement_amount,
+		};
+		const { total, potong, sisaUj } =
+			e.status === "completed"
+				? { ...(await hitungBayarFee(db, src)), sisaUj: null }
+				: await pratinjauBayarFee(db, src);
+		if (total <= 0) continue;
+		const u = a.user_id as string;
+		out[u] = out[u] ?? [];
+		out[u].push({
+			assignmentId: a.id as string,
+			projectId: e.project_id,
+			eventName: e.client_name ?? "Event",
+			tanggal: labelTanggal(e.event_date),
+			hariSama: e.event_date === eventDate,
+			fee: Number(a.fee_amount ?? 0),
+			bonus: Number(a.bonus_amount ?? 0),
+			reimburse: Number(a.reimbursement_amount ?? 0),
+			admin: Number(a.payment_admin_fee ?? 0),
+			gabungan: (a.fee_gabungan as string | null) ?? null,
+			sisaUj,
+			total,
+			potong,
+			alasan: alasanCache.get(evId) ?? null,
+		});
 	}
 	return out;
 }
+
+/** "Sen, 8 Des" dari `YYYY-MM-DD`. */
+export const labelTanggal = (iso: string) =>
+	new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		timeZone: "UTC",
+	});
 
 /** Keterangan jurnal transfer gabungan — sama di bayar sekalian & saat settle. */
 export const teksGabungan = (namaEvent: string[]) =>

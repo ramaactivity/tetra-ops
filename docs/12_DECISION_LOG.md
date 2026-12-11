@@ -2143,3 +2143,17 @@ Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/te
 9. Rama 11 Des: Studio Konten yang memilih foto terbaik tiap Senin (rutin dicatat di repo Studio Konten); cron Ops tetap cadangan.
 10. Jadwal cloud Claude "Tetra: arsip foto terbaik tiap Senin" (trig_01YNcQzhDxtN7swGUoRXhdXW, Senin 09.00 WIB, Sonnet) memilih & POST /arsip tanpa perlu sesi Studio Konten dibuka. Token terpisah `STUDIO_KONTEN_CLOUD_TOKEN` (env Vercel + variabel environment cloud "Default"), bisa dicabut tanpa mematikan skrip lokal.
 11. Booth #379 (Rama): foto pilihan juga ditahan di R2 Booth & tetap tampil di galeri klien setelah purge. Ops memanggil `POST /api/ops/events/{kode}/keep` dengan daftar LENGKAP arsip acara (`tahanDiBooth`) tiap kali arsip berubah, dan cron arsip-foto mengulanginya untuk acara ≤14 hari sebelum purge. Batas arsip turun 20 → 15 per acara (= batas Booth & kebijakan privasi Booth). Salinan R2 Ops `stok-foto/` tetap jalan.
+
+## DR-100: Bayar fee crew sekalian lintas tanggal (Rama 12 Des 2026)
+
+**Pemutus:** Rama ("gas, bikin bisa lintas tanggal") — melanjutkan DR-071/DR-072 yang dulu terkunci di hari yang sama.
+
+**Keputusan.**
+- Daftar "Bayar sekalian" / "Transfer sekalian" di kartu fee crew kini memuat fee crew yang sama di event lain yang belum
+  dibayar dari tanggal mana pun: sejak finance cutoff sampai hari ini (atau sampai tanggal event yang dibuka kalau lebih
+  maju). Event yang sudah di-settle tapi tidak bisa dibayar dari sini (pre-cutoff / di-reopen) tidak ditampilkan.
+- Bawaan "Ikut" hanya untuk event di hari yang sama; event beda hari tampil dengan tanggalnya ("Rab, 10 Des") dan
+  bawaannya "Tidak" — owner memilih sendiri supaya fee lama tidak ikut terbayar tanpa sengaja.
+- Pembukuan tidak berubah: satu jurnal per event, biaya admin dibagi rata, bukti menempel ke semua event. Rincian untuk
+  crew menyebut tanggal per event kalau beda hari.
+- Server (`payCrewFeesSekalian`, `aturFeeGabungan`) tidak lagi menolak beda tanggal; tetap satu crew + cek semua event dulu.

@@ -498,7 +498,7 @@ export async function postSettleQueue(
 			let paidCount = 0;
 			const failedNames: string[] = [];
 			// Transfer gabungan (DR-072): satu transfer untuk beberapa event crew
-			// itu hari ini — keterangan jurnal menyebut semua event-nya.
+			// itu (bisa lintas tanggal) — keterangan jurnal menyebut semua event-nya.
 			const grupIds = [
 				...new Set(
 					(assigns ?? [])
@@ -511,7 +511,7 @@ export async function postSettleQueue(
 						await supabase
 							.from("crew_assignments")
 							.select(
-								"id, event_id, is_paid, payment_admin_fee, fee_gabungan, event:events(project_id, client_name, start_time, status, deleted_at)",
+								"id, event_id, is_paid, payment_admin_fee, fee_gabungan, event:events(project_id, client_name, event_date, start_time, status, deleted_at)",
 							)
 							.in("fee_gabungan", grupIds)
 					).data ?? [])
@@ -520,6 +520,7 @@ export async function postSettleQueue(
 				(Array.isArray(m.event) ? m.event[0] : m.event) as {
 					project_id: string;
 					client_name: string | null;
+					event_date: string;
 					start_time: string | null;
 					status: string;
 					deleted_at: string | null;
@@ -529,10 +530,12 @@ export async function postSettleQueue(
 					? teksGabungan(
 							grup
 								.filter((m) => m.fee_gabungan === g)
-								.sort((x, y) =>
-									String(evOf(x).start_time ?? "").localeCompare(
-										String(evOf(y).start_time ?? ""),
-									),
+								.sort(
+									(x, y) =>
+										evOf(x).event_date.localeCompare(evOf(y).event_date) ||
+										String(evOf(x).start_time ?? "").localeCompare(
+											String(evOf(y).start_time ?? ""),
+										),
 								)
 								.map((m) => evOf(m).client_name ?? "event"),
 						)

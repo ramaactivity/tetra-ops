@@ -6,6 +6,14 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-12 — bayar fee crew sekalian lintas tanggal (DR-100):** `loadFeeSekalian` kini mengambil fee crew
+> yang sama yang belum dibayar dari tanggal mana pun (cutoff s/d hari ini, atau s/d tanggal event kalau lebih maju; query
+> dari crew_assignments + embed events!inner, tanpa daftar id raksasa). Event ter-settle yang tak bisa dibayar (pre-cutoff/
+> reopen) dibuang. `payCrewFeesSekalian` & `aturFeeGabungan` tak lagi menolak beda tanggal. UI: beda hari tampil tanggal
+> ("Sel, 28 Des") di baris kedua, bawaan "Tidak"; hari sama tetap bawaan "Ikut". Diuji `next start` + headless pakai dummy
+> PRJ-20271230-TEST + PRJ-20271228-TEST (Crew Uji, keduanya disembunyikan lagi): sama hari / beda hari / Simpan grup lintas
+> tanggal tersimpan. Mode bayar sesudah settle belum diuji klik (akan menulis jurnal).
+
 > **Update 2026-12-11 (3) — API Studio Konten (DR-099):** `GET /api/studio-konten/{acara,jadwal,ringkasan,katalog,desain}`
 > Bearer `STUDIO_KONTEN_TOKEN` (Vercel prod + .env.local Ops & Studio Konten). Nama klien jadi inisial, tanpa kontak/nominal/crew.
 > + `foto?kode=` (semua foto galeri publik dari Booth #378) + `arsip` (GET lihat / POST simpan 5–15 foto terbaik ke R2 Ops + ditahan di Booth #379

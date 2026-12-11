@@ -9,6 +9,7 @@ import { insufficientBalanceError } from "@/lib/finance/balance-guard";
 import {
 	alasanBelumBisaBayar,
 	hitungBayarFee,
+	labelTanggal,
 	teksGabungan,
 } from "@/lib/rekap/fee-sekalian";
 import { PROOF_LABEL_RE } from "@/lib/rekap/proof-labels";
@@ -402,8 +403,8 @@ const SekalianSchema = z.object({
 });
 
 /**
- * Bayar fee satu crew untuk beberapa event di hari yang sama dengan SATU
- * transfer (owner 30 Nov 2026). Pembukuan tetap per event: tiap event satu
+ * Bayar fee satu crew untuk beberapa event dengan SATU transfer (owner 30 Nov
+ * 2026; lintas tanggal sejak 12 Des 2026 — bayar crew mingguan). Pembukuan tetap per event: tiap event satu
  * jurnal bayar fee (Hutang Crew event itu lunas, potongan uang jalan di event
  * asalnya), biaya admin dibagi rata (bukan dobel), jadi jumlah Cr bank semua
  * jurnal = angka transfer. Bukti transfer yang sama menempel di semua event.
@@ -449,11 +450,6 @@ export async function payCrewFeesSekalian(
 		return { ok: false, error: "Ada fee crew yang tidak ditemukan" };
 	if (new Set(list.map((r) => r.user_id)).size > 1)
 		return { ok: false, error: "Bayar sekalian hanya untuk satu crew" };
-	if (new Set(list.map((r) => r.ev.event_date)).size > 1)
-		return {
-			ok: false,
-			error: "Bayar sekalian hanya untuk event di hari yang sama",
-		};
 
 	// Cek SEMUA dulu sebelum ada yang dibayar — supaya tidak setengah jalan.
 	for (const r of list) {
@@ -462,8 +458,12 @@ export async function payCrewFeesSekalian(
 		const alasan = await alasanBelumBisaBayar(supabase, r.event_id as string);
 		if (alasan) return { ok: false, error: `${nama}: ${alasan}` };
 	}
-	const urut = [...list].sort((a, b) =>
-		String(a.ev.start_time ?? "").localeCompare(String(b.ev.start_time ?? "")),
+	const urut = [...list].sort(
+		(a, b) =>
+			a.ev.event_date.localeCompare(b.ev.event_date) ||
+			String(a.ev.start_time ?? "").localeCompare(
+				String(b.ev.start_time ?? ""),
+			),
 	);
 	const hitung = await Promise.all(
 		urut.map((r) =>
@@ -533,6 +533,7 @@ export async function payCrewFeesSekalian(
 	}
 
 	const u = Array.isArray(urut[0].user) ? urut[0].user[0] : urut[0].user;
+	const satuHari = new Set(urut.map((r) => r.ev.event_date)).size === 1;
 	const tgl = new Date(`${urut[0].ev.event_date}T00:00:00Z`).toLocaleDateString(
 		"id-ID",
 		{ day: "numeric", month: "long", timeZone: "UTC" },
@@ -540,8 +541,11 @@ export async function payCrewFeesSekalian(
 	const rp = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 	const potongTotal = hitung.reduce((t, h) => t + h.potong, 0);
 	const rincian = [
-		`Fee ${(u as { full_name?: string } | null)?.full_name ?? "crew"} ${tgl}:`,
-		...urut.map((r, i) => `• ${nama(r)} ${rp(hitung[i].total)}`),
+		`Fee ${(u as { full_name?: string } | null)?.full_name ?? "crew"}${satuHari ? ` ${tgl}` : ""}:`,
+		...urut.map(
+			(r, i) =>
+				`• ${satuHari ? "" : `${labelTanggal(r.ev.event_date)} · `}${nama(r)} ${rp(hitung[i].total)}`,
+		),
 		...(potongTotal > 0 ? [`Dipotong sisa uang jalan ${rp(potongTotal)}`] : []),
 		`Ditransfer ${rp(transfer)}`,
 	].join("\n");
@@ -550,7 +554,7 @@ export async function payCrewFeesSekalian(
 
 const GabunganSchema = z.object({
 	assignment_id: z.string().uuid(),
-	/** Fee crew yang sama di event lain hari itu yang ikut satu transfer. Kosong = lepas grup. */
+	/** Fee crew yang sama di event lain yang ikut satu transfer. Kosong = lepas grup. */
 	ikut_ids: z.array(z.string().uuid()).max(10),
 	admin_total: z.coerce.number().int().nonnegative().max(1_000_000).default(0),
 	/** Rekening rencana "transfer saat settle" — dinyalakan juga di event lain. */
@@ -573,7 +577,7 @@ const GabunganSchema = z.object({
 
 /**
  * Transfer gabungan SEBELUM settle (owner 30 Nov 2026, DR-072): owner transfer
- * sekali untuk semua event crew itu hari ini, unggah bukti sekali. Di sini:
+ * sekali untuk beberapa event crew itu (lintas tanggal sejak 12 Des 2026), unggah bukti sekali. Di sini:
  * semua fee itu ditandai satu grup, bukti ditempel ke semuanya, biaya admin
  * dibagi rata (payment_admin_fee per event), dan rencana "transfer saat
  * settle" dinyalakan di event lain yang belum di-settle. Uangnya baru masuk
@@ -628,14 +632,8 @@ export async function aturFeeGabungan(
 			const t = (target ?? []).find((x) => x.id === f.id);
 			if (!t) return { ok: false, error: "Fee event lain tidak ditemukan" };
 			const nama = ev(t).client_name ?? "Event lain";
-			if (
-				t.user_id !== self.user_id ||
-				ev(t).event_date !== ev(self).event_date
-			)
-				return {
-					ok: false,
-					error: `${nama}: bukan crew yang sama di hari yang sama`,
-				};
+			if (t.user_id !== self.user_id)
+				return { ok: false, error: `${nama}: bukan crew yang sama` };
 			if (t.is_paid || ev(t).status === "completed" || ev(t).deleted_at)
 				return {
 					ok: false,
@@ -674,20 +672,17 @@ export async function aturFeeGabungan(
 		.from("crew_assignments")
 		.select(SEL)
 		.in("id", ids);
-	const anggota = (rows ?? []).sort((a, b) =>
-		String(ev(a).start_time ?? "").localeCompare(
-			String(ev(b).start_time ?? ""),
-		),
+	const anggota = (rows ?? []).sort(
+		(a, b) =>
+			ev(a).event_date.localeCompare(ev(b).event_date) ||
+			String(ev(a).start_time ?? "").localeCompare(
+				String(ev(b).start_time ?? ""),
+			),
 	);
 	if (anggota.length !== ids.length)
 		return { ok: false, error: "Ada fee crew yang tidak ditemukan" };
 	if (new Set(anggota.map((r) => r.user_id)).size > 1)
 		return { ok: false, error: "Transfer gabungan hanya untuk satu crew" };
-	if (new Set(anggota.map((r) => ev(r).event_date)).size > 1)
-		return {
-			ok: false,
-			error: "Transfer gabungan hanya untuk event di hari yang sama",
-		};
 	const masalah = anggota.find(
 		(r) => r.is_paid || ev(r).deleted_at || ev(r).status === "cancelled",
 	);
