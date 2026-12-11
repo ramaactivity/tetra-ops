@@ -2,6 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { fetchBoothEvents } from "@/lib/booth-sync";
 import { isAuthorizedBearer } from "@/lib/bot-auth";
 import { katalogRows } from "@/lib/design/katalog";
+import {
+	arsipkan,
+	boothPhotos,
+	MAKS_ARSIP,
+	type Pilihan,
+} from "@/lib/foto-arsip";
 import { signedUrls } from "@/lib/portal/design-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
@@ -12,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain|foto} — bahan konten IG
+ * GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain|foto|arsip} — bahan konten IG
  * untuk repo Studio Konten (Rama 11 Des 2026). Bearer STUDIO_KONTEN_TOKEN,
  * BACA SAJA.
  *
@@ -128,12 +134,19 @@ async function acara(db: Db, sp: URLSearchParams, today: string) {
 	const dari = tgl(sp, "dari") ?? addDaysISO(sampai, -60);
 	const rows = await events(db, dari, sampai, false);
 	const label = await jenisLabel(db);
+	const arsip = await jumlahArsip(
+		db,
+		rows.map((r) => r.project_id),
+	);
 	// ponytail: galeri diambil dari Booth satu per acara (timeout 5 dtk), jadi
 	// dibatasi 30 acara terbaru per panggilan; persempit rentang untuk yang lebih lama.
 	const MAKS_GALERI = 30;
 	const hasil = await Promise.all(
 		rows.map(async (r, i) => {
-			const base = bentuk(r, label);
+			const base = {
+				...bentuk(r, label),
+				arsip_jumlah: arsip.get(r.project_id) ?? 0,
+			};
 			if (i >= MAKS_GALERI || r.photo_consent === false)
 				return { ...base, galeri: null };
 			const booth = await fetchBoothEvents(r.project_id);
@@ -147,6 +160,7 @@ async function acara(db: Db, sp: URLSearchParams, today: string) {
 							url_tamu: b.guest_gallery_url ?? null,
 							jumlah_foto: b.photo_count ?? null,
 							aktif_sampai: b.client_expires_at,
+							dihapus_pada: b.purge_at,
 						})) ?? null,
 			};
 		}),
@@ -155,7 +169,7 @@ async function acara(db: Db, sp: URLSearchParams, today: string) {
 		rentang: `${dari} s/d ${sampai}`,
 		jumlah: hasil.length,
 		acara: hasil,
-		catatan: `Galeri hanya dicari untuk ${MAKS_GALERI} acara terbaru; galeri null = tidak ada / Booth tidak menjawab / klien menolak izin foto.`,
+		catatan: `Galeri hanya dicari untuk ${MAKS_GALERI} acara terbaru; galeri null = tidak ada / Booth tidak menjawab / klien menolak izin foto. dihapus_pada = semua foto Booth hilang; sebelum itu pilih 5–15 foto terbaik lewat POST /arsip (arsip_jumlah = yang sudah tersimpan).`,
 	};
 }
 
@@ -286,10 +300,22 @@ async function desain() {
  * Semua foto galeri publik satu acara, diteruskan dari Booth (#378). Izin foto
  * dicek DI SINI (Booth tidak tahu photo_consent). Link presigned 1 hari.
  */
-async function foto(db: Db, sp: URLSearchParams) {
-	const kode = (sp.get("kode") ?? "").trim();
+async function jumlahArsip(db: Db, kode: string[]) {
+	const m = new Map<string, number>();
+	if (kode.length === 0) return m;
+	const { data } = await db
+		.from("foto_arsip")
+		.select("project_id")
+		.in("project_id", kode);
+	for (const r of data ?? [])
+		m.set(r.project_id as string, (m.get(r.project_id as string) ?? 0) + 1);
+	return m;
+}
+
+/** Acara yang boleh dibaca fotonya: ada, bukan demo/batal, klien tidak menolak izin. */
+async function cekAcara(db: Db, kode: string) {
 	if (!kode)
-		return { status: 400, body: { error: "isi ?kode=PRJ-… (dari /acara)" } };
+		return { status: 400, body: { error: "isi kode=PRJ-… (dari /acara)" } };
 	const { data: ev, error } = await db
 		.from("events")
 		.select("project_id, photo_consent, is_demo")
@@ -305,31 +331,21 @@ async function foto(db: Db, sp: URLSearchParams) {
 			status: 403,
 			body: { error: "klien tidak mengizinkan fotonya ditampilkan" },
 		};
-	const url = process.env.TETRA_BOOTH_URL;
-	const token = process.env.TETRA_BOOTH_API_TOKEN;
-	if (!url || !token)
-		return { status: 503, body: { error: "Booth belum disetel" } };
-	const q = new URLSearchParams();
-	for (const k of ["cursor", "limit"]) {
-		const v = sp.get(k);
-		if (v && /^\d+$/.test(v)) q.set(k, v);
-	}
-	const res = await fetch(
-		`${url.replace(/\/$/, "")}/api/ops/events/${encodeURIComponent(kode)}/photos?${q}`,
-		{
-			headers: { Authorization: `Bearer ${token}` },
-			cache: "no-store",
-			signal: AbortSignal.timeout(20000),
-		},
+	return null;
+}
+
+async function foto(db: Db, sp: URLSearchParams) {
+	const kode = (sp.get("kode") ?? "").trim();
+	const tolak = await cekAcara(db, kode);
+	if (tolak) return tolak;
+	const num = (k: string) =>
+		/^\d+$/.test(sp.get(k) ?? "") ? (sp.get(k) as string) : null;
+	const b = await boothPhotos(
+		kode,
+		num("cursor"),
+		Math.min(Number(num("limit") ?? 200), 500),
 	);
-	if (!res.ok)
-		return { status: 502, body: { error: `Booth menjawab ${res.status}` } };
-	const b = (await res.json()) as {
-		total_photos?: number;
-		next_cursor?: string | null;
-		events?: unknown[];
-		photos?: unknown[];
-	};
+	if (!b) return { status: 503, body: { error: "Booth belum disetel" } };
 	return {
 		status: 200,
 		body: {
@@ -339,9 +355,83 @@ async function foto(db: Db, sp: URLSearchParams) {
 			acara: b.events ?? [],
 			foto: b.photos ?? [],
 			catatan:
-				"Hanya foto galeri publik (tanpa yang disembunyikan/diprivatkan). Link berlaku 1 hari, jangan disimpan. kind: original | strip (resolusi cetak) | animation. frames = bingkai cetak (ov di atas foto, bg latar).",
+				"Hanya foto galeri publik (tanpa yang disembunyikan/diprivatkan). Link berlaku 1 hari, jangan disimpan. kind: original | strip (resolusi cetak) | animation. frames = bingkai cetak (ov di atas foto, bg latar). Simpan yang terbaik lewat POST /arsip.",
 		},
 	};
+}
+
+/** Foto yang sudah diarsipkan (tetap ada setelah galeri Booth dihapus). */
+async function arsipLihat(db: Db, sp: URLSearchParams) {
+	const kode = (sp.get("kode") ?? "").trim();
+	let q = db
+		.from("foto_arsip")
+		.select(
+			"project_id, path, session_id, kind, idx, taken_at, catatan, sumber, created_at",
+		)
+		.order("project_id")
+		.order("taken_at");
+	if (kode) q = q.eq("project_id", kode);
+	const { data, error } = await q.limit(1000);
+	if (error) throw new Error(error.message);
+	const urls = await signedUrls(
+		(data ?? []).map((r) => r.path as string),
+		7 * 24 * 3600,
+	);
+	return {
+		jumlah: data?.length ?? 0,
+		catatan:
+			"Link berlaku 7 hari. sumber otomatis = jaring pengaman (10 foto merata), bukan pilihan kurasi.",
+		foto: (data ?? []).map(({ path, ...r }) => ({
+			...r,
+			kode: r.project_id,
+			url: urls.get(path as string) ?? null,
+		})),
+	};
+}
+
+export async function POST(
+	req: NextRequest,
+	{ params }: { params: Promise<{ bagian: string }> },
+) {
+	if (!isAuthorizedBearer(req, "STUDIO_KONTEN_TOKEN"))
+		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	if ((await params).bagian !== "arsip")
+		return NextResponse.json(
+			{ error: "POST hanya untuk /arsip" },
+			{ status: 404 },
+		);
+	const body = (await req.json().catch(() => null)) as {
+		kode?: unknown;
+		foto?: unknown;
+	} | null;
+	const kode = typeof body?.kode === "string" ? body.kode.trim() : "";
+	const db = createAdminClient();
+	try {
+		const tolak = await cekAcara(db, kode);
+		if (tolak) return NextResponse.json(tolak.body, { status: tolak.status });
+		const pilihan = (Array.isArray(body?.foto) ? body.foto : [])
+			.filter(
+				(f): f is Pilihan =>
+					!!f &&
+					typeof f.session_id === "string" &&
+					typeof f.kind === "string" &&
+					Number.isInteger(f.idx),
+			)
+			.slice(0, MAKS_ARSIP);
+		if (pilihan.length === 0)
+			return NextResponse.json(
+				{ error: "foto: [{session_id, kind, idx, catatan?}] dari /foto" },
+				{ status: 400 },
+			);
+		return NextResponse.json(
+			await arsipkan(db, kode, pilihan, "studio_konten"),
+		);
+	} catch (e) {
+		return NextResponse.json(
+			{ error: e instanceof Error ? e.message : String(e) },
+			{ status: 500 },
+		);
+	}
 }
 
 export async function GET(
@@ -366,6 +456,8 @@ export async function GET(
 				return NextResponse.json(await katalog(db));
 			case "desain":
 				return NextResponse.json(await desain());
+			case "arsip":
+				return NextResponse.json(await arsipLihat(db, sp));
 			case "foto": {
 				const r = await foto(db, sp);
 				return NextResponse.json(r.body, { status: r.status });
@@ -374,7 +466,7 @@ export async function GET(
 				return NextResponse.json(
 					{
 						error:
-							"bagian: acara | jadwal | ringkasan | katalog | desain | foto",
+							"bagian: acara | jadwal | ringkasan | katalog | desain | foto | arsip",
 					},
 					{ status: 404 },
 				);

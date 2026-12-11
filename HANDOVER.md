@@ -8,7 +8,8 @@
 
 > **Update 2026-12-11 (3) — API Studio Konten (DR-099):** `GET /api/studio-konten/{acara,jadwal,ringkasan,katalog,desain}`
 > Bearer `STUDIO_KONTEN_TOKEN` (Vercel prod + .env.local Ops & Studio Konten). Nama klien jadi inisial, tanpa kontak/nominal/crew.
-> ⏳ `/api/studio-konten/foto` menunggu endpoint foto lengkap dari Booth (sesi tetra-booth-app-26).
+> + `foto?kode=` (semua foto galeri publik dari Booth #378) + `arsip` (GET lihat / POST simpan 5–20 foto terbaik ke R2 Ops
+> `stok-foto/`, tabel `foto_arsip`); cron `/api/cron/arsip-foto` = jaring pengaman 10 foto 14 hari sebelum galeri dihapus.
 
 > **Update 2026-12-11 (2) — pesan kuitansi DP/cicilan + sisa tagihan (06c78feb):** `defaultClientMessage` receipt
 > menambah "Sisa tagihannya tinggal Rp…, jatuh tempo …" dari `buildPdfData` (remainingAfter/dueDate = angka PDF);

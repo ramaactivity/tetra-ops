@@ -2133,3 +2133,10 @@ Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/te
    disembunyikan klien, tak terpetakan ke acara). Foto lengkap per acara lewat endpoint Booth baru
    (dikerjakan sesi Booth) yang nanti diteruskan Ops sebagai `/api/studio-konten/foto`.
 6. Tidak tersimpan di Ops: testimoni klien & pertanyaan tersering (sumbernya FAQ-KLIEN.md di repo bot WA).
+7. `foto` (11 Des, sore): semua foto galeri publik satu acara dari Booth #378, izin foto dicek di Ops.
+8. Arsip foto terbaik sebelum galeri Booth dihapus (Rama: "simpan 5–15 foto, khususnya pengantin"):
+   Studio Konten memilih (bisa melihat isi foto) → `POST /api/studio-konten/arsip {kode, foto:[{session_id,kind,idx,catatan}]}`
+   → Ops menyalin ke R2 Ops `stok-foto/<kode>/` + tabel `foto_arsip` (maks 20/acara, hanya original/strip).
+   Jaring pengaman cron harian `/api/cron/arsip-foto` 07.15 WIB: galeri dihapus ≤14 hari lagi & belum ada arsip → 10 foto
+   merata (satu per sesi). ±1 MB/foto → ±20 MB/acara, aman di free tier R2. Booth menghapus SEMUA objek acara saat purge;
+   file resolusi kamera penuh tetap di laptop booth (tanpa pembersihan otomatis) sampai dihapus manual.
