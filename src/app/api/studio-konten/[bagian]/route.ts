@@ -60,6 +60,12 @@ const COLS = `project_id, event_title, client_name, event_date, start_time, end_
 	venue_name, venue_city, event_category, frame_size, custom_package_name, unit_count,
 	photo_consent, package:packages(name, category, duration_hours), crew_rekap(cetak_total)`;
 
+/** Token Studio Konten lokal, atau token jadwal cloud Senin (bisa dicabut sendiri). */
+const boleh = (req: NextRequest) =>
+	isAuthorizedBearer(req, "STUDIO_KONTEN_TOKEN") ||
+	(!!process.env.STUDIO_KONTEN_CLOUD_TOKEN &&
+		isAuthorizedBearer(req, "STUDIO_KONTEN_CLOUD_TOKEN"));
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const tgl = (sp: URLSearchParams, k: string) => {
 	const v = sp.get(k);
@@ -395,7 +401,7 @@ export async function POST(
 	req: NextRequest,
 	{ params }: { params: Promise<{ bagian: string }> },
 ) {
-	if (!isAuthorizedBearer(req, "STUDIO_KONTEN_TOKEN"))
+	if (!boleh(req))
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	if ((await params).bagian !== "arsip")
 		return NextResponse.json(
@@ -440,7 +446,7 @@ export async function GET(
 	req: NextRequest,
 	{ params }: { params: Promise<{ bagian: string }> },
 ) {
-	if (!isAuthorizedBearer(req, "STUDIO_KONTEN_TOKEN"))
+	if (!boleh(req))
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	const { bagian } = await params;
 	const db = createAdminClient();
