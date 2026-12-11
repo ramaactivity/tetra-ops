@@ -12,6 +12,8 @@ import {
 } from "@/lib/telegram/client";
 import { isOwnerTg } from "./approval-auth";
 import { issuePaidDocCore } from "./invoice";
+import { buildPdfContext } from "./load";
+import { buildPdfData } from "./pdf-data";
 import {
 	loadSupersedingInvoices,
 	notifyApprovalNeeded,
@@ -183,8 +185,15 @@ export async function defaultClientMessage(
 			? `\n${barisPortal(`${portalBase()}/akun`)}`
 			: "";
 	if (doc.doc_type === "receipt") {
-		// Kalimat owner 19 Nov 2026 (kuitansi DP Yessi).
-		return `Halo ${nama}, terima kasih 🙏 Pembayaran sudah kami terima. Untuk kuitansinya terlampir ya kak.${portal}`;
+		// Kalimat owner 19 Nov 2026 (kuitansi DP Yessi). DP/cicilan: sisa
+		// tagihan dicantumkan (Rama 11 Des) — angka yang sama dengan PDF kuitansi.
+		const pdf = buildPdfData(doc, await buildPdfContext(doc, supabase));
+		const r = pdf.receipt;
+		const sisa =
+			r && r.remainingAfter > 0
+				? ` Sisa tagihannya tinggal ${formatRupiah(r.remainingAfter)}${pdf.dueDate ? `, jatuh tempo ${tglKlien(pdf.dueDate)}` : ""}.`
+				: "";
+		return `Halo ${nama}, terima kasih 🙏 Pembayaran sudah kami terima. Untuk kuitansinya terlampir ya kak.${sisa}${portal}`;
 	}
 	if (doc.doc_type === "nota_lunas")
 		// Kalimat owner 19 Nov 2026 (Hilmi & Syifa): klien perlu tahu uangnya
