@@ -2140,3 +2140,4 @@ Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/te
    Jaring pengaman cron harian `/api/cron/arsip-foto` 07.15 WIB: galeri dihapus ≤14 hari lagi & belum ada arsip → 10 foto
    merata (satu per sesi). ±1 MB/foto → ±20 MB/acara, aman di free tier R2. Booth menghapus SEMUA objek acara saat purge;
    file resolusi kamera penuh tetap di laptop booth (tanpa pembersihan otomatis) sampai dihapus manual.
+9. Rama 11 Des: Studio Konten yang memilih foto terbaik tiap Senin (rutin dicatat di repo Studio Konten); cron Ops tetap cadangan.
