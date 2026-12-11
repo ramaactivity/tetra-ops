@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { fetchBoothEvents } from "@/lib/booth-sync";
 import { isAuthorizedBearer } from "@/lib/bot-auth";
 import { katalogRows } from "@/lib/design/katalog";
 import {
 	arsipkan,
+	boothEventsBanyak,
 	boothPhotos,
 	MAKS_ARSIP,
 	type Pilihan,
@@ -141,35 +141,37 @@ async function acara(db: Db, sp: URLSearchParams, today: string) {
 	// ponytail: galeri diambil dari Booth satu per acara (timeout 5 dtk), jadi
 	// dibatasi 30 acara terbaru per panggilan; persempit rentang untuk yang lebih lama.
 	const MAKS_GALERI = 30;
-	const hasil = await Promise.all(
-		rows.map(async (r, i) => {
-			const base = {
-				...bentuk(r, label),
-				arsip_jumlah: arsip.get(r.project_id) ?? 0,
-			};
-			if (i >= MAKS_GALERI || r.photo_consent === false)
-				return { ...base, galeri: null };
-			const booth = await fetchBoothEvents(r.project_id);
-			return {
-				...base,
-				galeri:
-					booth
-						?.filter((b) => b.gallery_url || b.guest_gallery_url)
-						.map((b) => ({
-							url: b.gallery_url,
-							url_tamu: b.guest_gallery_url ?? null,
-							jumlah_foto: b.photo_count ?? null,
-							aktif_sampai: b.client_expires_at,
-							dihapus_pada: b.purge_at,
-						})) ?? null,
-			};
-		}),
-	);
+	const dicari = rows
+		.slice(0, MAKS_GALERI)
+		.filter((r) => r.photo_consent !== false);
+	const booth = await boothEventsBanyak(dicari.map((r) => r.project_id));
+	const hasil = rows.map((r) => {
+		const base = {
+			...bentuk(r, label),
+			arsip_jumlah: arsip.get(r.project_id) ?? 0,
+		};
+		if (r.photo_consent === false)
+			return { ...base, galeri_status: "izin_ditolak", galeri: null };
+		if (!booth.has(r.project_id))
+			return { ...base, galeri_status: "tidak_dicari", galeri: null };
+		const ev = booth.get(r.project_id);
+		if (!ev) return { ...base, galeri_status: "booth_gagal", galeri: null };
+		const galeri = ev
+			.filter((b) => b.gallery_url || b.guest_gallery_url)
+			.map((b) => ({
+				url: b.gallery_url,
+				url_tamu: b.guest_gallery_url ?? null,
+				jumlah_foto: b.photo_count ?? null,
+				aktif_sampai: b.client_expires_at,
+				dihapus_pada: b.purge_at,
+			}));
+		return { ...base, galeri_status: galeri.length ? "ada" : "kosong", galeri };
+	});
 	return {
 		rentang: `${dari} s/d ${sampai}`,
 		jumlah: hasil.length,
 		acara: hasil,
-		catatan: `Galeri hanya dicari untuk ${MAKS_GALERI} acara terbaru; galeri null = tidak ada / Booth tidak menjawab / klien menolak izin foto. dihapus_pada = semua foto Booth hilang; sebelum itu pilih 5–15 foto terbaik lewat POST /arsip (arsip_jumlah = yang sudah tersimpan).`,
+		catatan: `galeri_status: ada | kosong (Booth menjawab, tidak ada galeri) | booth_gagal (Booth tidak menjawab — coba lagi, BUKAN berarti tidak ada) | izin_ditolak | tidak_dicari (di luar ${MAKS_GALERI} acara terbaru; persempit rentang). dihapus_pada = semua foto Booth hilang; sebelum itu pilih 5–15 foto terbaik lewat POST /arsip (arsip_jumlah = yang sudah tersimpan).`,
 	};
 }
 

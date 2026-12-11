@@ -1,6 +1,6 @@
 import "server-only";
 
-import { fetchBoothEvents } from "@/lib/booth-sync";
+import { type BoothEventSummary, fetchBoothEvents } from "@/lib/booth-sync";
 import { r2Put } from "@/lib/storage/r2";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { addDaysISO } from "@/lib/telegram/digest";
@@ -103,6 +103,7 @@ export async function arsipkan(
 	);
 	const gagal: string[] = [];
 	let disimpan = 0;
+	let dilewati = Math.max(0, pilihan.length - sisa);
 	for (const p of pilihan.slice(0, sisa)) {
 		const id = `${p.session_id}|${p.kind}|${p.idx}`;
 		const f = cari.get(id);
@@ -116,7 +117,10 @@ export async function arsipkan(
 			.select("id")
 			.eq("path", path)
 			.maybeSingle();
-		if (ada) continue;
+		if (ada) {
+			dilewati++;
+			continue;
+		}
 		const res = await fetch(f.url, { signal: AbortSignal.timeout(20000) });
 		if (!res.ok) {
 			gagal.push(`${id}: unduh ${res.status}`);
@@ -136,7 +140,27 @@ export async function arsipkan(
 		if (error) gagal.push(`${id}: ${error.message}`);
 		else disimpan++;
 	}
-	return { disimpan, gagal, dilewati: Math.max(0, pilihan.length - sisa) };
+	return { disimpan, gagal, dilewati };
+}
+
+/**
+ * Ringkasan Booth untuk banyak acara: 5 sekaligus + coba ulang sekali. Dipanggil
+ * paralel semua, Booth sering tidak menjawab (galeri null acak, laporan Studio
+ * Konten 11 Des). null = Booth tetap gagal — JANGAN dibaca "tidak ada galeri".
+ */
+export async function boothEventsBanyak(
+	kode: string[],
+): Promise<Map<string, BoothEventSummary[] | null>> {
+	const out = new Map<string, BoothEventSummary[] | null>();
+	let i = 0;
+	const kerja = async () => {
+		while (i < kode.length) {
+			const k = kode[i++];
+			out.set(k, (await fetchBoothEvents(k)) ?? (await fetchBoothEvents(k)));
+		}
+	};
+	await Promise.all(Array.from({ length: 5 }, kerja));
+	return out;
 }
 
 /** Satu foto original per sesi, diambil merata sepanjang acara. */
@@ -181,16 +205,14 @@ export async function arsipOtomatis(db: Db, todayISO: string) {
 	const batas = new Date(Date.now() + 14 * 86400_000).toISOString();
 
 	const hasil: Record<string, unknown> = {};
-	const cek = await Promise.all(
-		kandidat
-			.filter((k) => !punya.has(k))
-			.map(async (kode) => ({
-				kode,
-				hampir: ((await fetchBoothEvents(kode)) ?? []).some(
-					(b) => b.purge_at && b.purge_at <= batas && (b.photo_count ?? 0) > 0,
-				),
-			})),
-	);
+	const booth = await boothEventsBanyak(kandidat.filter((k) => !punya.has(k)));
+	const cek = [...booth].map(([kode, ev]) => ({
+		kode,
+		hampir: (ev ?? []).some(
+			(b) => b.purge_at && b.purge_at <= batas && (b.photo_count ?? 0) > 0,
+		),
+	}));
+	const boothGagal = [...booth].filter(([, ev]) => ev === null).map(([k]) => k);
 	// ponytail: diarsipkan berurutan; kalau suatu hari >5 acara jatuh tempo sehari
 	// dan menyentuh batas 60 dtk, sisanya terambil besok (masih ada jeda 14 hari).
 	for (const { kode } of cek.filter((c) => c.hampir)) {
@@ -208,6 +230,8 @@ export async function arsipOtomatis(db: Db, todayISO: string) {
 	return {
 		dicek: kandidat.length,
 		sudah_ada_arsip: punya.size,
+		// Booth tidak menjawab → acara ini dicek ulang besok (jeda 14 hari).
+		booth_gagal: boothGagal,
 		diarsipkan: hasil,
 	};
 }
