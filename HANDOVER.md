@@ -8,7 +8,9 @@
 
 > **Update 2026-12-12 (2) — hemat kuota Vercel (DR-101):** semua `<Link>` → `@/components/ui/intent-link` (prefetch saat
 > hover/sentuh; buka halaman 58–66 → 1 request), proxy matcher melewatkan `/api/`, BotDownBanner tak lagi memanggil server
-> action di tiap halaman, /api/mcp tak query users untuk ping. Link baru WAJIB dari intent-link. Lanjutan: audit Supabase & R2.
+> action di tiap halaman, /api/mcp tak query users untuk ping. Link baru WAJIB dari intent-link.
+> Supabase/R2: banner bot baca DB hanya saat tab terlihat; /api/berkas → 302 ke URL R2 bertanda tangan; compressImage
+> selalu ubah HEIC → JPEG (8 HEIC lama tetap HEIC, tampil di Safari saja). Usulan ke sesi HERMES: liveConfig bot 60 dtk → 5 menit.
 
 > **Update 2026-12-12 — bayar fee crew sekalian lintas tanggal (DR-100):** `loadFeeSekalian` kini mengambil fee crew
 > yang sama yang belum dibayar dari tanggal mana pun (cutoff s/d hari ini, atau s/d tanggal event kalau lebih maju; query

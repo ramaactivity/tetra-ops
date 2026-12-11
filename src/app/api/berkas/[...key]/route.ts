@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { r2Get } from "@/lib/storage/r2";
+import { r2SignedUrl } from "@/lib/storage/r2";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,17 +28,16 @@ export async function GET(
 		return new NextResponse("Tidak diizinkan", { status: 403 });
 	if (key.some((k) => k === ".." || k === ""))
 		return new NextResponse("Tidak ada", { status: 404 });
-	try {
-		const o = await r2Get(`berkas/${key.join("/")}`);
-		if (!o) return new NextResponse("Tidak ada", { status: 404 });
-		return new NextResponse(new Uint8Array(o.bytes), {
-			headers: {
-				"Content-Type": o.type,
-				"Cache-Control": "private, max-age=3600",
-			},
-		});
-	} catch (e) {
-		console.error("[api/berkas]", e);
-		return new NextResponse("Gagal membuka berkas", { status: 502 });
-	}
+	// Izin dicek di sini; isi file diambil browser langsung dari R2 lewat URL
+	// bertanda tangan (1 jam). Dulu file dialirkan lewat fungsi Vercel —
+	// bandwidth + durasi fungsi Vercel terpakai padahal egress R2 gratis.
+	// Pengalihan boleh disimpan browser 50 menit (< masa berlaku tanda tangan),
+	// jadi gambar yang sama tidak memanggil server lagi.
+	return new NextResponse(null, {
+		status: 302,
+		headers: {
+			Location: r2SignedUrl(`berkas/${key.join("/")}`, 3600),
+			"Cache-Control": "private, max-age=3000",
+		},
+	});
 }

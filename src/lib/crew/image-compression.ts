@@ -27,9 +27,15 @@ export async function compressImage(
 ): Promise<File> {
 	const opts = { ...DEFAULTS, ...options };
 
-	if (!file.type.startsWith("image/")) return file;
+	// HEIC (bawaan iPhone) tidak bisa ditampilkan Chrome/Android — selalu
+	// diubah ke JPEG walau sudah kecil, dan walau JPEG-nya lebih besar (HEIC
+	// memang lebih ringkas). Audit R2 12 Des 2026: 8 foto rekap/nota HEIC
+	// lolos karena dua jalan pintas ukuran di bawah ini.
+	const heic =
+		/^image\/hei[cf]$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+	if (!heic && !file.type.startsWith("image/")) return file;
 	if (file.type === "image/gif") return file;
-	if (file.size <= opts.targetMaxBytes) return file;
+	if (!heic && file.size <= opts.targetMaxBytes) return file;
 
 	const bitmap = await loadBitmap(file);
 	if (!bitmap) return file;
@@ -50,12 +56,9 @@ export async function compressImage(
 					return c;
 				})();
 
-	const ctx = (
-		canvas as HTMLCanvasElement | OffscreenCanvas
-	).getContext("2d") as
-		| CanvasRenderingContext2D
-		| OffscreenCanvasRenderingContext2D
-		| null;
+	const ctx = (canvas as HTMLCanvasElement | OffscreenCanvas).getContext(
+		"2d",
+	) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
 	if (!ctx) {
 		bitmap.close?.();
 		return file;
@@ -66,7 +69,7 @@ export async function compressImage(
 
 	const blob = await canvasToBlob(canvas, opts.quality);
 	if (!blob) return file;
-	if (blob.size >= file.size) return file;
+	if (!heic && blob.size >= file.size) return file;
 
 	const originalName = file.name.replace(/\.(heic|heif|png|webp)$/i, ".jpg");
 	const finalName = originalName.match(/\.jpg$/i)

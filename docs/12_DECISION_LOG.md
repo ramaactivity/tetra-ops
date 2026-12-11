@@ -2177,3 +2177,8 @@ mengirim ping MCP tiap 180 dtk dari tiap profil (±1.200/hari, ×2 dengan proxy)
 - `/api/mcp` mencari owner pelaku hanya untuk `tools/call` (ping & tools/list tanpa query DB).
 - Belum dikerjakan (di luar repo ini, butuh izin): `keepalive_interval` Hermes untuk MCP tetra-ops bisa dinaikkan karena
   server MCP stateless; job Hermes ke booth.tetraphoto.com tiap 1–2 menit memakai akun Vercel lain.
+- Lanjutan audit Supabase & R2 (12 Des 2026): DB 45 MB/500 MB, semua tabel public ber-RLS, R2 0,75 GB/10 GB.
+  `BotDownBanner` hanya membaca bot_status saat tab terlihat. `/api/berkas` cek izin lalu 302 ke URL R2 bertanda tangan
+  (1 jam, cache browser 50 menit) — isi file tidak lagi dialirkan lewat fungsi Vercel. `compressImage` selalu mengubah
+  HEIC ke JPEG (8 foto HEIC lolos karena jalan pintas ukuran; HEIC tidak tampil di Chrome). Usulan di luar repo: bot WA
+  memuat ulang setelan/aturan/kontak tiap 60 dtk (±0,7 GB egress/bulan) — cukup tiap 5 menit atau cek versi dulu.

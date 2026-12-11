@@ -85,10 +85,13 @@ export function BotDownBanner({
 	}, []);
 
 	// 60s timer: advance `now` (so staleness trips even with no new events) and
-	// re-read the row in case a realtime event was missed.
+	// re-read the row in case a realtime event was missed. Hanya saat tab
+	// terlihat (tab owner yang ditinggal terbuka dulu ikut membaca DB tiap menit,
+	// ±65 rb query); begitu tab dibuka lagi langsung dibaca sekali.
 	useEffect(() => {
 		const supabase = supabaseRef.current;
 		const tick = async () => {
+			if (document.visibilityState !== "visible") return;
 			setNow(Date.now());
 			const { data } = await supabase
 				.from("bot_status")
@@ -100,7 +103,11 @@ export function BotDownBanner({
 			}
 		};
 		const t = setInterval(tick, 60_000);
-		return () => clearInterval(t);
+		document.addEventListener("visibilitychange", tick);
+		return () => {
+			clearInterval(t);
+			document.removeEventListener("visibilitychange", tick);
+		};
 	}, []);
 
 	// On every health transition, let the server fan out / clear the alert.
