@@ -16,6 +16,7 @@ import type { DocItem, DocumentRow } from "@/lib/documents/types";
 import { cocokNomor } from "@/lib/events/penerima";
 import {
 	checkPayment,
+	issuePaymentDocs,
 	logPaymentCore,
 	offerPaymentDocsToOwner,
 	type PaymentType,
@@ -1359,6 +1360,42 @@ async function kirimTerimaKasih(
 			res.nominal,
 			nomor,
 		);
+}
+
+/**
+ * Dialog kirim "Konfirmasi & kirim" ditutup tanpa terkirim → dokumen bukti
+ * yang sudah tercatat ditawarkan ke owner, supaya kuitansi/nota lunas tidak
+ * menggantung tanpa terkirim maupun masuk Perlu persetujuan (Filbert 11 Des).
+ */
+export async function tawarkanDokumenDraft(
+	draftId: string,
+	actorId: string,
+): Promise<boolean> {
+	const admin = createAdminClient();
+	const { data } = await admin
+		.from("payment_drafts")
+		.select("*")
+		.eq("id", draftId)
+		.maybeSingle();
+	const d = data as DraftRow | null;
+	if (!d?.payment_id || d.status !== "tercatat") return false;
+	const { data: p } = await admin
+		.from("payments")
+		.select("event_id, payment_type")
+		.eq("id", d.payment_id)
+		.maybeSingle();
+	if (!p?.event_id) return false;
+	// Idempoten: mengembalikan dokumen yang sudah terbit saat posting.
+	const issued = await issuePaymentDocs(p.event_id, d.payment_id, actorId);
+	await tawarkanKeOwner(d, p.event_id, {
+		paymentId: d.payment_id,
+		docs: issued.docs,
+		lunas: issued.lunas,
+		sisaSesudah: issued.remaining,
+		paymentType: p.payment_type as PaymentType,
+		nominal: d.nominal ?? 0,
+	});
+	return issued.docs.length > 0;
 }
 
 /**

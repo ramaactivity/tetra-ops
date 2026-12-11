@@ -15,6 +15,7 @@ import {
 	konfirmasiCore,
 	sisaTagihan,
 	targetForEvent,
+	tawarkanDokumenDraft,
 	uploadBuktiPrivat,
 } from "@/lib/payment-drafts/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -91,6 +92,19 @@ export async function konfirmasiDraft(
 	);
 	if (res.ok) revalidate(d);
 	return res;
+}
+
+/**
+ * Dialog kirim terima kasih ditutup tanpa terkirim → dokumennya masuk
+ * Dokumen › Perlu persetujuan (+ kartu Telegram), tidak menggantung.
+ */
+export async function tawarkanDokumenBukti(
+	id: string,
+): Promise<{ ok: boolean }> {
+	const me = await requireOwnerLevel();
+	const ok = await tawarkanDokumenDraft(id, me.profile.id);
+	revalidatePath("/finance/dokumen");
+	return { ok };
 }
 
 export type DraftEdit = {

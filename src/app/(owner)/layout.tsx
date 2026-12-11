@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { DialogKirimHost } from "@/components/documents/send-to-client";
 import { OwnerBottomNav } from "@/components/layouts/owner-bottom-nav";
 import { OwnerSidebar } from "@/components/layouts/owner-sidebar";
 import { OwnerTopBar } from "@/components/layouts/owner-topbar";
@@ -122,6 +123,7 @@ export default async function OwnerLayout({
 				theme={theme}
 			/>
 			<InstallPrompt />
+			<DialogKirimHost />
 		</div>
 	);
 }

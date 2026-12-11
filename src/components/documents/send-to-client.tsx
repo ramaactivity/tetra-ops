@@ -11,7 +11,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	useTransition,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
@@ -105,17 +111,73 @@ export function SendToClientButton({
  * Dialog kirim (pesan bisa disunting + pilih penerima). Dipakai tombol di
  * dokumen dan "Konfirmasi & kirim terima kasih" di Uang Masuk (Rama 10 Des).
  */
+type KirimNanti = {
+	docId: string;
+	nomor: string | null;
+	/** Dipanggil saat dialog ditutup; false = belum terkirim. */
+	onSelesai?: (terkirim: boolean) => void;
+};
+let kirimNanti: KirimNanti | null = null;
+const kirimSubs = new Set<() => void>();
+function setKirimNanti(k: KirimNanti | null) {
+	kirimNanti = k;
+	for (const f of kirimSubs) f();
+}
+
+/**
+ * Buka dialog kirim lewat host di layout owner. Dipakai pemanggil yang bisa
+ * hilang setelah refresh (baris Uang Masuk pindah ke "Sudah diproses" begitu
+ * masuk buku) — dialog yang dirender di baris itu ikut tertutup (11 Des).
+ */
+export function bukaDialogKirim(k: KirimNanti) {
+	setKirimNanti(k);
+}
+
+export function DialogKirimHost() {
+	const k = useSyncExternalStore(
+		(cb) => {
+			kirimSubs.add(cb);
+			return () => kirimSubs.delete(cb);
+		},
+		() => kirimNanti,
+		() => null,
+	);
+	const terkirim = useRef(false);
+	if (!k) return null;
+	return (
+		<SendToClientDialog
+			key={k.docId}
+			documentId={k.docId}
+			nomorAwal={k.nomor}
+			open
+			onTerkirim={() => {
+				terkirim.current = true;
+			}}
+			onOpenChange={(o) => {
+				if (o) return;
+				const t = terkirim.current;
+				terkirim.current = false;
+				setKirimNanti(null);
+				k.onSelesai?.(t);
+			}}
+		/>
+	);
+}
+
 export function SendToClientDialog({
 	documentId: id,
 	open,
 	onOpenChange: setOpen,
 	nomorAwal,
+	onTerkirim,
 }: {
 	documentId: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** Tujuan bawaan (mis. pengirim bukti transfer); kosong = aturan dokumen. */
 	nomorAwal?: string | null;
+	/** Terkirim atau sudah di antrean bot (bukan gagal). */
+	onTerkirim?: () => void;
 }) {
 	const router = useRouter();
 	const [pesan, setPesan] = useState("");
@@ -181,6 +243,7 @@ export function SendToClientDialog({
 			if (res.status === "terkirim") toast.success(res.message);
 			else if (res.status === "gagal") toast.error(res.message);
 			else toast.info(res.message);
+			if (res.status !== "gagal") onTerkirim?.();
 			setOpen(false);
 			router.refresh();
 		});

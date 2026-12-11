@@ -6,6 +6,14 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-11 — fix dialog kirim terima kasih Uang Masuk hilang sekejap:** dialog dulu dirender di baris
+> bukti; `revalidate` di `konfirmasiDraft` memindah baris ke "Sudah diproses" (dan seksi "Perlu dicek" hilang kalau
+> kosong) → dialog ikut unmount, dokumen tidak terkirim DAN tidak ditawarkan (Filbert & Yuli NOTA-TP-05-11122026 +
+> KWT-TP-09 menggantung). Sekarang `bukaDialogKirim()` + `<DialogKirimHost/>` di `(owner)/layout.tsx` (store modul,
+> tahan refresh/navigasi; diuji headless). Tutup tanpa terkirim/gagal → `tawarkanDokumenBukti` → `tawarkanDokumenDraft`
+> (issuePaymentDocs idempoten → tawarkanKeOwner: Perlu persetujuan + kartu Telegram). Nota Filbert dikirim manual
+> oleh Rama dari halaman dokumen.
+>
 > **Update 2026-12-10 (3) — "Konfirmasi & kirim terima kasih" bisa sunting pesan LIVE (e42e18e1):** `SendToClientDialog`
 > dipisah dari `SendToClientButton` (send-to-client.tsx) dan dipakai Uang Masuk/Booking Masuk. `konfirmasiDraft(kirim)` →
 > `konfirmasiCore({editDulu})` → `PostOpts.editDulu` mengumpulkan dokumen terima kasih (nota lunas / kuitansi) tanpa

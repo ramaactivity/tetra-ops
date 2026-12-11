@@ -3,7 +3,7 @@
 import { Check, ImageUp, Loader2, Pencil, Send, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { SendToClientDialog } from "@/components/documents/send-to-client";
+import { bukaDialogKirim } from "@/components/documents/send-to-client";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -26,6 +26,7 @@ import {
 	konfirmasiDraft,
 	pilihanEventDraft,
 	tandaiBukanEvent,
+	tawarkanDokumenBukti,
 	ubahDraft,
 } from "@/lib/actions/payment-drafts";
 import { compressImage } from "@/lib/crew/image-compression";
@@ -160,11 +161,6 @@ function DraftRow({
 	const confirm = useConfirm();
 	const [pending, start] = useTransition();
 	const [dialog, setDialog] = useState<"konfirmasi" | "ubah" | null>(null);
-	// "Konfirmasi & kirim": dokumen terima kasih dibuka di dialog kirim yang sama dengan invoice/quotation.
-	const [kirimDoc, setKirimDoc] = useState<{
-		docId: string;
-		nomor: string | null;
-	} | null>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const open = d.status === "menunggu" || d.status === "disetujui";
 	const st = d.keWeb
@@ -421,22 +417,6 @@ function DraftRow({
 					banks={banks}
 					hasEvent={hasEvent}
 					onClose={() => setDialog(null)}
-					onKirim={(k) => {
-						setDialog(null);
-						setKirimDoc(k);
-					}}
-				/>
-			) : null}
-			{kirimDoc ? (
-				<SendToClientDialog
-					documentId={kirimDoc.docId}
-					nomorAwal={kirimDoc.nomor}
-					open
-					onOpenChange={(o) => {
-						if (o) return;
-						setKirimDoc(null);
-						router.refresh();
-					}}
 				/>
 			) : null}
 			{dialog === "ubah" ? (
@@ -451,14 +431,11 @@ function KonfirmasiDialog({
 	banks,
 	hasEvent,
 	onClose,
-	onKirim,
 }: {
 	d: DraftView;
 	banks: BankOption[];
 	hasEvent: boolean;
 	onClose: () => void;
-	/** Sudah masuk buku → buka dialog kirim untuk dokumen ini. */
-	onKirim: (k: { docId: string; nomor: string | null }) => void;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -483,9 +460,22 @@ function KonfirmasiDialog({
 			}
 			if (!res.ok) return void toast.error(res.error ?? res.warning);
 			if (res.kirimDoc) {
-				// Belum refresh: baris ini pindah ke "Sudah diproses" dan dialog kirim ikut tertutup.
+				// Dialog kirim di host layout: baris ini pindah ke "Sudah diproses" begitu halaman refresh.
 				toast.success(`Masuk buku — periksa pesan ${dokumen} lalu Kirim`);
-				onKirim(res.kirimDoc);
+				onClose();
+				bukaDialogKirim({
+					...res.kirimDoc,
+					onSelesai: (terkirim) => {
+						if (terkirim) return;
+						void tawarkanDokumenBukti(d.id).then((r) =>
+							toast.info(
+								r.ok
+									? `Belum terkirim — ${dokumen} menunggu di Dokumen › Perlu persetujuan`
+									: `Belum terkirim — kirim ${dokumen} dari halaman pembayaran event`,
+							),
+						);
+					},
+				});
 				return;
 			}
 			toast.success(
