@@ -6,9 +6,9 @@ import {
 	Image as ImageIcon,
 	MapPin,
 } from "lucide-react";
-import Link from "next/link";
 import { EventStatusBadge } from "@/components/badges/status-badge";
 import { NeedsRekapSection } from "@/components/rekap/needs-rekap-section";
+import Link from "@/components/ui/intent-link";
 import {
 	AppHeader,
 	AppScreen,

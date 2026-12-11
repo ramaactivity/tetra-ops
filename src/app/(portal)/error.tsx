@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
+import Link from "@/components/ui/intent-link";
 
 /**
  * Error halaman klien (booking + dashboard). Tanpa ini klien melihat error admin "Tetra Ops ngga bisa load"

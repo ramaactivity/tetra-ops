@@ -13,9 +13,9 @@ import {
 	StickyNote,
 	Users,
 } from "lucide-react";
-import Link from "next/link";
 import type * as React from "react";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { CHANNEL_TYPE_LABELS, formatDateID, formatRupiah } from "@/lib/format";
 import {
 	formatScheduleInline,

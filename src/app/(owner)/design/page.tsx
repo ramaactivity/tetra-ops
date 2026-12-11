@@ -8,7 +8,6 @@ import {
 	Palette,
 	Plus,
 } from "lucide-react";
-import Link from "next/link";
 import { DesignFilterBar } from "@/components/event-design/design-filter-bar";
 import { DesignStatusSelect } from "@/components/event-design/design-status-select";
 import { Container } from "@/components/layout/container";
@@ -17,6 +16,7 @@ import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import type { AssetType } from "@/lib/event-assets/types";
 import {
 	DESIGN_STATUS_VALUES,

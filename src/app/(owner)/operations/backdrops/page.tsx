@@ -5,7 +5,6 @@ import {
 	Plus,
 	Tag,
 } from "lucide-react";
-import Link from "next/link";
 import {
 	type BackdropRow,
 	BackdropsExplorer,
@@ -14,6 +13,7 @@ import { type StatItem, StatRow } from "@/components/catalog/stat-tile";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function BackdropsListPage() {

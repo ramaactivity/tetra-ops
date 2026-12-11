@@ -1,5 +1,4 @@
 import { Clock, FileSpreadsheet, Mail } from "lucide-react";
-import Link from "next/link";
 import { ApproveCrew } from "@/components/crew/approve-crew";
 import { EditCrewDrawer } from "@/components/crew/edit-crew-drawer";
 import { InvitationDeleteButton } from "@/components/crew/invitation-row-actions";
@@ -13,6 +12,7 @@ import { SectionHeader } from "@/components/layout/section-header";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import {
 	Table,
 	TableBody,

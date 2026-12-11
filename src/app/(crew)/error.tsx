@@ -1,10 +1,10 @@
 "use client";
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import Link from "next/link";
 import { useEffect } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 
 export default function CrewError({
 	error,

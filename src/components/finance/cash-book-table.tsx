@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowRight, Download } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import type { CashBookRow } from "@/lib/finance/cash-book";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Download } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { StatusChip, type StatusTone } from "@/components/ui/mobile";
 import { computeTotals } from "@/lib/documents/totals";
 import {

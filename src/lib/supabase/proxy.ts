@@ -78,7 +78,8 @@ export async function updateSession(request: NextRequest) {
 	// gates like isAuthorizedCron / isAuthorizedBot). Bouncing them to the HTML
 	// /login page is wrong — a session-less caller (Vercel cron, the WA bot)
 	// would get a 307 to HTML instead of a JSON 401. Let them through; the
-	// handler decides. Session cookies are still refreshed above.
+	// handler decides. (Sejak 12 Des 2026 matcher di src/proxy.ts melewatkan
+	// /api/ sama sekali — cabang ini jaring pengaman kalau matcher berubah.)
 	const isApi = path.startsWith("/api/");
 
 	// Dua domain, satu aplikasi (DR-036, DR-037):

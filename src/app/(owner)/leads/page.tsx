@@ -8,7 +8,6 @@ import {
 	Settings2,
 	Users,
 } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { LeadsFilterBar } from "@/components/leads/leads-filter-bar";
@@ -25,6 +24,7 @@ import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isoDateWIB, shiftISODate, todayWIB } from "@/lib/dates";
 import {

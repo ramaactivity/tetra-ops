@@ -1,5 +1,4 @@
 import { CalendarClock, Clock, MessageCircle, Users } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import {
@@ -19,6 +18,7 @@ import {
 import { LeadsTabs } from "@/components/leads/leads-tabs";
 import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
+import Link from "@/components/ui/intent-link";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";

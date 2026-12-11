@@ -1,9 +1,9 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import Link from "next/link";
 import { ArchiveItemButton } from "@/components/items/archive-button";
 import { Badge } from "@/components/ui/badge";
+import Link from "@/components/ui/intent-link";
 import {
 	ResponsiveTable,
 	type ResponsiveTableColumn,

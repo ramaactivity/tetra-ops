@@ -1,9 +1,9 @@
 import { Handshake, X } from "lucide-react";
-import Link from "next/link";
 import type { CommissionBankOption } from "@/components/finance/commissions/commission-pay-dialog";
 import { CommissionsExplorer } from "@/components/finance/commissions/commissions-explorer";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
+import Link from "@/components/ui/intent-link";
 import { getCommissionsOverview } from "@/lib/finance/commissions-data";
 import { formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";

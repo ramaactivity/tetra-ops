@@ -13,7 +13,6 @@ import {
 	ShoppingCart,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArchiveItemButton } from "@/components/items/archive-button";
@@ -21,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
 	ResponsiveTable,

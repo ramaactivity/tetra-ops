@@ -2157,3 +2157,23 @@ Studio Konten (repo konten IG) minta API, bukan MCP (dipanggil skrip `scripts/te
 - Pembukuan tidak berubah: satu jurnal per event, biaya admin dibagi rata, bukti menempel ke semua event. Rincian untuk
   crew menyebut tanggal per event kalau beda hari.
 - Server (`payCrewFeesSekalian`, `aturFeeGabungan`) tidak lagi menolak beda tanggal; tetap satu crew + cek semua event dulu.
+
+## DR-101: Hemat kuota Vercel — prefetch saat ada niat, proxy tidak di /api (audit 12 Des 2026)
+
+**Pemutus:** Rama ("audit mendalam, efektifkan dan perbaiki serta tingkatkan").
+
+**Temuan (data asli).** tetra-ops = 97% pemanggilan fungsi di team Vercel (±8.400/hari, 26% kuota Hobby). Ukur lokal
+(`next start` + headless): satu kali buka halaman owner = 58–66 request prefetch (sidebar ±50 link + baris acara + kartu),
+tiap request ×2 di Vercel karena proxy tercatat sebagai fungsi tersendiri (`serverless-middleware` di log). Hermes
+mengirim ping MCP tiap 180 dtk dari tiap profil (±1.200/hari, ×2 dengan proxy). Banner bot memanggil server action
+`reportBotHealth` di setiap halaman walau bot sehat.
+
+**Keputusan.**
+- Semua `<Link>` memakai `@/components/ui/intent-link` (prefetch saat hover/sentuh/fokus, pola resmi Next
+  "Hover-triggered prefetch"). Hasil ukur: buka Dashboard/Operations 66/58 → 1 request; hover memicu prefetch, klik/tap
+  tetap pindah halaman. Link baru WAJIB impor dari intent-link, bukan `next/link`.
+- `src/proxy.ts` matcher melewatkan `/api/` — route API sudah cek izin sendiri dan bisa menyegarkan cookie sendiri.
+- `BotDownBanner` hanya melapor saat bot mati atau untuk membersihkan `alert_notified_at` lama (layout membaca kolomnya).
+- `/api/mcp` mencari owner pelaku hanya untuk `tools/call` (ping & tools/list tanpa query DB).
+- Belum dikerjakan (di luar repo ini, butuh izin): `keepalive_interval` Hermes untuk MCP tetra-ops bisa dinaikkan karena
+  server MCP stateless; job Hermes ke booth.tetraphoto.com tiap 1–2 menit memakai akun Vercel lain.

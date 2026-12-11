@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 
 export type CoaMeta = {

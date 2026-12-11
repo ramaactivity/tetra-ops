@@ -6,11 +6,11 @@ import {
 	Settings as SettingsIcon,
 	Warehouse,
 } from "lucide-react";
-import Link from "next/link";
 import { SectionHeader } from "@/components/layout/section-header";
 import { ToggleRuleEnabledButton } from "@/components/notification-rules/toggle-enabled-button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { createClient } from "@/lib/supabase/server";
 
 type RuleRow = {

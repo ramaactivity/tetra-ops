@@ -1,8 +1,8 @@
 import { CheckCircle2 } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CutoffWizard } from "@/components/cutoff/wizard";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import type { CutoffBankOption, CutoffItemOption } from "@/lib/cutoff/types";
 import { isDriveConfigured } from "@/lib/drive/client";

@@ -1,9 +1,10 @@
 "use client";
 
 import { Archive, Pencil } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import Link from "@/components/ui/intent-link";
 import {
 	Sheet,
 	SheetContent,
@@ -11,7 +12,6 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
 import { archiveItem } from "@/lib/actions/items";
 import { formatRupiah } from "@/lib/format";

@@ -1,13 +1,13 @@
 "use client";
 
 import { CalendarDays, Receipt } from "lucide-react";
-import Link from "next/link";
 import { PaymentStatusBadge } from "@/components/badges/status-badge";
 import {
 	SendWhatsAppButton,
 	type WhatsAppTemplate,
 } from "@/components/booking/send-wa-button";
 import { DocumentMenu } from "@/components/documents/document-menu";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

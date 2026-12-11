@@ -57,9 +57,12 @@ export async function POST(req: NextRequest) {
 			role: "owner",
 			todayISO: isoDateUTC(wibNow()),
 			surface: "mcp",
-			actorId: owner
-				? ((await resolveOwnerActorId(supabase)) ?? undefined)
-				: undefined,
+			// Pelaku hanya dibutuhkan tools/call; ping keepalive Hermes (tiap 3
+			// menit) & tools/list tidak perlu query users.
+			actorId:
+				owner && (body as { method?: unknown } | null)?.method === "tools/call"
+					? ((await resolveOwnerActorId(supabase)) ?? undefined)
+					: undefined,
 		},
 	);
 

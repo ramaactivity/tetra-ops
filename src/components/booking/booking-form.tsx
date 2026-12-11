@@ -13,7 +13,6 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import type { NavItem } from "@/components/booking/_shared/section-nav";
@@ -23,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { MoneyInput } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { RupiahInput } from "@/components/ui/rupiah-input";
 import { Switch } from "@/components/ui/switch";

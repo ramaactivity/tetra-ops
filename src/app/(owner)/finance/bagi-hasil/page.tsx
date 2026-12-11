@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AmountRow } from "@/components/finance/money-ui";
 import { PatunganDialog } from "@/components/finance/patungan-dialog";
@@ -6,6 +5,7 @@ import { WithdrawalButton } from "@/components/finance/withdrawal-button";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { RekapCard } from "@/components/rekap/rekap-ui";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isoDateWIB } from "@/lib/dates";
 import {

@@ -7,7 +7,6 @@ import {
 	MessageCircle,
 	Users,
 } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { KpiRow } from "@/components/operations/_shared/kpi-row";
@@ -21,6 +20,7 @@ import {
 } from "@/components/reminders/buckets";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { unitCountOf, withUnits } from "@/lib/events/spots";
 import { formatDateID, formatRupiah } from "@/lib/format";

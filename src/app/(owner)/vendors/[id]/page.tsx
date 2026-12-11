@@ -8,11 +8,11 @@ import {
 	Pencil,
 	UserPlus,
 } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatRow } from "@/components/catalog/stat-tile";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
+import Link from "@/components/ui/intent-link";
 import { TabNav } from "@/components/ui/tab-nav";
 import { VendorFeatures } from "@/components/vendors/vendor-features";
 import {

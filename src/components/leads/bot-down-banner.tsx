@@ -1,8 +1,8 @@
 "use client";
 
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "@/components/ui/intent-link";
 import { reportBotHealth } from "@/lib/actions/bot-health-alert";
 import { type BotHealthInput, botHealth } from "@/lib/bot-health";
 import { createClient } from "@/lib/supabase/client";
@@ -17,11 +17,22 @@ import { createClient } from "@/lib/supabase/client";
  * silent death surfaces within ~5 min. On every health transition it pings
  * reportBotHealth() (server-deduped) to fan out the in-app notif + web push.
  */
-export function BotDownBanner({ initial }: { initial: BotHealthInput }) {
+export function BotDownBanner({
+	initial,
+	alerted = false,
+}: {
+	initial: BotHealthInput;
+	/** bot_status.alert_notified_at terisi — perlu dibersihkan saat bot sehat. */
+	alerted?: boolean;
+}) {
 	const [status, setStatus] = useState<BotHealthInput>(initial);
 	const [now, setNow] = useState(() => Date.now());
 	const supabaseRef = useRef(createClient());
-	const lastReportedOk = useRef<boolean | null>(null);
+	// Dulu null → reportBotHealth (server action) dipanggil di SETIAP halaman
+	// walau bot sehat. Sekarang: sehat & belum pernah alert = tidak ada yang
+	// perlu dilaporkan; laporan baru jalan saat bot mati, atau sekali untuk
+	// membersihkan tanda alert lama.
+	const lastReportedOk = useRef<boolean | null>(alerted ? null : true);
 
 	const health = useMemo(() => botHealth(status, now), [status, now]);
 
@@ -92,8 +103,8 @@ export function BotDownBanner({ initial }: { initial: BotHealthInput }) {
 		return () => clearInterval(t);
 	}, []);
 
-	// On every health transition (and on mount), let the server fan out / clear
-	// the alert. Server dedups, so a redundant call is harmless.
+	// On every health transition, let the server fan out / clear the alert.
+	// Server dedups, so a redundant call is harmless.
 	useEffect(() => {
 		if (lastReportedOk.current === health.ok) return;
 		lastReportedOk.current = health.ok;

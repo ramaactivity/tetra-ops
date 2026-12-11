@@ -5,13 +5,13 @@ import {
 	ChevronRight,
 	Info,
 } from "lucide-react";
-import Link from "next/link";
 import {
 	DismissButton,
 	MarkAllReadButton,
 	MarkReadButton,
 } from "@/components/notifications/notification-row-actions";
 import { PushPrompt } from "@/components/push/push-prompt";
+import Link from "@/components/ui/intent-link";
 import { AppHeader, AppScreen } from "@/components/ui/mobile";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { timeAgo } from "@/lib/dates";

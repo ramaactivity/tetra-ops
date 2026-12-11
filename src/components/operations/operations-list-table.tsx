@@ -12,11 +12,11 @@ import {
 	Package2,
 	Tag,
 } from "lucide-react";
-import Link from "next/link";
 import {
 	EventStatusDot,
 	PaymentStatusDot,
 } from "@/components/badges/status-badge";
+import Link from "@/components/ui/intent-link";
 import { CrewAvatar } from "@/components/ui/mobile";
 import { CHANNEL_TYPE_LABELS, formatDateID, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";

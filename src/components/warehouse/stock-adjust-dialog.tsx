@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, ShoppingCart, Sliders, X } from "lucide-react";
-import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { Combobox } from "@/components/ui/combobox";
 import {
@@ -15,6 +14,7 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog";
 import { NumberField, TextareaField } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import {
 	addStockMovement,

@@ -1,12 +1,12 @@
 "use client";
 
 import { PiggyBank, ScrollText } from "lucide-react";
-import Link from "next/link";
 import {
 	type CatalogColumn,
 	CatalogExplorer,
 } from "@/components/catalog/catalog-explorer";
 import { EditLink, iconActionClass } from "@/components/catalog/form-kit";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ToggleActiveButton } from "./toggle-active-button";

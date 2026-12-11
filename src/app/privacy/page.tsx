@@ -1,6 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 
 export const metadata = {
 	title: "Privacy Policy — Tetra Ops",

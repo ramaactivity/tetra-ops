@@ -7,7 +7,6 @@ import {
 	Plus,
 	Wallet2,
 } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ItemCreatedToast } from "@/components/items/item-created-toast";
 import { Container } from "@/components/layout/container";
@@ -15,6 +14,7 @@ import { SectionHeader } from "@/components/layout/section-header";
 import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { AdvancedLanding } from "@/components/warehouse/advanced/advanced-landing";
 import {
 	type BundleRow,

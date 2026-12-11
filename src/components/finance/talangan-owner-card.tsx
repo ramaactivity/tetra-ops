@@ -1,7 +1,6 @@
 "use client";
 
 import { Paperclip, Undo2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -9,7 +8,9 @@ import { AdminFeeChips } from "@/components/finance/admin-fee-chips";
 import { CatatTalanganOwner } from "@/components/finance/catat-talangan-owner";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
+import Link from "@/components/ui/intent-link";
 import { NativeSelect } from "@/components/ui/native-select";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import {
 	batalBayarTalangan,
 	bayarTalanganOwner,
@@ -18,7 +19,6 @@ import {
 import { formatRupiah } from "@/lib/format";
 import { labelItem } from "@/lib/rekap/uang-jalan";
 import type { TalanganOwnerSaldo } from "@/lib/rekap/uang-jalan-db";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 type Account = { code: string; name: string; balance?: number };
 

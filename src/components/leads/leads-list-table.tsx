@@ -1,9 +1,9 @@
 "use client";
 
 import { CheckCheck, ChevronDown, Eye } from "lucide-react";
-import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import Link from "@/components/ui/intent-link";
 import type { LeadContactWithStage } from "@/lib/leads/contacts";
 import type { FollowupState } from "@/lib/leads/followup-types";
 import { ContactPhone } from "./contact-phone";

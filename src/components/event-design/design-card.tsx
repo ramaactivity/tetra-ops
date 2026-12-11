@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowRight, Download, ExternalLink, Palette } from "lucide-react";
-import Link from "next/link";
 import { useActionState } from "react";
 import { DesignStatusSelect } from "@/components/event-design/design-status-select";
+import Link from "@/components/ui/intent-link";
 import {
 	addDesignLink,
 	type DesignFormState,

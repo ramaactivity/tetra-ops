@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, ChevronLeft, Pencil } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { RupiahInput } from "@/components/ui/rupiah-input";
 import { cn } from "@/lib/utils";
 

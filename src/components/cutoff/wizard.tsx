@@ -12,11 +12,11 @@ import {
 	PackageOpen,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { MoneyInput, NumberField } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import {
 	backupCutoffToDrive,

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import type { AccountAggregate } from "./trial-balance-table";
 

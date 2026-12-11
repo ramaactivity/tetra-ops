@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { useUnreadNotifications } from "@/lib/use-unread-notifications";
 
 /**

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

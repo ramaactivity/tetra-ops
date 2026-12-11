@@ -6,13 +6,13 @@ import {
 	TrendingDown,
 	TrendingUp,
 } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type * as React from "react";
 import { MonthSwitcher } from "@/components/finance/monthly/month-switcher";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { InfoHint } from "@/components/ui/info-hint";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import {
 	type CashMoveRow,

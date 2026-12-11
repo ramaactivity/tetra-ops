@@ -9,7 +9,6 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { InboxBanner } from "@/components/booking-inbox/inbox-banner";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
@@ -25,6 +24,7 @@ import {
 import { OperationsViewSwitcher } from "@/components/operations/view-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { Fab } from "@/components/ui/mobile";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";

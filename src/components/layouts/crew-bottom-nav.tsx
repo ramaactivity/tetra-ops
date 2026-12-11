@@ -7,8 +7,8 @@ import {
 	Package2,
 	User,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Link from "@/components/ui/intent-link";
 import { useHaptics } from "@/lib/use-haptics";
 import { cn } from "@/lib/utils";
 

@@ -1,9 +1,9 @@
 import { MessageCircle, Pencil, Plus } from "lucide-react";
-import Link from "next/link";
 import { SectionHeader } from "@/components/layout/section-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import {
 	Table,
 	TableBody,

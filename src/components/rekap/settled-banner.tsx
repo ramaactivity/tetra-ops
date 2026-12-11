@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, FileText, Lock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { ReopenButton } from "./reopen-button";
 
 type Props = {

@@ -8,7 +8,6 @@ import {
 	MessageCircle,
 	Send,
 } from "lucide-react";
-import Link from "next/link";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { PaymentStatusBadge } from "@/components/badges/status-badge";
 import {
@@ -17,6 +16,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import Link from "@/components/ui/intent-link";
 import { logReminderSent, logRemindersBatch } from "@/lib/actions/reminders";
 import { cn } from "@/lib/utils";
 import { substituteVariables, whatsappUrl } from "@/lib/whatsapp";

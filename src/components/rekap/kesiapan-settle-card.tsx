@@ -4,8 +4,8 @@ import {
 	CircleDot,
 	ClipboardCheck,
 } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import type { Cek } from "@/lib/rekap/kesiapan";
 import { RekapCard, SectionHeader } from "./rekap-ui";

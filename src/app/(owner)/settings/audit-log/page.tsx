@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
-import Link from "next/link";
 import { AuditFilterBar } from "@/components/audit-log/audit-filter-bar";
 import {
 	AuditListTable,
@@ -7,6 +6,7 @@ import {
 } from "@/components/audit-log/audit-list-table";
 import { SectionHeader } from "@/components/layout/section-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 50;

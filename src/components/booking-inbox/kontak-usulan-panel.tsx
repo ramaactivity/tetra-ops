@@ -1,12 +1,12 @@
 "use client";
 
 import { Loader2, UserRoundPlus } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import {
 	batalkanBukanKlien,

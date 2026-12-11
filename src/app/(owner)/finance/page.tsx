@@ -7,7 +7,6 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import type * as React from "react";
 import { CatatLauncher } from "@/components/finance/catat/catat-launcher";
 import { SubGroup, SummaryTile } from "@/components/finance/money-ui";
@@ -24,6 +23,7 @@ import {
 	RekapCard,
 	SectionHeader as SectionHeader2,
 } from "@/components/rekap/rekap-ui";
+import Link from "@/components/ui/intent-link";
 import { todayWIB } from "@/lib/dates";
 import { fetchAllJournalLines } from "@/lib/finance/balance-guard";
 import { loadCashAccounts } from "@/lib/finance/cash-accounts";

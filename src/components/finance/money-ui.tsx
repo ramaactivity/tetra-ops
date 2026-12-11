@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowDownLeft, ArrowUpRight, ChevronDown } from "lucide-react";
-import Link from "next/link";
 import type * as React from "react";
 import { useState } from "react";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah, formatSignedRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

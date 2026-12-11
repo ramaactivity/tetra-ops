@@ -11,7 +11,6 @@ import {
 	PackageSearch,
 	Wallet2,
 } from "lucide-react";
-import Link from "next/link";
 import { ExportCsvButton } from "@/components/finance/persediaan/export-csv-button";
 import { RollforwardTable } from "@/components/finance/persediaan/rollforward-table";
 import { Container } from "@/components/layout/container";
@@ -20,6 +19,7 @@ import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { TabNav } from "@/components/ui/tab-nav";
 import {
 	computeRollforward,

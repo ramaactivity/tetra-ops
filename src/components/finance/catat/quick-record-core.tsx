@@ -11,7 +11,6 @@ import {
 	Repeat2,
 	X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
 	useActionState,
@@ -25,6 +24,7 @@ import {
 import { Combobox } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { MoneyInput, TextField } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { toast } from "@/components/ui/toaster";

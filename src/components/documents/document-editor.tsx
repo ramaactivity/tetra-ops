@@ -23,7 +23,6 @@ import {
 	Trash2,
 	X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
 	useCallback,
@@ -54,6 +53,7 @@ import {
 	PhoneInput,
 	TextField,
 } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { NativeSelect } from "@/components/ui/native-select";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { Switch } from "@/components/ui/switch";

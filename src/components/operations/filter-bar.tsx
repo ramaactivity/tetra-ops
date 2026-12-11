@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowDownUp, Handshake, Users, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EVENT_STATUS_LABELS } from "@/lib/format";

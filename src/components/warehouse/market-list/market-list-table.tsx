@@ -8,20 +8,20 @@ import {
 	Trash2,
 	Truck,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
-import { cn } from "@/lib/utils";
-import { formatRupiah } from "@/lib/format";
 import {
 	deleteSupplierPrice,
 	setPrimarySupplierPrice,
 } from "@/lib/actions/suppliers";
+import { formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { MarketEntryDialog } from "./market-entry-dialog";
 
 type SubTab = "items" | "suppliers";

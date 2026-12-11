@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, MoreHorizontal, Pencil, Plus, Receipt } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CatatLauncher } from "@/components/finance/catat/catat-launcher";
@@ -25,6 +24,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoneyInput, TextField } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { StatusChip } from "@/components/ui/mobile";
 import { toast } from "@/components/ui/toaster";
 import {

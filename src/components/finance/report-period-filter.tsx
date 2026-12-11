@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { MonthSwitcher } from "@/components/finance/monthly/month-switcher";
+import Link from "@/components/ui/intent-link";
 import { PERIOD_PRESETS, type ReportPeriod } from "@/lib/finance/report-period";
 import { cn } from "@/lib/utils";
 

@@ -1,5 +1,4 @@
 import { Archive, FileText } from "lucide-react";
-import Link from "next/link";
 import { NotaFilterBar } from "@/components/arsip-nota/nota-filter-bar";
 import { NotaManualTable } from "@/components/arsip-nota/nota-manual-table";
 import { NotaSistemTable } from "@/components/arsip-nota/nota-sistem-table";
@@ -8,6 +7,7 @@ import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { StatCard } from "@/components/ui/stat-card";
 import {
 	type ManualNotaRow,

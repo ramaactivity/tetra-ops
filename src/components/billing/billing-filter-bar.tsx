@@ -1,11 +1,11 @@
 "use client";
 
 import { X } from "lucide-react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { cn } from "@/lib/utils";
 

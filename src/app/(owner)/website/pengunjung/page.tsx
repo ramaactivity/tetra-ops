@@ -1,11 +1,11 @@
 import { Eye, MessageCircle, TrendingUp, Users } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { ambilArtikelWebsite } from "@/lib/seo/seo";
 import { createAdminClient } from "@/lib/supabase/admin";

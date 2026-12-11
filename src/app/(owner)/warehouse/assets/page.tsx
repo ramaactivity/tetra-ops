@@ -1,5 +1,4 @@
 import { Camera, CopyPlus, Pencil, Plus } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { KpiRow } from "@/components/operations/_shared/kpi-row";
@@ -7,6 +6,7 @@ import { KpiCard } from "@/components/operations/kpi-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { DisposeAssetDialog } from "@/components/warehouse/assets/dispose-asset-dialog";
 import { formatRupiah } from "@/lib/format";
 import { computeDepreciation } from "@/lib/inventory/depreciation";

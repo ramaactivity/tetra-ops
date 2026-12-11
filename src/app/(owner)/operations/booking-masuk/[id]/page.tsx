@@ -1,5 +1,4 @@
 import { ArrowUpRight, MessageCircle } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type {
 	BackdropOption,
@@ -17,6 +16,7 @@ import { BotUpdatesPanel } from "@/components/events/bot-updates-panel";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
 import { DpDraftsSection } from "@/components/payment-drafts/dp-drafts-section";
+import Link from "@/components/ui/intent-link";
 import { loadClientDocs } from "@/lib/booking-inbox/client-docs";
 import {
 	INBOX_DATA_KEYS,

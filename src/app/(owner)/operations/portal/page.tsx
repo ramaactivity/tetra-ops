@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { BookingSummary, WebQueue } from "@/components/portal/web-queue";
+import Link from "@/components/ui/intent-link";
 import { formatDateID, formatRupiah } from "@/lib/format";
 import { BOOKING_ANTREAN_COLS, keAntrean } from "@/lib/portal/antrean";
 import { createClient } from "@/lib/supabase/server";

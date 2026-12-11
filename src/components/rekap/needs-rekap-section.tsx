@@ -1,5 +1,5 @@
 import { AlertCircle, ChevronRight, MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { todayWIB } from "@/lib/dates";
 import { formatDateID } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";

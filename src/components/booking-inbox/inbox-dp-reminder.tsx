@@ -1,7 +1,7 @@
 import { BadgeDollarSign } from "lucide-react";
-import Link from "next/link";
 import { LogPaymentDialog } from "@/components/billing/log-payment-dialog";
 import type { BankAccountOption } from "@/components/billing/payment-form";
+import Link from "@/components/ui/intent-link";
 import { todayWIB } from "@/lib/dates";
 import { formatDateID, formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";

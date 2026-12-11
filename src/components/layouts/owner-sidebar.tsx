@@ -47,9 +47,9 @@ import {
 	Wallet,
 	Wrench,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 
 /**

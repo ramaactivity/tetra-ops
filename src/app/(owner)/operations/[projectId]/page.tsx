@@ -12,7 +12,6 @@ import {
 	Sparkles,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PaymentStatusBadge } from "@/components/badges/status-badge";
 import type { AssignmentRow } from "@/components/booking/crew-assignment-list";
@@ -49,6 +48,7 @@ import { UangJalanPanel } from "@/components/rekap/uang-jalan-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
+import Link from "@/components/ui/intent-link";
 import { getDriveStatus } from "@/lib/actions/drive";
 import { getProfitPreview } from "@/lib/actions/profit-preview";
 import { getCurrentUser } from "@/lib/auth/get-user";

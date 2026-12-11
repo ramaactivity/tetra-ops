@@ -1,11 +1,11 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
 import { PaymentStatusBadge } from "@/components/badges/status-badge";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { OperationsViewSwitcher } from "@/components/operations/view-switcher";
 import { AutoRefresh } from "@/components/portal/auto-refresh";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { shiftISODate, todayWIB } from "@/lib/dates";
 import { unitCountOf } from "@/lib/events/spots";
 import {

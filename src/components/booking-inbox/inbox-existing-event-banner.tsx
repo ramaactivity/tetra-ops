@@ -1,11 +1,11 @@
 "use client";
 
 import { CalendarCheck, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import {
 	cancelInbox,

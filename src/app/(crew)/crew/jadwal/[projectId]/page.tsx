@@ -19,12 +19,12 @@ import {
 	Users,
 	Video,
 } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventStatusBadge } from "@/components/badges/status-badge";
 import { BoothStatusPanel } from "@/components/crew/booth-status-panel";
 import { TbcNudgePanel } from "@/components/crew/tbc-nudge-panel";
 import { WhatsAppIcon } from "@/components/icons/whatsapp";
+import Link from "@/components/ui/intent-link";
 import { AppHeader, AppScreen, CrewAvatar } from "@/components/ui/mobile";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getAssignedEventContacts } from "@/lib/crew/event-contacts";

@@ -5,7 +5,6 @@ import {
 	Pencil,
 	Wrench,
 } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
@@ -13,6 +12,7 @@ import { KpiRow } from "@/components/operations/_shared/kpi-row";
 import { KpiCard } from "@/components/operations/kpi-card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { DeleteAssetCheckButton } from "@/components/warehouse/delete-asset-check-button";
 import { NewAssetCheckButton } from "@/components/warehouse/new-asset-check-button";
 import { getCurrentUser } from "@/lib/auth/get-user";

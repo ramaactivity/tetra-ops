@@ -5,7 +5,6 @@ import {
 	MapPin,
 	Package,
 } from "lucide-react";
-import Link from "next/link";
 import { InboxStatusBadge } from "@/components/booking-inbox/inbox-status-badge";
 import {
 	KontakUsulanPanel,
@@ -16,6 +15,7 @@ import { DpDraftsSection } from "@/components/payment-drafts/dp-drafts-section";
 import { WebQueue } from "@/components/portal/web-queue";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import {
 	INBOX_DATA_LABEL,
 	type InboxRow,

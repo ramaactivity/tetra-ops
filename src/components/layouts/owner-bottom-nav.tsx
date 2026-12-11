@@ -24,9 +24,9 @@ import {
 	TrendingUp,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import Link from "@/components/ui/intent-link";
 import {
 	Sheet,
 	SheetContent,

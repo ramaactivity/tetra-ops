@@ -10,7 +10,7 @@ import {
 	Truck,
 	Wrench,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 
 type AdvancedLink = {
 	href: string;

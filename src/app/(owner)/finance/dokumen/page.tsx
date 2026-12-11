@@ -1,5 +1,4 @@
 import { FileText, Plus } from "lucide-react";
-import Link from "next/link";
 import { DocumentFilterBar } from "@/components/documents/document-filter-bar";
 import {
 	DocumentList,
@@ -16,6 +15,7 @@ import {
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { TabNav } from "@/components/ui/tab-nav";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { loadPendingApprovals } from "@/lib/documents/pending-approval";

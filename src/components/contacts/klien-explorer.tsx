@@ -1,11 +1,11 @@
 "use client";
 
 import { Users } from "lucide-react";
-import Link from "next/link";
 import {
 	type CatalogColumn,
 	CatalogExplorer,
 } from "@/components/catalog/catalog-explorer";
+import Link from "@/components/ui/intent-link";
 import type { AcaraRingkas, Klien } from "@/lib/contacts/klien";
 import { instagramUrl } from "@/lib/events/instagram";
 import { formatDateID } from "@/lib/format";

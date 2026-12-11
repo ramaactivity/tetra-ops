@@ -13,7 +13,6 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { EventStatusBadge } from "@/components/badges/status-badge";
 import { AnomalyRadarWidget } from "@/components/dashboard/anomaly-radar";
 import { HeroMetric } from "@/components/dashboard/hero-metric";
@@ -22,6 +21,7 @@ import { TargetProgressCard } from "@/components/dashboard/target-progress-card"
 import { HutangPiutangOwner } from "@/components/finance/talangan-owner-card";
 import { Container } from "@/components/layout/container";
 import { PipelineCard } from "@/components/operations/pipeline-card";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getDashboardStats } from "@/lib/dashboard/stats";
 import { loadCashAccounts } from "@/lib/finance/cash-accounts";

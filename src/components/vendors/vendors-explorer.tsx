@@ -1,12 +1,12 @@
 "use client";
 
 import { Building2, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import {
 	type CatalogColumn,
 	CatalogExplorer,
 } from "@/components/catalog/catalog-explorer";
 import { Badge } from "@/components/ui/badge";
+import Link from "@/components/ui/intent-link";
 import { formatDateID, formatRupiah, formatRupiahCompact } from "@/lib/format";
 import { toWaPhone } from "@/lib/whatsapp";
 

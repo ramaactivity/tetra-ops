@@ -15,13 +15,13 @@ import {
 	Upload,
 	XCircle,
 } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import {
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
 } from "@/components/ui/disclosure";
+import Link from "@/components/ui/intent-link";
 import { NativeSelect } from "@/components/ui/native-select";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { normalizeHeaderKey, parseCsv } from "@/lib/csv-import/parser";

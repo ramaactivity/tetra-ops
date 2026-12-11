@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import {
 	ResponsiveTable,
 	type ResponsiveTableColumn,

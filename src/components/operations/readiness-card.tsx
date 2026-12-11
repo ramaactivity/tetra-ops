@@ -4,7 +4,7 @@ import {
 	Circle,
 	type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import type { DesignStatus } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

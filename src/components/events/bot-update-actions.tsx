@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, Loader2, Pencil, UserPlus } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import { putuskanBotUpdate } from "@/lib/actions/bot-updates";
 import { cn } from "@/lib/utils";

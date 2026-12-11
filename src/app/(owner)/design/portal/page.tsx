@@ -1,11 +1,11 @@
 import { Brush } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import {
 	DesignerPanel,
 	ReferensiFiles,
 } from "@/components/portal/designer-panel";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { BRIEF_KEYS, BRIEF_LABEL } from "@/lib/design/frame-form";
 import { formatDateID } from "@/lib/format";
 import { STAGE_LABEL, type Stage } from "@/lib/portal/design";

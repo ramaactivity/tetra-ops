@@ -1,5 +1,4 @@
 import { CheckCircle2, Layers, Plus, Sparkles, Users } from "lucide-react";
-import Link from "next/link";
 import {
 	type AddonRow,
 	AddonsExplorer,
@@ -8,6 +7,7 @@ import { type StatItem, StatRow } from "@/components/catalog/stat-tile";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { ADDON_CATEGORY_LABELS } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 

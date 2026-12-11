@@ -9,7 +9,6 @@ import {
 	Plus,
 	Send,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
 	useEffect,
@@ -29,6 +28,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { PhoneInput } from "@/components/ui/form-fields";
+import Link from "@/components/ui/intent-link";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { toast } from "@/components/ui/toaster";
 import { WhatsAppPreview } from "@/components/ui/whatsapp-preview";

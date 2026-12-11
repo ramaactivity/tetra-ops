@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowDownUp, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { FilterSearchInput } from "@/components/ui/filter-search-input";
+import Link from "@/components/ui/intent-link";
 import { MonthPicker } from "@/components/ui/month-picker";
 import type { NativeSelectOption } from "@/components/ui/native-select";
 import { NativeSelect } from "@/components/ui/native-select";

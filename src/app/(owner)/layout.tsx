@@ -42,7 +42,7 @@ export default async function OwnerLayout({
 	] = await Promise.all([
 		supabase
 			.from("bot_status")
-			.select("connection, updated_at")
+			.select("connection, updated_at, alert_notified_at")
 			.eq("id", 1)
 			.maybeSingle(),
 		// Badge "Booking Masuk": booking DP dari bot yang belum disentuh owner.
@@ -111,6 +111,7 @@ export default async function OwnerLayout({
 								connection: botStatusRow.connection,
 								updated_at: botStatusRow.updated_at,
 							}}
+							alerted={Boolean(botStatusRow.alert_notified_at)}
 						/>
 					) : null}
 					{children}

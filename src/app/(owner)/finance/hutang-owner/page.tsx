@@ -1,5 +1,4 @@
 import { ChevronRight, ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CatatTalanganOwner } from "@/components/finance/catat-talangan-owner";
 import {
@@ -7,6 +6,7 @@ import {
 	TalanganOwnerCard,
 } from "@/components/finance/talangan-owner-card";
 import { Container } from "@/components/layout/container";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { loadCashAccounts } from "@/lib/finance/cash-accounts";
 import { filterEmoneyAccounts } from "@/lib/finance/emoney";

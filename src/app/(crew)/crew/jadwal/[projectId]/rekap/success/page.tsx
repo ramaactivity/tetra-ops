@@ -5,8 +5,8 @@ import {
 	Printer,
 	Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";

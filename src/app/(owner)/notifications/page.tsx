@@ -5,7 +5,6 @@ import {
 	ChevronRight,
 	Info,
 } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import {
@@ -16,6 +15,7 @@ import {
 import { RunScannerButton } from "@/components/notifications/run-scanner-button";
 import { PushPrompt } from "@/components/push/push-prompt";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { timeAgo } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";

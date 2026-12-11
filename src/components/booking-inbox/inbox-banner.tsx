@@ -1,5 +1,5 @@
 import { ChevronRight, Inbox } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { createClient } from "@/lib/supabase/server";
 
 /**

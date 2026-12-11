@@ -1,5 +1,4 @@
 import { Layers, Package, PackageCheck, Plus, Tag } from "lucide-react";
-import Link from "next/link";
 import { type StatItem, StatRow } from "@/components/catalog/stat-tile";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
@@ -8,6 +7,7 @@ import {
 	PackagesExplorer,
 } from "@/components/packages/packages-explorer";
 import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 

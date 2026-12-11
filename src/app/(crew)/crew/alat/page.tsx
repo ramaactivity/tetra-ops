@@ -1,5 +1,5 @@
 import { ChevronRight, Package2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { AppHeader, AppScreen, Section } from "@/components/ui/mobile";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";

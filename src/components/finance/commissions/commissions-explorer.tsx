@@ -1,10 +1,10 @@
 "use client";
 
 import { CheckCircle2, Clock3, Handshake, RotateCcw } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
 import { unpayCommission } from "@/lib/actions/commissions";
 import type { CommissionRow } from "@/lib/finance/commissions-data";

@@ -1,14 +1,14 @@
 "use client";
 
 import { CheckCircle2, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/intent-link";
 import { RichTextarea } from "@/components/ui/rich-textarea";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import type { VendorFormState } from "@/lib/actions/vendors";
 import { cn } from "@/lib/utils";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 export type VendorFormDefaults = Partial<{
 	name: string;

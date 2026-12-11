@@ -6,11 +6,11 @@ import {
 	ExternalLink,
 	UsersRound,
 } from "lucide-react";
-import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { OperationsViewSwitcher } from "@/components/operations/view-switcher";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/intent-link";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 

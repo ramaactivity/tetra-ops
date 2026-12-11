@@ -7,7 +7,7 @@ import {
 	UserPlus,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/intent-link";
 import { LoginButton } from "../login/login-button";
 
 /**

@@ -6,6 +6,10 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-12 (2) — hemat kuota Vercel (DR-101):** semua `<Link>` → `@/components/ui/intent-link` (prefetch saat
+> hover/sentuh; buka halaman 58–66 → 1 request), proxy matcher melewatkan `/api/`, BotDownBanner tak lagi memanggil server
+> action di tiap halaman, /api/mcp tak query users untuk ping. Link baru WAJIB dari intent-link. Lanjutan: audit Supabase & R2.
+
 > **Update 2026-12-12 — bayar fee crew sekalian lintas tanggal (DR-100):** `loadFeeSekalian` kini mengambil fee crew
 > yang sama yang belum dibayar dari tanggal mana pun (cutoff s/d hari ini, atau s/d tanggal event kalau lebih maju; query
 > dari crew_assignments + embed events!inner, tanpa daftar id raksasa). Event ter-settle yang tak bisa dibayar (pre-cutoff/

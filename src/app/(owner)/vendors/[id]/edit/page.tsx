@@ -1,10 +1,10 @@
 import { Archive, ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { SectionHeader } from "@/components/layout/section-header";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
 import { Badge } from "@/components/ui/badge";
+import Link from "@/components/ui/intent-link";
 import { ArchiveVendorButton } from "@/components/vendors/archive-vendor-button";
 import { VendorForm } from "@/components/vendors/vendor-form";
 import { updateVendor } from "@/lib/actions/vendors";
