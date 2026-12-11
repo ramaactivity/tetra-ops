@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain} — bahan konten IG
+ * GET /api/studio-konten/{acara|jadwal|ringkasan|katalog|desain|foto} — bahan konten IG
  * untuk repo Studio Konten (Rama 11 Des 2026). Bearer STUDIO_KONTEN_TOKEN,
  * BACA SAJA.
  *
@@ -282,6 +282,68 @@ async function desain() {
 	};
 }
 
+/**
+ * Semua foto galeri publik satu acara, diteruskan dari Booth (#378). Izin foto
+ * dicek DI SINI (Booth tidak tahu photo_consent). Link presigned 1 hari.
+ */
+async function foto(db: Db, sp: URLSearchParams) {
+	const kode = (sp.get("kode") ?? "").trim();
+	if (!kode)
+		return { status: 400, body: { error: "isi ?kode=PRJ-… (dari /acara)" } };
+	const { data: ev, error } = await db
+		.from("events")
+		.select("project_id, photo_consent, is_demo")
+		.eq("project_id", kode)
+		.is("deleted_at", null)
+		.neq("status", "cancelled")
+		.maybeSingle();
+	if (error) throw new Error(error.message);
+	if (!ev || ev.is_demo)
+		return { status: 404, body: { error: "acara tidak ditemukan" } };
+	if (ev.photo_consent === false)
+		return {
+			status: 403,
+			body: { error: "klien tidak mengizinkan fotonya ditampilkan" },
+		};
+	const url = process.env.TETRA_BOOTH_URL;
+	const token = process.env.TETRA_BOOTH_API_TOKEN;
+	if (!url || !token)
+		return { status: 503, body: { error: "Booth belum disetel" } };
+	const q = new URLSearchParams();
+	for (const k of ["cursor", "limit"]) {
+		const v = sp.get(k);
+		if (v && /^\d+$/.test(v)) q.set(k, v);
+	}
+	const res = await fetch(
+		`${url.replace(/\/$/, "")}/api/ops/events/${encodeURIComponent(kode)}/photos?${q}`,
+		{
+			headers: { Authorization: `Bearer ${token}` },
+			cache: "no-store",
+			signal: AbortSignal.timeout(20000),
+		},
+	);
+	if (!res.ok)
+		return { status: 502, body: { error: `Booth menjawab ${res.status}` } };
+	const b = (await res.json()) as {
+		total_photos?: number;
+		next_cursor?: string | null;
+		events?: unknown[];
+		photos?: unknown[];
+	};
+	return {
+		status: 200,
+		body: {
+			kode,
+			total_foto: b.total_photos ?? 0,
+			next_cursor: b.next_cursor ?? null,
+			acara: b.events ?? [],
+			foto: b.photos ?? [],
+			catatan:
+				"Hanya foto galeri publik (tanpa yang disembunyikan/diprivatkan). Link berlaku 1 hari, jangan disimpan. kind: original | strip (resolusi cetak) | animation. frames = bingkai cetak (ov di atas foto, bg latar).",
+		},
+	};
+}
+
 export async function GET(
 	req: NextRequest,
 	{ params }: { params: Promise<{ bagian: string }> },
@@ -304,9 +366,16 @@ export async function GET(
 				return NextResponse.json(await katalog(db));
 			case "desain":
 				return NextResponse.json(await desain());
+			case "foto": {
+				const r = await foto(db, sp);
+				return NextResponse.json(r.body, { status: r.status });
+			}
 			default:
 				return NextResponse.json(
-					{ error: "bagian: acara | jadwal | ringkasan | katalog | desain" },
+					{
+						error:
+							"bagian: acara | jadwal | ringkasan | katalog | desain | foto",
+					},
 					{ status: 404 },
 				);
 		}
