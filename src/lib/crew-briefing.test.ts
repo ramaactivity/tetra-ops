@@ -100,11 +100,21 @@ test("hari H: singkat, semua crew + PIC + catatan terpenting, tanpa tanda bot", 
 			"• Gedung Serbaguna",
 			"• Maps: https://maps.app.goo.gl/x",
 			"• Crew: Adit (lead) & Rio",
+			"• Backdrop: Basic Tetra · Emerald Green",
 			"• PIC: Bu Rina · 0812",
 			"• Parkir di basement B2",
 			"Semangat & hati-hati di jalan ya! 🙌",
 		].join("\n"),
 	);
+});
+
+test("hari H: judul blok catatan dilewati, baris isinya yang tampil", () => {
+	const t = composeHariH({
+		...base,
+		catatan: ["Dari bot WA:\nBackdrop disediakan dekor"],
+	});
+	assert.match(t, /\n• Backdrop disediakan dekor\n/);
+	assert.doesNotMatch(t, /Dari bot WA/);
 });
 
 test("setelah acara: nama crew, rekap/sudah masuk, footage ke Iqbal, tanpa uang klien", () => {

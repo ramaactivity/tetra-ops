@@ -200,13 +200,16 @@ export function composeHariH(d: BriefingData): string {
 				.map((c) => (c.role === "lead" ? `${c.name} (lead)` : c.name))
 				.join(" & ")
 		: "⚠️ belum ditugaskan, cek ke Adit";
-	const penting = noteLines(d)[0];
+	// Baris judul blok ("Dari bot WA:") bukan catatan; ambil baris isi pertama (Rama 12 Des: tampil kosong).
+	const penting = noteLines(d).find((l) => !/:\s*$/.test(l)) ?? NO_NOTES;
 	return [
 		`Pagi gaes! Hari ini ${d.judul} ☀️`,
 		`• Loading & setup ${hm(d.setup_time) ?? "❓"} • acara ${acara(d)}`,
 		`• ${d.venue_name ?? d.venue_city ?? "venue ❓"}`,
 		...(d.maps_url ? [`• Maps: ${d.maps_url}`] : []),
 		`• Crew: ${crew}`,
+		// Rama 12 Des: crew lupa bawa backdrop; pengingat pagi wajib menyebutnya.
+		`• Backdrop: ${d.backdrop}`,
 		...picLines(d).map((l) => l.replace(/^• (?!Cadangan)/, "• PIC: ")),
 		...(penting !== NO_NOTES ? [penting.slice(0, 300)] : []),
 		"Semangat & hati-hati di jalan ya! 🙌",
