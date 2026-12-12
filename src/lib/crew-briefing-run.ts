@@ -5,17 +5,19 @@ import {
 	type BriefingData,
 	composeCrewBriefing,
 	composeHariH,
+	composeOwnerPrep,
 	composeSelesai,
 	dueKinds,
 	endAt,
+	ownerPrepDue,
 } from "@/lib/crew-briefing";
 import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
 import { periksaEvents } from "@/lib/events/periksa";
+import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { venueWithRoom } from "@/lib/format";
 import { noBackdrop } from "@/lib/portal/core";
-import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { timeToMinutes } from "@/lib/schedule/segments";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -425,6 +427,76 @@ export async function runCrewBriefing(
 		);
 	}
 	return result;
+}
+
+/**
+ * Cek persiapan H-1 ke grup WA owner (send-grup-admin): satu pesan untuk semua acara besok. Idempoten per event
+ * (crew_briefings jenis 'owner_h1'); acara yang masuk sesudah pesan terkirim dapat pesan susulan sendiri.
+ */
+export async function runOwnerPrep(
+	opts: { now?: Date; dryRun?: boolean } = {},
+): Promise<{ sent: string[]; preview: string | null; errors: string[] }> {
+	const admin = createAdminClient();
+	const wib = new Date((opts.now ?? new Date()).getTime() + 7 * 3600_000);
+	const tomorrow = new Date(wib.getTime() + 86_400_000)
+		.toISOString()
+		.slice(0, 10);
+	const nowMin = wib.getUTCHours() * 60 + wib.getUTCMinutes();
+	const out = {
+		sent: [] as string[],
+		preview: null as string | null,
+		errors: [] as string[],
+	};
+	if (!opts.dryRun && !ownerPrepDue(nowMin)) return out;
+	const { data, error } = await admin
+		.from("events")
+		.select(EV_COLS)
+		.eq("event_date", tomorrow)
+		.eq("status", "upcoming")
+		.is("deleted_at", null)
+		.eq("is_migrated_legacy", false);
+	if (error) return { ...out, errors: [error.message] };
+	let evs = (data ?? []) as unknown as Ev[];
+	if (!evs.length) return out;
+	if (!opts.dryRun) {
+		// Klaim per event (UNIQUE event+jenis): yang sudah pernah dikirim / sedang dikirim run paralel dilewati.
+		const claimed: Array<{ ev: Ev; id: string }> = [];
+		for (const ev of evs) {
+			const { data: c } = await admin
+				.from("crew_briefings")
+				.insert({ event_id: ev.id, kind: "owner_h1" })
+				.select("id")
+				.maybeSingle();
+			if (c) claimed.push({ ev, id: c.id as string });
+		}
+		if (!claimed.length) return out;
+		evs = claimed.map((c) => c.ev);
+		const d = await loadBriefing(admin, evs);
+		const text = composeOwnerPrep(evs.flatMap((e) => d.get(e.id) ?? []));
+		const { data: cmd, error: ie } = await admin
+			.from("bot_commands")
+			.insert({
+				command: `send-grup-admin:${JSON.stringify({ pesan: text })}`,
+				status: "pending",
+			})
+			.select("id")
+			.single();
+		const ids = claimed.map((c) => c.id);
+		if (ie || !cmd) {
+			await admin.from("crew_briefings").delete().in("id", ids);
+			return { ...out, errors: [`owner_h1: ${ie?.message ?? "gagal antre"}`] };
+		}
+		await admin
+			.from("crew_briefings")
+			.update({ command_id: cmd.id })
+			.in("id", ids);
+		return { ...out, sent: evs.map((e) => e.project_id) };
+	}
+	const d = await loadBriefing(admin, evs);
+	return {
+		...out,
+		preview: composeOwnerPrep(evs.flatMap((e) => d.get(e.id) ?? [])),
+	};
 }
 
 /**

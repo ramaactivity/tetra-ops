@@ -296,3 +296,57 @@ export function endAt(
 	const day = Date.parse(`${event_date}T00:00:00+07:00`);
 	return day + (e + (s !== null && e <= s ? 24 * 60 : 0)) * 60_000;
 }
+
+/**
+ * Cek persiapan H-1 ke grup WA owner "Tetra Photobooth" (Rama 12 Des 2026: crew lupa bawa backdrop; owner
+ * mengingatkan crew packing & mencocokkan frame/sleeve/desain dengan ukuran cetak). Satu pesan untuk semua acara
+ * besok, bukan per acara (grup owner jangan noisy). Kirim 16.00–21.00 WIB, sesudah briefing crew H-1 (15.00).
+ */
+export function ownerPrepDue(nowMin: number): boolean {
+	return nowMin >= 16 * 60 && nowMin <= 21 * 60;
+}
+
+export function composeOwnerPrep(events: BriefingData[]): string {
+	const sorted = [...events].sort((a, b) =>
+		(a.setup_time ?? a.start_time ?? "").localeCompare(
+			b.setup_time ?? b.start_time ?? "",
+		),
+	);
+	const blok = sorted.flatMap((d, i) => {
+		const crew = d.crew.length
+			? [...d.crew]
+					.sort((a, b) => (a.role === "lead" ? -1 : b.role === "lead" ? 1 : 0))
+					.map((c) => c.name)
+					.join(" & ")
+			: "⚠️ crew belum ditugaskan";
+		const cetak = formatCetak(d);
+		const catatan = noteLines(d)
+			.filter((l) => l !== NO_NOTES && !/:\s*$/.test(l))
+			.slice(0, 3)
+			.map((l) => (l.length > 200 ? `${l.slice(0, 199)}…` : l));
+		return [
+			`*${sorted.length > 1 ? `${i + 1}. ` : ""}${d.judul}* — ${crew}`,
+			`• Setup ${hm(d.setup_time) ?? "⚠️ belum diisi"} · acara ${acara(d)} · ${d.venue_name ?? d.venue_city ?? "⚠️ venue belum diisi"}`,
+			cetak.startsWith("❓")
+				? "• ⚠️ Ukuran cetak belum ditentukan"
+				: `• Cetak ${cetak} → frame, sleeve & kertas ${cetak}`,
+			`• Backdrop: ${d.backdrop}`,
+			`• Desain frame: ${DESAIN[d.desain]}`,
+			...(d.addons.length ? [`• Add-on: ${d.addons.join(", ")}`] : []),
+			...d.stok.map((x) => `• ⚠️ ${x}`),
+			...catatan,
+			"",
+		];
+	});
+	const n = sorted.length;
+	const text = [
+		`📋 *Cek persiapan besok* — ${dateLabel(sorted[0]?.event_date ?? "", true)}${n > 1 ? ` · ${n} acara` : ""}`,
+		"Tolong ingatkan crew cek ulang detail acara & packing, jangan ada yang ketinggalan.",
+		"",
+		...blok,
+		"Pastikan frame, sleeve & desain yang dibawa cocok sama ukuran cetaknya (acara 2R jangan bawa sleeve 4R), lalu minta lead tiap acara kabari kalau sudah packing 🙏",
+	].join("\n");
+	return text.length > MAX_LEN
+		? `${text.slice(0, MAX_LEN - 40)}\n… (lanjut di halaman event)`
+		: text;
+}

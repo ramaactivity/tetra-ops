@@ -4,10 +4,12 @@ import {
 	type BriefingData,
 	composeCrewBriefing,
 	composeHariH,
+	composeOwnerPrep,
 	composeSelesai,
 	dueKinds,
 	endAt,
 	MAX_LEN,
+	ownerPrepDue,
 } from "./crew-briefing";
 
 const base: BriefingData = {
@@ -221,4 +223,48 @@ test("PIC cadangan ikut di briefing H-1 & hari H", () => {
 	assert.match(h, /• PIC: Bu Rina · 0812/);
 	assert.match(h, /• Cadangan: Pak Budi · 0813/);
 	assert.doesNotMatch(h, /PIC: Cadangan/);
+});
+
+test("cek persiapan owner: satu pesan semua acara besok, cetak→sleeve, backdrop, desain, catatan isi", () => {
+	const t = composeOwnerPrep([
+		{ ...base, judul: "Filbert & Yuli", setup_time: "16:00:00", sizes: ["4R"] },
+		{
+			...base,
+			setup_time: "08:30:00",
+			sizes: ["2R"],
+			backdrop: "Dari klien",
+			desain: "booth",
+			catatan: ["Dari bot WA:\nBawa payung"],
+			stok: [],
+		},
+	]);
+	assert.match(t, /^📋 \*Cek persiapan besok\* — Sabtu 10 Okt · 2 acara\n/);
+	// urut jam setup: acara pagi duluan
+	assert.match(
+		t,
+		/\*1\. Rafi & Dinda\* — Adit & Rio\n• Setup 08\.30 · acara 16\.00–19\.00 \(3 jam\) · Gedung Serbaguna\n• Cetak 2R → frame, sleeve & kertas 2R\n• Backdrop: Dari klien\n• Desain frame: udah ACC/,
+	);
+	assert.match(t, /• Bawa payung\n/);
+	assert.doesNotMatch(t, /Dari bot WA/);
+	assert.match(
+		t,
+		/\*2\. Filbert & Yuli\*[\s\S]*• Cetak 4R → frame, sleeve & kertas 4R\n• Backdrop: Basic Tetra · Emerald Green/,
+	);
+	assert.match(t, /• ⚠️ Stok Kertas 4R menipis/);
+	assert.match(t, /acara 2R jangan bawa sleeve 4R/);
+	assert.doesNotMatch(t, /Rp|harga|fee/i);
+});
+
+test("cek persiapan owner: satu acara tanpa nomor, ukuran cetak kosong diperingatkan; jendela 16.00–21.00", () => {
+	const t = composeOwnerPrep([{ ...base, sizes: [null] }]);
+	assert.match(t, /— Sabtu 10 Okt\n/);
+	assert.match(t, /\*Rafi & Dinda\* — Adit & Rio/);
+	assert.match(t, /• ⚠️ Ukuran cetak belum ditentukan/);
+	assert.match(
+		composeOwnerPrep([{ ...base, setup_time: null }]),
+		/• Setup ⚠️ belum diisi · acara/,
+	);
+	assert.equal(ownerPrepDue(15 * 60 + 59), false);
+	assert.equal(ownerPrepDue(16 * 60), true);
+	assert.equal(ownerPrepDue(21 * 60 + 1), false);
 });

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { runCrewBriefing, runPostEventCrew } from "@/lib/crew-briefing-run";
+import {
+	runCrewBriefing,
+	runOwnerPrep,
+	runPostEventCrew,
+} from "@/lib/crew-briefing-run";
 import { isAuthorizedCron } from "@/lib/cron-auth";
 import { runGalleryExpiry, runGalleryThanks } from "@/lib/gallery-thanks-run";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * (job ops-event-messages; GitHub Actions cadangan). Semua
  * idempoten, jadi aman dipanggil berulang.
  * - briefing crew H-1 / hari H  (sakelar system_config crew_briefing_enabled)
+ * - cek persiapan H-1 ke grup WA owner, 16.00–21.00 (sakelar yang sama)
  * - pengingat crew selesai+30'  (sakelar crew_followup_enabled)
  * - galeri + terima kasih klien (sakelar gallery_thanks_enabled)
  * - pengingat galeri mau habis H-7/H-1 (sakelar gallery_expiry_enabled)
@@ -34,8 +39,9 @@ export async function GET(request: Request) {
 		]);
 	const on = (k: string) =>
 		dry || data?.find((d) => d.key === k)?.value === true;
-	const [briefing, followup, gallery, expiry] = await Promise.all([
+	const [briefing, ownerPrep, followup, gallery, expiry] = await Promise.all([
 		on("crew_briefing_enabled") ? runCrewBriefing({ dryRun: dry, only }) : null,
+		on("crew_briefing_enabled") && !only ? runOwnerPrep({ dryRun: dry }) : null,
 		on("crew_followup_enabled")
 			? runPostEventCrew({ dryRun: dry, only })
 			: null,
@@ -46,12 +52,13 @@ export async function GET(request: Request) {
 			? runGalleryExpiry({ dryRun: dry, only })
 			: null,
 	]);
-	const errors = [briefing, followup, gallery, expiry].flatMap(
+	const errors = [briefing, ownerPrep, followup, gallery, expiry].flatMap(
 		(r) => r?.errors ?? [],
 	);
 	return NextResponse.json({
 		ok: errors.length === 0,
 		briefing,
+		ownerPrep,
 		followup,
 		gallery,
 		expiry,
