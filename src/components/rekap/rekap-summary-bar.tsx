@@ -45,9 +45,9 @@ export function RekapSummaryBar({
 				<div className="mx-auto flex max-w-md items-center justify-between gap-3 sm:max-w-none">
 					<div className="min-w-0 flex-1">
 						{showDisabledHint ? (
-							<p className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-								<Camera className="h-3.5 w-3.5" />
-								<span className="truncate">{disabledReason}</span>
+							<p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+								<Camera className="h-3.5 w-3.5 shrink-0" />
+								<span className="line-clamp-2 min-w-0">{disabledReason}</span>
 							</p>
 						) : (
 							<>

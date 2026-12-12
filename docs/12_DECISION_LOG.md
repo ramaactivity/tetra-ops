@@ -2202,3 +2202,35 @@ Rama: "pengennya sih otomatis tersimpan dan bisa dilanjut nanti".
 - Diuji `next start` + headless (desktop & HP) pakai dummy PRJ-20271230-TEST/PRJ-20271228-TEST: fee & catatan tersimpan
   lalu muncul lagi setelah muat ulang; rencana bayar nyala/mati membuat/menghapus antrean; transfer sekalian lintas
   event tergabung lalu lepas lagi di sesi yang sama; komisi tanpa sales tidak disimpan. Dummy dibersihkan.
+
+## DR-103: Rekap gabungan — crew 2+ acara sehari mengisi rekap sekali (Rama 12 Des 2026)
+
+**Pemutus:** Rama ("pengen bisa ngerecap langsung satu kali saja untuk 2 event… uang jalannya digabung, sewa mobilnya
+juga… crew nginputnya ga satu persatu, gua juga biar ga bingung"; "gas, bagi rata"). Kasus: Kuku & Fikri pegang Febi dan
+Rifki 09.00 + Primera Wedding 19.00 di hari yang sama.
+
+**Keputusan.**
+- Halaman crew `/crew/rekap-hari/<tanggal>`: ① yang beda tiap acara (cetak, bahan, add-on, tambah jam, bukti — form
+  produksi per acara, kartu lipat dengan tanda Lengkap/Belum); ② perjalanan & uang jalan hari itu diisi SEKALI. Satu
+  tombol "Kirim rekap N acara". Pintu masuk: daftar "Perlu submit rekap" (acara di tanggal sama jadi satu baris) dan
+  kartu "Rekap sekaligus" di rekap satu acara.
+- Data tetap satu `crew_rekap` per acara (settle, stok, buku, bagi hasil tidak berubah). Kolom baru `gabung_group`
+  (tanda grup) + `gabung_input` (isian harian asli, supaya form dibuka ulang persis seperti yang diketik).
+- Pembagian (`bagiUangHari`, src/lib/rekap/gabung.ts, 9 tes): biaya dibagi rata urut jam mulai, sisa pembulatan ke
+  acara pertama (sama dengan DR-069). Pill "Untuk: Semua acara ▾" di tiap biaya → bisa ditandai hanya untuk satu acara.
+  Uang jalan mengikuti biaya: tiap acara kebagian sebesar biaya yang dibayar dari uang jalan di acara itu + sisa dibagi
+  rata (tidak ada acara "kurang" sementara acara lain "sisa"). Uang jalan yang sudah dicatat owner manual di satu acara
+  tetap di acara itu (laporan dicocokkan per acara — kalau dipindah, buku dobel).
+- Server `submitRekapGabung` cek semua acara dulu (tanggal sama, crew bertugas, belum disetujui, isian lengkap) lalu
+  menyimpan tiap acara lewat jalur rekap biasa (`simpanRekap`). Sewa mobil → otomatis satu grup mobil (DR-069).
+  Owner dikabari SATU pesan Telegram untuk semua acara; lonceng tetap per acara.
+- Sudah ada rekap per acara → digabung otomatis (angka dijumlah, baris disambung) — crew tidak mengisi ulang.
+- Owner: kartu "Rekap gabungan · N acara" di halaman rekap (total biaya jalan sehari, bagian tiap acara, status) +
+  tombol "Setujui N rekap sekaligus" (`reviewRekapGabung` → `reviewRekap` per acara). Settle tetap per acara.
+
+**Diuji** `next start` + Chrome headless (HP 390 px & desktop 1230 px) dengan dummy PRJ-20271230-TEST/PRJ-20271228-TEST
+dipindah ke tanggal sama: rekap lama (bensin 100rb + uang jalan 300rb dari Rama / tol 50rb) tergabung; parkir 30rb
+ditandai acara kedua → tersimpan bensin 50/50rb, tol 25/25rb, parkir 0/30rb, uang jalan 135/165rb (buku uang jalan total
+300rb, tidak dobel), grup mobil terbentuk; kirim ulang tidak menambah catatan uang jalan. Jurnal uji dibalik (1-320 &
+1-110 nol bersih), dummy disembunyikan lagi. Tombol "Setujui sekaligus" hanya dicek tampilannya (mengeklik = memotong
+stok sungguhan).

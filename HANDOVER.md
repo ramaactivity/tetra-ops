@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-12 (4) — rekap gabungan (DR-103):** crew yang pegang 2+ acara sehari isi rekap sekali di
+> `/crew/rekap-hari/<tanggal>` (produksi per acara, biaya jalan & uang jalan sekali → `bagiUangHari` di
+> src/lib/rekap/gabung.ts, bagi rata + pill "Untuk" per biaya). Tetap satu crew_rekap per acara + `gabung_group`/
+> `gabung_input` (migrasi 20261212b, sudah diterapkan). `RekapForm` punya mode `bagian="produksi"|"uang"`. Owner: kartu
+> "Rekap gabungan" + setujui sekaligus. Satu pesan Telegram per gabungan.
+
 > **Update 2026-12-12 (3) — rekap tersimpan otomatis (DR-102):** kartu Fee crew, Split add-on, Komisi sales tak punya
 > tombol Simpan lagi; `useAutoSave` (src/components/rekap/use-auto-save.tsx) simpan ke DB 1,2 dtk setelah berhenti
 > mengetik, status satu baris, isi tak sah (saldo kurang / paid+bonus≠total / komisi tanpa sales) ditahan + alasannya.

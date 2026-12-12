@@ -420,34 +420,39 @@ export async function notifyTelegramEventDeleted(
  * kewajiban rembers-nya sebelum sempat membuka aplikasi.
  */
 export async function notifyTelegramRekapSubmitted(
-	eventId: string,
+	eventId: string | string[],
 	projectId: string,
 	submittedByName: string,
 	opts?: { isRevision?: boolean },
 ): Promise<void> {
 	try {
 		const isRevision = opts?.isRevision === true;
+		// Rekap gabungan (DR-103): beberapa acara → SATU pesan.
+		const ids = Array.isArray(eventId) ? eventId : [eventId];
 		const admin = createAdminClient();
-		const [{ data: ev }, { data: rk }] = await Promise.all([
+		const [{ data: evs }, { data: rks }] = await Promise.all([
 			admin
 				.from("events")
-				.select("client_name")
-				.eq("id", eventId)
-				.maybeSingle(),
+				.select("id, client_name, project_id, start_time")
+				.in("id", ids),
 			admin
 				.from("crew_rekap")
 				.select(
-					`cetak_total, transport_cost, bensin_cost, toll_cost, parking_cost,
+					`event_id, cetak_total, transport_cost, bensin_cost, toll_cost, parking_cost,
 					konsumsi_cost, lainnya_items, expense_paid_by`,
 				)
-				.eq("event_id", eventId)
-				.maybeSingle(),
+				.in("event_id", ids),
 		]);
+		const acara = (evs ?? []).sort((a, b) =>
+			String(a.start_time ?? "").localeCompare(String(b.start_time ?? "")),
+		);
+		const nama = (id: string) =>
+			(acara.find((e) => e.id === id)?.client_name as string) ?? "Event";
 
 		// Pilah biaya lapangan per pembayar — cermin calculate_recap_opex.
 		let crewFronted = 0;
 		let ownerPaid = 0;
-		if (rk) {
+		for (const rk of rks ?? []) {
 			const pb = (rk.expense_paid_by ?? {}) as Record<string, string>;
 			const add = (amount: number, payer: string | undefined) => {
 				const n = Number(amount) || 0;
@@ -467,17 +472,33 @@ export async function notifyTelegramRekapSubmitted(
 				add(Number(it?.amount), it?.paid_by);
 			}
 		}
+		const gabung = ids.length > 1;
+		const judul = gabung
+			? `${acara.map((e) => tgEscape(e.client_name as string)).join(" + ")} (${ids.length} acara)`
+			: tgEscape(nama(ids[0]));
+		const cetak = gabung
+			? acara.map((e) => {
+					const c = (rks ?? []).find((r) => r.event_id === e.id)?.cetak_total;
+					return `🖨 ${tgEscape(e.client_name as string)}: cetak ${c ?? 0}`;
+				})
+			: [
+					(rks ?? [])[0]?.cetak_total
+						? `🖨 Total cetak ${(rks ?? [])[0]?.cetak_total}`
+						: null,
+				];
 
 		const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 		await sendToOwnerGroup(
 			[
 				isRevision
-					? `✏️ <b>REKAP DIPERBARUI — ${tgEscape((ev?.client_name as string) ?? "Event")}</b>`
-					: `📥 <b>REKAP MASUK — ${tgEscape((ev?.client_name as string) ?? "Event")}</b>`,
+					? `✏️ <b>REKAP DIPERBARUI — ${judul}</b>`
+					: `📥 <b>REKAP MASUK — ${judul}</b>`,
 				isRevision
 					? `${tgEscape(submittedByName)} memperbarui rekap yang tadi (bukan rekap baru). Angka di bawah sudah versi terbaru.`
-					: `${tgEscape(submittedByName)} sudah submit rekap. Review & approve supaya bisa segera settlement.`,
-				rk?.cetak_total ? `🖨 Total cetak ${rk.cetak_total}` : null,
+					: gabung
+						? `${tgEscape(submittedByName)} mengisi satu rekap untuk ${ids.length} acara hari itu — biaya jalan & uang jalan sudah dibagi rata ke tiap acara. Review & approve supaya bisa segera settlement.`
+						: `${tgEscape(submittedByName)} sudah submit rekap. Review & approve supaya bisa segera settlement.`,
+				...cetak,
 				crewFronted > 0
 					? `💸 Ditalangi crew (perlu rembers): <b>${rp(crewFronted)}</b>`
 					: null,

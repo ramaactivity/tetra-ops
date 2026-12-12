@@ -1,18 +1,26 @@
-import { CheckCircle2, ExternalLink, Image, Info } from "lucide-react";
+import {
+	CheckCircle2,
+	ChevronRight,
+	ExternalLink,
+	Image,
+	Info,
+	Layers,
+} from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { RekapForm } from "@/components/rekap/rekap-form";
 import { RekapHeroCard } from "@/components/rekap/rekap-hero-card";
+import Link from "@/components/ui/intent-link";
 import { AppHeader, AppScreen } from "@/components/ui/mobile";
 import { getRekapContext } from "@/lib/actions/rekap";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";
 import { ownerIdOfPayer, paidFromAccountId } from "@/lib/finance/emoney";
+import { formatRupiah } from "@/lib/format";
 import { getCetakBenchmark } from "@/lib/rekap/benchmark";
 import { labelPembayar, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { pemegangUangJalan } from "@/lib/rekap/reimbursement";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { formatRupiah } from "@/lib/format";
 
 type RekapRow = {
 	id: string;
@@ -59,6 +67,7 @@ type RekapRow = {
 	uj_kembali_owner: string | null;
 	uj_kembali_jumlah: number | null;
 	uj_kembali_tanggal: string | null;
+	gabung_group: string | null;
 };
 
 export default async function CrewRekapPage({
@@ -108,7 +117,7 @@ export default async function CrewRekapPage({
 			transport_method, transport_cost,
 			transport_proof_berangkat_url, transport_proof_pulang_url,
 			bensin_cost, toll_cost, parking_cost, konsumsi_cost, extend_jam, lainnya_items,
-			expense_paid_by, expense_nota_urls, uj_terima, uj_metode, uj_holder, uj_sisa, uj_bukti_url, uj_kembali_metode, uj_kembali_bukti_url, uj_rincian, uj_kembali_owner, uj_kembali_jumlah, uj_kembali_tanggal`,
+			expense_paid_by, expense_nota_urls, uj_terima, uj_metode, uj_holder, uj_sisa, uj_bukti_url, uj_kembali_metode, uj_kembali_bukti_url, uj_rincian, uj_kembali_owner, uj_kembali_jumlah, uj_kembali_tanggal, gabung_group`,
 		)
 		.eq("event_id", event.id)
 		.maybeSingle();
@@ -187,6 +196,25 @@ export default async function CrewRekapPage({
 	const todayISO = todayWIB();
 	const isPastEvent = event.event_date <= todayISO;
 
+	// Rekap gabungan (DR-103): acara lain hari itu yang ia pegang & rekapnya
+	// belum disetujui → tawarkan rekap sekaligus.
+	const { data: rekapLain } = context.sameDay.length
+		? await admin
+				.from("crew_rekap")
+				.select("event_id, is_approved, locked")
+				.in(
+					"event_id",
+					context.sameDay.map((e) => e.id),
+				)
+		: { data: [] };
+	const terkunci = new Set(
+		(rekapLain ?? [])
+			.filter((r) => r.is_approved === true || r.locked)
+			.map((r) => r.event_id as string),
+	);
+	const acaraLain = context.sameDay.filter((e) => !terkunci.has(e.id));
+	const tawarGabung = rekap?.is_approved !== true && acaraLain.length > 0;
+
 	const defaults = rekap
 		? {
 				cetak_total: String(rekap.cetak_total),
@@ -263,6 +291,33 @@ export default async function CrewRekapPage({
 							Form ini boleh kepake duluan kalau memang event-nya udah beres.
 						</p>
 					</div>
+				)}
+
+				{tawarGabung && (
+					<Link
+						href={`/crew/rekap-hari/${event.event_date}`}
+						className="press tap flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-3.5"
+					>
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+							<Layers className="size-4.5 text-primary" aria-hidden />
+						</span>
+						<div className="min-w-0 flex-1">
+							<p className="type-body-strong">
+								{rekap?.gabung_group
+									? "Rekap ini digabung — buka rekap hari ini"
+									: "Rekap sekaligus dengan acara lain hari ini"}
+							</p>
+							<p className="type-secondary line-clamp-2">
+								{rekap?.gabung_group
+									? "Ubah di sana supaya pembagian biayanya tetap benar"
+									: `Juga ${acaraLain.map((e) => e.name).join(", ")} — biaya jalan cukup diisi sekali`}
+							</p>
+						</div>
+						<ChevronRight
+							className="size-4 shrink-0 text-primary"
+							aria-hidden
+						/>
+					</Link>
 				)}
 
 				{rekap?.is_approved === false && rekap.review_notes && (

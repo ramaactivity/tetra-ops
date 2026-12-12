@@ -111,6 +111,17 @@ export async function NeedsRekapSection({ userId }: { userId: string }) {
 
 	events.sort((a, b) => b.event_date.localeCompare(a.event_date));
 
+	// Rekap gabungan (DR-103): 2+ acara di tanggal yang sama → satu baris.
+	const perTanggal = new Map<string, typeof events>();
+	for (const ev of events)
+		perTanggal.set(ev.event_date, [
+			...(perTanggal.get(ev.event_date) ?? []),
+			ev,
+		]);
+	const baris = [...perTanggal.values()].flatMap((evs) =>
+		evs.length > 1 ? [evs] : evs.map((e) => [e]),
+	);
+
 	return (
 		<section className="mt-5">
 			<div className="mb-2 flex items-center gap-2 px-1">
@@ -123,26 +134,34 @@ export async function NeedsRekapSection({ userId }: { userId: string }) {
 				</span>
 			</div>
 			<ul className="overflow-hidden rounded-[16px] border border-amber-300/60 bg-amber-50/60 shadow-[var(--shadow-level-2)] dark:border-amber-900/70 dark:bg-amber-950/20">
-				{events.map((ev) => {
+				{baris.map((grup) => {
+					const ev = grup[0];
+					const gabung = grup.length > 1;
 					const city =
 						ev.venue_city && ev.venue_city !== ev.venue_name
 							? ev.venue_city
 							: null;
 					return (
-						<li key={ev.project_id}>
+						<li key={gabung ? `hari-${ev.event_date}` : ev.project_id}>
 							<Link
-								href={`/crew/jadwal/${ev.project_id}/rekap`}
+								href={
+									gabung
+										? `/crew/rekap-hari/${ev.event_date}`
+										: `/crew/jadwal/${ev.project_id}/rekap`
+								}
 								className="press tap flex items-center gap-3 border-b border-amber-300/40 px-4 py-3 transition-colors last:border-b-0 active:bg-amber-100/50 dark:border-amber-900/50 dark:active:bg-amber-950/40"
 							>
 								<div className="flex w-[3.25rem] shrink-0 flex-col items-center gap-0.5">
 									<span
 										className={
-											ev.state === "rejected"
+											grup.some((g) => g.state === "rejected")
 												? "rounded-full bg-rose-500/15 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-300"
 												: "rounded-full bg-amber-500/20 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300"
 										}
 									>
-										{ev.state === "rejected" ? "Revisi" : "Belum"}
+										{grup.some((g) => g.state === "rejected")
+											? "Revisi"
+											: "Belum"}
 									</span>
 									<span className="type-caption tabular leading-tight text-foreground">
 										{formatDateID(ev.event_date)
@@ -152,22 +171,37 @@ export async function NeedsRekapSection({ userId }: { userId: string }) {
 									</span>
 								</div>
 								<div className="min-w-0 flex-1">
-									<div className="flex items-center gap-2">
-										<span className="type-body-strong truncate">
-											{ev.client_name}
-										</span>
-										<span className="eyebrow shrink-0">
-											{ROLE_LABELS[ev.role_in_event] ?? ev.role_in_event}
-										</span>
-									</div>
-									<p className="type-secondary mt-0.5 flex items-center gap-1">
-										<MapPin className="size-3.5 shrink-0" />
-										<span className="truncate">
-											{ev.venue_name}
-											{city ? ` · ${city}` : ""}
-										</span>
-									</p>
-									{ev.state === "rejected" && ev.review_notes ? (
+									{gabung ? (
+										<>
+											<div className="flex items-center gap-2">
+												<span className="type-body-strong truncate">
+													{grup.length} acara · rekap sekaligus
+												</span>
+											</div>
+											<p className="type-secondary mt-0.5 truncate">
+												{grup.map((g) => g.client_name).join(" · ")}
+											</p>
+										</>
+									) : (
+										<>
+											<div className="flex items-center gap-2">
+												<span className="type-body-strong truncate">
+													{ev.client_name}
+												</span>
+												<span className="eyebrow shrink-0">
+													{ROLE_LABELS[ev.role_in_event] ?? ev.role_in_event}
+												</span>
+											</div>
+											<p className="type-secondary mt-0.5 flex items-center gap-1">
+												<MapPin className="size-3.5 shrink-0" />
+												<span className="truncate">
+													{ev.venue_name}
+													{city ? ` · ${city}` : ""}
+												</span>
+											</p>
+										</>
+									)}
+									{!gabung && ev.state === "rejected" && ev.review_notes ? (
 										<p className="mt-1 line-clamp-2 text-[0.75rem] italic leading-snug text-rose-700 dark:text-rose-300">
 											Owner: {ev.review_notes}
 										</p>

@@ -36,6 +36,7 @@ import { RekapHeroCard } from "@/components/rekap/rekap-hero-card";
 import { RekapProofGallery } from "@/components/rekap/rekap-proof-gallery";
 import { RekapSummaryTab } from "@/components/rekap/rekap-summary-tab";
 import { RekapCard, SectionHeader } from "@/components/rekap/rekap-ui";
+import { RekapGabungCard } from "@/components/rekap/rekap-gabung-card";
 import { RekapReviewButtons } from "@/components/rekap/review-buttons";
 import {
 	SalesCommissionCard,
@@ -209,7 +210,7 @@ export default async function EventRekapPage({
 					transport_method, transport_cost,
 					transport_proof_berangkat_url, transport_proof_pulang_url,
 					bensin_cost, toll_cost, parking_cost, konsumsi_cost, extend_jam, lainnya_items,
-					expense_paid_by, expense_nota_urls, submitted_by, uj_terima, uj_metode, uj_holder, uj_sisa, uj_bukti_url, uj_kembali_metode, uj_kembali_bukti_url, uj_rincian, uj_kembali_owner, uj_kembali_jumlah, uj_kembali_tanggal,
+					expense_paid_by, expense_nota_urls, submitted_by, uj_terima, uj_metode, uj_holder, uj_sisa, uj_bukti_url, uj_kembali_metode, uj_kembali_bukti_url, uj_rincian, uj_kembali_owner, uj_kembali_jumlah, uj_kembali_tanggal, gabung_group,
 					submitted_by_user:users!crew_rekap_submitted_by_fkey(full_name),
 					reviewer:users!crew_rekap_reviewed_by_fkey(full_name)`,
 				)
@@ -879,6 +880,40 @@ export default async function EventRekapPage({
 			})
 		: [];
 
+	// Rekap gabungan (DR-103): acara-acara yang biayanya diisi crew bersama.
+	const gabungGroup = (rekapData as { gabung_group?: string | null } | null)
+		?.gabung_group;
+	const { data: gabungRows } = gabungGroup
+		? await supabase
+				.from("crew_rekap")
+				.select(
+					`is_approved, transport_cost, bensin_cost, toll_cost, parking_cost,
+					konsumsi_cost, lainnya_items, expense_paid_by, expense_nota_urls,
+					event:events!inner(id, project_id, client_name, start_time)`,
+				)
+				.eq("gabung_group", gabungGroup)
+		: { data: null };
+	const gabungAcara = (gabungRows ?? [])
+		.map((r) => {
+			const ev = (Array.isArray(r.event) ? r.event[0] : r.event) as {
+				id: string;
+				project_id: string;
+				client_name: string;
+				start_time: string | null;
+			};
+			return {
+				projectId: ev.project_id,
+				name: ev.client_name,
+				jam: ev.start_time ?? "",
+				biaya: rekapExpenseItems(
+					r as unknown as Parameters<typeof rekapExpenseItems>[0],
+				).reduce((t, it) => t + it.amount, 0),
+				approved: r.is_approved === true,
+				ini: ev.id === event.id,
+			};
+		})
+		.sort((a, b) => a.jam.localeCompare(b.jam));
+
 	return (
 		<Container size="xl" className="space-y-3 pb-32">
 			<TopbarEntityPortal name={event.client_name} />
@@ -911,6 +946,14 @@ export default async function EventRekapPage({
 				submittedBy={rekap?.submitted_by_user?.full_name ?? null}
 				reviewedBy={rekap?.reviewer?.full_name ?? null}
 			/>
+
+			{gabungGroup && gabungAcara.length > 1 && (
+				<RekapGabungCard
+					group={gabungGroup}
+					acara={gabungAcara}
+					isSettled={isSettled}
+				/>
+			)}
 
 			{/* === No rekap yet: owner can input manually === */}
 			{!rekap && (

@@ -122,6 +122,57 @@ export async function notifyRekapSubmitted(
 	}
 }
 
+/**
+ * Rekap gabungan (DR-103): lonceng per acara (tautan ke rekap masing-masing),
+ * tapi grup owner cukup SATU pesan untuk semua acaranya.
+ */
+export async function notifyRekapGabungSubmitted(
+	eventIds: string[],
+	submittedByName: string,
+	opts?: { isRevision?: boolean },
+): Promise<void> {
+	try {
+		const isRevision = opts?.isRevision === true;
+		const admin = createAdminClient();
+		const [{ data: evs }, recipients] = await Promise.all([
+			admin
+				.from("events")
+				.select("id, client_name, project_id, start_time")
+				.in("id", eventIds),
+			ownerRecipients(admin),
+		]);
+		const acara = (evs ?? []).sort((a, b) =>
+			String(a.start_time ?? "").localeCompare(String(b.start_time ?? "")),
+		);
+		for (const ev of acara) {
+			const lain = acara
+				.filter((e) => e.id !== ev.id)
+				.map((e) => e.client_name)
+				.join(", ");
+			await insertFor(admin, recipients, {
+				severity: "info",
+				category: "operational",
+				title: isRevision
+					? `Rekap diperbarui: ${ev.client_name}`
+					: `Rekap baru: ${ev.client_name}`,
+				body: `${submittedByName} merekap acara ini bersama ${lain} (rekap gabungan, biaya jalan dibagi rata). Tap untuk review & approve.`,
+				entity_type: "crew_rekap",
+				entity_id: ev.id as string,
+				action_url: `/operations/${ev.project_id}/rekap`,
+			});
+		}
+		if (acara[0])
+			await notifyTelegramRekapSubmitted(
+				acara.map((e) => e.id as string),
+				acara[0].project_id as string,
+				submittedByName,
+				{ isRevision },
+			);
+	} catch (e) {
+		console.error("[rekap-notifications] notifyRekapGabungSubmitted:", e);
+	}
+}
+
 /** Owner approved or rejected → tell the assigned crew. */
 export async function notifyRekapReviewed(
 	eventId: string,

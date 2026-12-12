@@ -5,6 +5,7 @@ import {
 	Calculator,
 	Check,
 	CheckCircle2,
+	ChevronDown,
 	Info,
 	Plus,
 	Save,
@@ -15,6 +16,7 @@ import { useRouter } from "next/navigation";
 import {
 	createContext,
 	useActionState,
+	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
@@ -32,10 +34,20 @@ import { Badge } from "@/components/ui/badge";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { RichTextarea } from "@/components/ui/rich-textarea";
 import { RupiahInput } from "@/components/ui/rupiah-input";
 import type { RekapContext } from "@/lib/actions/rekap";
-import { type RekapFormState, submitRekap } from "@/lib/actions/rekap";
+import {
+	type RekapFormState,
+	submitRekap,
+	submitRekapGabung,
+} from "@/lib/actions/rekap";
 import { addonPieces } from "@/lib/events/addon-label";
 import {
 	encodePaidFromAccount,
@@ -69,6 +81,7 @@ function humanizeRatio(qtyPerUnit: number, unit: string): string {
  */
 const FALLBACK_LEMBAR_PER_ROLL = 1400;
 
+export type RekapFormDefaults = Defaults;
 type Defaults = {
 	cetak_total: string;
 	/** JSON {"1": n, "2": m} — rincian cetak per spot (event multi-unit). */
@@ -165,6 +178,9 @@ export function RekapForm({
 	context,
 	audience = "owner",
 	cetakBenchmark = null,
+	bagian,
+	gabung,
+	onSnapshot,
 }: {
 	eventId: string;
 	projectId: string;
@@ -182,10 +198,31 @@ export function RekapForm({
 	 * "is this number sane?" warning. Null/low-sample disables it.
 	 */
 	cetakBenchmark?: { typical: number; sampleSize: number } | null;
+	/**
+	 * Rekap gabungan (DR-103): "produksi" = cetak/bahan/bukti satu acara saja
+	 * (tanpa tombol kirim; isiannya dilaporkan lewat onSnapshot), "uang" =
+	 * biaya perjalanan & uang jalan sekali untuk semua acara + tombol kirim.
+	 */
+	bagian?: "produksi" | "uang";
+	gabung?: {
+		eventIds: string[];
+		acara: Array<{ id: string; name: string }>;
+		/** JSON {eventId: isian produksi} dari form produksi tiap acara. */
+		produksiJson: string;
+		/** Acara yang belum lengkap → tombol kirim terkunci dengan alasannya. */
+		block: { label: string; reason: string } | null;
+		cetakTotal: number;
+		alokasiAwal?: Partial<Record<PaidByKey, string>>;
+	};
+	onSnapshot?: (values: Record<string, string>) => void;
 }) {
 	const router = useRouter();
 	const isCrew = audience === "crew";
-	const action = submitRekap.bind(null, eventId, projectId);
+	const tampilProduksi = bagian !== "uang";
+	const tampilUang = bagian !== "produksi";
+	const action = gabung
+		? submitRekapGabung.bind(null, gabung.eventIds)
+		: submitRekap.bind(null, eventId, projectId);
 	const [state, formAction, pending] = useActionState<RekapFormState, FormData>(
 		action,
 		undefined,
@@ -367,6 +404,8 @@ export function RekapForm({
 		amount: number;
 		paid_by: PaidBy;
 		nota_url: string | null;
+		/** Rekap gabungan: id acara kalau biaya ini hanya untuk satu acara. */
+		untuk?: string;
 	};
 	const initialLainnya = useMemo<LainnyaRow[]>(() => {
 		try {
@@ -388,6 +427,9 @@ export function RekapForm({
 								/^https?:\/\//.test(r.nota_url)
 									? r.nota_url
 									: null,
+							...(typeof r.untuk === "string" && r.untuk
+								? { untuk: r.untuk }
+								: {}),
 						};
 					})
 					.filter((v): v is LainnyaRow => v !== null)
@@ -427,6 +469,25 @@ export function RekapForm({
 		setPaidBy((prev) => ({ ...prev, [key]: v }));
 	}
 	const expensePaidByJson = JSON.stringify(paidBy);
+
+	// Rekap gabungan: biaya tetap (bensin, tol, …) yang hanya untuk satu acara.
+	const [alokasi, setAlokasi] = useState<Partial<Record<PaidByKey, string>>>(
+		gabung?.alokasiAwal ?? {},
+	);
+	const untukBiaya = (k: PaidByKey) =>
+		gabung
+			? {
+					acara: gabung.acara,
+					value: alokasi[k] ?? "",
+					onChange: (v: string) =>
+						setAlokasi((a) => {
+							const next = { ...a };
+							if (v) next[k] = v;
+							else delete next[k];
+							return next;
+						}),
+				}
+			: undefined;
 
 	// Nota/struk per biaya lapangan — masuk Arsip Nota lewat v_nota_sistem.
 	// Sebelumnya cuma transport yang punya slot bukti, jadi jejak audit biaya
@@ -765,7 +826,11 @@ export function RekapForm({
 		restoredAgeMs,
 		saveState,
 		clear: clearDraftState,
-	} = useRekapDraft(eventId, draftValues, mode === "create");
+	} = useRekapDraft(
+		bagian === "uang" ? `${eventId}:gabung` : eventId,
+		draftValues,
+		mode === "create",
+	);
 	const [draftRestoredNotice, setDraftRestoredNotice] = useState(false);
 
 	useEffect(() => {
@@ -1171,7 +1236,28 @@ export function RekapForm({
 	]);
 	const confirm = useConfirm();
 	const notaOkRef = useRef(false);
+	// Form produksi rekap gabungan tidak pernah dikirim sendiri — isiannya
+	// dilaporkan ke halaman gabungan setiap berubah.
+	const formRef = useRef<HTMLFormElement>(null);
+	const snapRef = useRef("");
+	const kirimSnapshot = useCallback(() => {
+		if (!onSnapshot || !formRef.current) return;
+		const v: Record<string, string> = {};
+		for (const [k, x] of new FormData(formRef.current)) v[k] = String(x);
+		const j = JSON.stringify(v);
+		if (j === snapRef.current) return;
+		snapRef.current = j;
+		onSnapshot(v);
+	}, [onSnapshot]);
+	useEffect(() => {
+		kirimSnapshot();
+	});
+
 	async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+		if (bagian === "produksi") {
+			e.preventDefault();
+			return;
+		}
 		if (!isCrew || tanpaNota.length === 0 || notaOkRef.current) {
 			notaOkRef.current = false;
 			return;
@@ -1191,8 +1277,15 @@ export function RekapForm({
 
 	// Submit gate — surface the blocker BEFORE submit (in the sticky bar) instead
 	// of letting the server reject it. Cetak first (the core number), then proof.
-	const submitBlock =
-		cetakNum <= 0
+	const submitBlock = gabung
+		? (gabung.block ??
+			(payerUnclear > 0
+				? {
+						label: "Pilih yang bayar",
+						reason: `${payerUnclear} pengeluaran belum jelas dibayar pakai uang siapa (crew, uang jalan, owner yang mana, atau kartu).`,
+					}
+				: null))
+		: cetakNum <= 0
 			? {
 					label: "Isi total cetak",
 					reason: "Total cetak wajib diisi (lebih dari 0).",
@@ -1211,7 +1304,13 @@ export function RekapForm({
 
 	return (
 		<PayerOwnersContext.Provider value={context.owners ?? []}>
-			<form action={formAction} onSubmit={onSubmit} className="space-y-5 pb-2">
+			<form
+				ref={formRef}
+				action={formAction}
+				onSubmit={onSubmit}
+				onInput={bagian === "produksi" ? kirimSnapshot : undefined}
+				className="space-y-5 pb-2"
+			>
 				{/* Auto-save indicator — reassures crew the form survives an app close */}
 				{saveState !== "idle" && !state?.success && (
 					<p className="flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
@@ -1264,1069 +1363,1185 @@ export function RekapForm({
 					</div>
 				)}
 
-				<RekapContextCard
-					includeFlashdiskPouch={context.pkg.include_flashdisk_pouch}
-					paidAddons={context.paid_addons}
-					bonuses={context.bonuses}
-					bundle={context.bundle}
-				/>
+				{tampilProduksi && (
+					<>
+						<RekapContextCard
+							includeFlashdiskPouch={context.pkg.include_flashdisk_pouch}
+							paidAddons={context.paid_addons}
+							bonuses={context.bonuses}
+							bundle={context.bundle}
+						/>
 
-				{/* ========== CETAK ========== */}
-				{(() => {
-					const mediaMapping = mappingByField.get("media_set_used");
-					const sleeveMapping = mappingByField.get("sleeve_used");
-					const autoSleeveExact = sleeveMapping
-						? cetakNum * sleeveMapping.qty_per_unit
-						: 0;
-					// Mediaset dalam LEMBAR — 1 cetak = 1 lembar untuk semua ukuran.
-					const autoMedia = autoMediaLembar;
-					const autoSleeve = autoSleeveQty;
-					const finalMedia = touched.media_set_used
-						? Number(media) || 0
-						: autoMedia;
-					const finalSleeve = touched.sleeve_used
-						? Number(sleeve) || 0
-						: autoSleeve;
-					// Mapping versi lembar utk kartu Mediaset — cost & stok dikonversi
-					// pakai isi roll SESUAI UKURAN (4R: 700, 2R/polaroid: 1400): avg ÷
-					// lembarPerRoll = harga per lembar; stok roll × lembarPerRoll =
-					// lembar. Angka kartu tetap akurat sambil tampil dalam lembar.
-					const mediaMappingLembar = mediaMapping?.item
-						? {
-								...mediaMapping,
-								qty_per_unit: mediaMapping.qty_per_unit * mediaLembarPerRoll,
-								item: {
-									...mediaMapping.item,
-									unit: "lembar",
-									purchase_price_avg:
-										mediaMapping.item.purchase_price_avg / mediaLembarPerRoll,
-									current_stock:
-										mediaMapping.item.current_stock * mediaLembarPerRoll,
-								},
-							}
-						: mediaMapping;
-					return (
-						<NumberedSection
-							step={1}
-							title="Cetak"
-							description="Cukup isi total cetak — mediaset & sleeve dihitung otomatis."
-						>
-							{unitCount > 1 ? (
-								<SpotCetak
-									unitCount={unitCount}
-									frames={context.spots.frames}
-									values={spotCetak}
-									onChange={(next) => {
-										setSpotCetak(next);
-										// Total = semua spot. Kertas & sleeve dipotong per ukuran
-										// frame tiap spot (cetakPerUkuran di planner stok).
-										const sum = Object.values(next).reduce(
-											(t, v) => t + (Number(v) || 0),
-											0,
-										);
-										if (sum > 0) {
-											setCetak(String(sum));
-											markTouched("cetak_total");
-										}
-									}}
-								/>
-							) : null}
-							<input
-								type="hidden"
-								name="spot_cetak"
-								value={unitCount > 1 ? JSON.stringify(spotCetak) : ""}
-							/>
-							<NumField
-								label={
-									unitCount > 1
-										? "Total cetak semua spot (pcs)"
-										: "Total cetak (pcs)"
-								}
-								name="cetak_total"
-								value={cetak}
-								onChange={(v) => {
-									setCetak(v);
-									markTouched("cetak_total");
-								}}
-								onBlur={() => setCetakBlurred(true)}
-								error={
-									cetakBlurred && cetakNum <= 0
-										? "Isi total cetak (lebih dari 0)."
-										: err("cetak_total")
-								}
-								cost={fieldCost("cetak_total", cetakNum)}
-								stock={isCrew ? null : fieldStock("cetak_total", cetakNum)}
-								auto={false}
-							/>
-							{/* Auto-derived preview cards */}
-							<div className="border-t border-border-subtle pt-4">
-								<p className="text-fluid-caption text-muted-foreground">
-									{isCrew ? (
-										"Angka di bawah terisi sendiri dari total cetak."
-									) : (
-										<>
-											Auto-dihitung dari total cetak — klik{" "}
-											<span className="font-medium text-foreground">
-												Sesuaikan
-											</span>{" "}
-											kalau perlu override manual.
-										</>
-									)}
-								</p>
-							</div>
-							<div className="grid gap-3 sm:grid-cols-2">
-								<AutoDerivedCard
-									label="Mediaset"
-									value={finalMedia}
-									exactValue={touched.media_set_used ? finalMedia : autoMedia}
-									mapping={mediaMappingLembar}
-									frameSize={frameSize}
-									touched={touched.media_set_used}
-									manualValue={media}
-									readOnly={isCrew}
-									onManualChange={(v) => {
-										setMedia(v);
-										markTouched("media_set_used");
-									}}
-									onResetToAuto={() => {
-										setTouched((t) => ({ ...t, media_set_used: false }));
-										setMedia(String(autoMedia));
-									}}
-								/>
-								<AutoDerivedCard
-									label="Sleeve"
-									value={finalSleeve}
-									exactValue={
-										touched.sleeve_used ? finalSleeve : autoSleeveExact
+						{/* ========== CETAK ========== */}
+						{(() => {
+							const mediaMapping = mappingByField.get("media_set_used");
+							const sleeveMapping = mappingByField.get("sleeve_used");
+							const autoSleeveExact = sleeveMapping
+								? cetakNum * sleeveMapping.qty_per_unit
+								: 0;
+							// Mediaset dalam LEMBAR — 1 cetak = 1 lembar untuk semua ukuran.
+							const autoMedia = autoMediaLembar;
+							const autoSleeve = autoSleeveQty;
+							const finalMedia = touched.media_set_used
+								? Number(media) || 0
+								: autoMedia;
+							const finalSleeve = touched.sleeve_used
+								? Number(sleeve) || 0
+								: autoSleeve;
+							// Mapping versi lembar utk kartu Mediaset — cost & stok dikonversi
+							// pakai isi roll SESUAI UKURAN (4R: 700, 2R/polaroid: 1400): avg ÷
+							// lembarPerRoll = harga per lembar; stok roll × lembarPerRoll =
+							// lembar. Angka kartu tetap akurat sambil tampil dalam lembar.
+							const mediaMappingLembar = mediaMapping?.item
+								? {
+										...mediaMapping,
+										qty_per_unit:
+											mediaMapping.qty_per_unit * mediaLembarPerRoll,
+										item: {
+											...mediaMapping.item,
+											unit: "lembar",
+											purchase_price_avg:
+												mediaMapping.item.purchase_price_avg /
+												mediaLembarPerRoll,
+											current_stock:
+												mediaMapping.item.current_stock * mediaLembarPerRoll,
+										},
 									}
-									mapping={sleeveMapping}
-									frameSize={frameSize}
-									touched={touched.sleeve_used}
-									manualValue={sleeve}
-									readOnly={isCrew}
-									onManualChange={(v) => {
-										setSleeve(v);
-										markTouched("sleeve_used");
-									}}
-									onResetToAuto={() => {
-										setTouched((t) => ({ ...t, sleeve_used: false }));
-										setSleeve(String(autoSleeve));
-									}}
-								/>
-							</div>
-							{/* Hidden inputs — submit auto value when not touched, manual otherwise */}
-							<input
-								type="hidden"
-								name="media_set_used"
-								value={String(finalMedia)}
-							/>
-							<input
-								type="hidden"
-								name="sleeve_used"
-								value={String(finalSleeve)}
-							/>
-						</NumberedSection>
-					);
-				})()}
+								: mediaMapping;
+							return (
+								<NumberedSection
+									step={1}
+									title="Cetak"
+									description="Cukup isi total cetak — mediaset & sleeve dihitung otomatis."
+								>
+									{unitCount > 1 ? (
+										<SpotCetak
+											unitCount={unitCount}
+											frames={context.spots.frames}
+											values={spotCetak}
+											onChange={(next) => {
+												setSpotCetak(next);
+												// Total = semua spot. Kertas & sleeve dipotong per ukuran
+												// frame tiap spot (cetakPerUkuran di planner stok).
+												const sum = Object.values(next).reduce(
+													(t, v) => t + (Number(v) || 0),
+													0,
+												);
+												if (sum > 0) {
+													setCetak(String(sum));
+													markTouched("cetak_total");
+												}
+											}}
+										/>
+									) : null}
+									<input
+										type="hidden"
+										name="spot_cetak"
+										value={unitCount > 1 ? JSON.stringify(spotCetak) : ""}
+									/>
+									<NumField
+										label={
+											unitCount > 1
+												? "Total cetak semua spot (pcs)"
+												: "Total cetak (pcs)"
+										}
+										name="cetak_total"
+										value={cetak}
+										onChange={(v) => {
+											setCetak(v);
+											markTouched("cetak_total");
+										}}
+										onBlur={() => setCetakBlurred(true)}
+										error={
+											cetakBlurred && cetakNum <= 0
+												? "Isi total cetak (lebih dari 0)."
+												: err("cetak_total")
+										}
+										cost={fieldCost("cetak_total", cetakNum)}
+										stock={isCrew ? null : fieldStock("cetak_total", cetakNum)}
+										auto={false}
+									/>
+									{/* Auto-derived preview cards */}
+									<div className="border-t border-border-subtle pt-4">
+										<p className="text-fluid-caption text-muted-foreground">
+											{isCrew ? (
+												"Angka di bawah terisi sendiri dari total cetak."
+											) : (
+												<>
+													Auto-dihitung dari total cetak — klik{" "}
+													<span className="font-medium text-foreground">
+														Sesuaikan
+													</span>{" "}
+													kalau perlu override manual.
+												</>
+											)}
+										</p>
+									</div>
+									<div className="grid gap-3 sm:grid-cols-2">
+										<AutoDerivedCard
+											label="Mediaset"
+											value={finalMedia}
+											exactValue={
+												touched.media_set_used ? finalMedia : autoMedia
+											}
+											mapping={mediaMappingLembar}
+											frameSize={frameSize}
+											touched={touched.media_set_used}
+											manualValue={media}
+											readOnly={isCrew}
+											onManualChange={(v) => {
+												setMedia(v);
+												markTouched("media_set_used");
+											}}
+											onResetToAuto={() => {
+												setTouched((t) => ({ ...t, media_set_used: false }));
+												setMedia(String(autoMedia));
+											}}
+										/>
+										<AutoDerivedCard
+											label="Sleeve"
+											value={finalSleeve}
+											exactValue={
+												touched.sleeve_used ? finalSleeve : autoSleeveExact
+											}
+											mapping={sleeveMapping}
+											frameSize={frameSize}
+											touched={touched.sleeve_used}
+											manualValue={sleeve}
+											readOnly={isCrew}
+											onManualChange={(v) => {
+												setSleeve(v);
+												markTouched("sleeve_used");
+											}}
+											onResetToAuto={() => {
+												setTouched((t) => ({ ...t, sleeve_used: false }));
+												setSleeve(String(autoSleeve));
+											}}
+										/>
+									</div>
+									{/* Hidden inputs — submit auto value when not touched, manual otherwise */}
+									<input
+										type="hidden"
+										name="media_set_used"
+										value={String(finalMedia)}
+									/>
+									<input
+										type="hidden"
+										name="sleeve_used"
+										value={String(finalSleeve)}
+									/>
+								</NumberedSection>
+							);
+						})()}
 
-				{/* ========== FLASHDISK & POUCH ========== */}
-				<NumberedSection
-					step={2}
-					title="Flashdisk & Pouch"
-					description={
-						fdPouchIncluded
-							? "FD + Pouch itu 1 paket — biasanya 1 set per event. Centang aja kalau dipakai."
-							: "Paket tidak include. Skip kecuali emang dipakai."
-					}
-					badge={
-						fdPouchIncluded ? (
-							<Badge variant="success">Include</Badge>
-						) : (
-							<Badge variant="secondary">Skip</Badge>
-						)
-					}
-					defaultOpen={fdSectionOpen}
-				>
-					{(() => {
-						const fdOn = (Number(flashdisk) || 0) > 0;
-						const pouchN = Number(pouch) || 0;
-						const fdStock = fieldStock("flashdisk_used", fdOn ? 1 : 0);
-						const pouchStock = fieldStock("pouch_used", pouchN);
-						const fdErr = err("flashdisk_used");
-						const pouchErr = err("pouch_used");
-						const fmt = (n: number) =>
-							n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
-						return (
-							<div className="space-y-3">
-								<input type="hidden" name="flashdisk_used" value={flashdisk} />
-								<input type="hidden" name="pouch_used" value={pouch} />
+						{/* ========== FLASHDISK & POUCH ========== */}
+						<NumberedSection
+							step={2}
+							title="Flashdisk & Pouch"
+							description={
+								fdPouchIncluded
+									? "FD + Pouch itu 1 paket — biasanya 1 set per event. Centang aja kalau dipakai."
+									: "Paket tidak include. Skip kecuali emang dipakai."
+							}
+							badge={
+								fdPouchIncluded ? (
+									<Badge variant="success">Include</Badge>
+								) : (
+									<Badge variant="secondary">Skip</Badge>
+								)
+							}
+							defaultOpen={fdSectionOpen}
+						>
+							{(() => {
+								const fdOn = (Number(flashdisk) || 0) > 0;
+								const pouchN = Number(pouch) || 0;
+								const fdStock = fieldStock("flashdisk_used", fdOn ? 1 : 0);
+								const pouchStock = fieldStock("pouch_used", pouchN);
+								const fdErr = err("flashdisk_used");
+								const pouchErr = err("pouch_used");
+								const fmt = (n: number) =>
+									n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+								return (
+									<div className="space-y-3">
+										<input
+											type="hidden"
+											name="flashdisk_used"
+											value={flashdisk}
+										/>
+										<input type="hidden" name="pouch_used" value={pouch} />
 
-								{/* Event PAKAI flashdisk → tampil set (flashdisk+box+pouch),
+										{/* Event PAKAI flashdisk → tampil set (flashdisk+box+pouch),
 							    otomatis. Tidak pakai → cuma pouch (cetak foto). Crew tak
 							    perlu pilih manual; ini ngikut flag di booking/edit event. */}
-								{fdPouchIncluded && (
-									<>
-										{/* Flashdisk set = flashdisk + box + pouch (1:1:1) */}
-										<button
-											type="button"
-											onClick={() => {
-												setFlashdisk(fdOn ? "0" : "1");
-												markTouched("flashdisk_used");
-											}}
-											aria-pressed={fdOn}
-											className={cn(
-												"flex w-full items-center gap-3 rounded-lg border p-4 text-left transition-colors",
-												fdOn
-													? "border-primary/40 bg-primary/5"
-													: "border-border-default bg-card hover:bg-secondary/40",
-											)}
-										>
-											<span
-												className={cn(
-													"grid size-5 shrink-0 place-items-center rounded-[5px] border transition-colors",
-													fdOn
-														? "border-primary bg-[#059669] text-white"
-														: "border-border-strong bg-background",
-												)}
-											>
-												{fdOn ? (
-													<Check
-														className="size-3.5"
-														strokeWidth={3}
-														aria-hidden
-													/>
+										{fdPouchIncluded && (
+											<>
+												{/* Flashdisk set = flashdisk + box + pouch (1:1:1) */}
+												<button
+													type="button"
+													onClick={() => {
+														setFlashdisk(fdOn ? "0" : "1");
+														markTouched("flashdisk_used");
+													}}
+													aria-pressed={fdOn}
+													className={cn(
+														"flex w-full items-center gap-3 rounded-lg border p-4 text-left transition-colors",
+														fdOn
+															? "border-primary/40 bg-primary/5"
+															: "border-border-default bg-card hover:bg-secondary/40",
+													)}
+												>
+													<span
+														className={cn(
+															"grid size-5 shrink-0 place-items-center rounded-[5px] border transition-colors",
+															fdOn
+																? "border-primary bg-[#059669] text-white"
+																: "border-border-strong bg-background",
+														)}
+													>
+														{fdOn ? (
+															<Check
+																className="size-3.5"
+																strokeWidth={3}
+																aria-hidden
+															/>
+														) : null}
+													</span>
+													<span className="min-w-0">
+														<span className="block text-fluid-body font-medium text-foreground">
+															Terpakai flashdisk
+														</span>
+														<span className="block text-fluid-caption text-muted-foreground">
+															1 flashdisk = flashdisk + box + pouch, stok
+															ketiganya berkurang otomatis.
+														</span>
+													</span>
+												</button>
+												{fdOn && fdStock && !isCrew ? (
+													<p className="px-1 text-[12px] text-muted-foreground">
+														Stok flashdisk:{" "}
+														<span
+															className={cn(
+																"tabular font-medium",
+																fdStock.critical
+																	? "text-destructive"
+																	: fdStock.lowAfter
+																		? "text-amber-700 dark:text-amber-400"
+																		: "text-foreground",
+															)}
+														>
+															{fmt(fdStock.before)} → {fmt(fdStock.after)}
+														</span>
+													</p>
 												) : null}
-											</span>
-											<span className="min-w-0">
-												<span className="block text-fluid-body font-medium text-foreground">
-													Terpakai flashdisk
-												</span>
-												<span className="block text-fluid-caption text-muted-foreground">
-													1 flashdisk = flashdisk + box + pouch, stok ketiganya
-													berkurang otomatis.
-												</span>
-											</span>
-										</button>
-										{fdOn && fdStock && !isCrew ? (
-											<p className="px-1 text-[12px] text-muted-foreground">
-												Stok flashdisk:{" "}
-												<span
-													className={cn(
-														"tabular font-medium",
-														fdStock.critical
-															? "text-destructive"
-															: fdStock.lowAfter
-																? "text-amber-700 dark:text-amber-400"
-																: "text-foreground",
-													)}
-												>
-													{fmt(fdStock.before)} → {fmt(fdStock.after)}
-												</span>
-											</p>
-										) : null}
-										{fdErr ? (
-											<p className="text-fluid-caption text-destructive">
-												{fdErr}
-											</p>
-										) : null}
-									</>
-								)}
+												{fdErr ? (
+													<p className="text-fluid-caption text-destructive">
+														{fdErr}
+													</p>
+												) : null}
+											</>
+										)}
 
-								{/* Event TIDAK pakai flashdisk → hasil cetak foto masuk pouch.
+										{/* Event TIDAK pakai flashdisk → hasil cetak foto masuk pouch.
 							    Otomatis tercentang (default 1), crew tinggal sesuaikan jumlah. */}
-								{!fdPouchIncluded && (
-									<div className="rounded-lg border border-border-default bg-card p-4">
-										<span className="block text-fluid-body font-medium text-foreground">
-											Pouch (cetak foto)
-										</span>
-										<span className="mb-2 block text-fluid-caption text-muted-foreground">
-											Jumlah pouch untuk hasil cetak foto klien. Otomatis terisi
-											— sesuaikan kalau beda.
-										</span>
-										<input
-											type="number"
-											inputMode="numeric"
-											min={0}
-											value={pouch === "0" ? "" : pouch}
-											onChange={(e) => {
-												setPouch(e.target.value === "" ? "0" : e.target.value);
-												markTouched("pouch_used");
-											}}
-											placeholder="0"
-											className="tabular h-10 w-32 rounded-md border border-border-default bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
-										/>
-										{pouchN > 0 && pouchStock && !isCrew ? (
-											<p className="mt-2 text-[12px] text-muted-foreground">
-												Stok pouch:{" "}
-												<span
-													className={cn(
-														"tabular font-medium",
-														pouchStock.critical
-															? "text-destructive"
-															: pouchStock.lowAfter
-																? "text-amber-700 dark:text-amber-400"
-																: "text-foreground",
-													)}
-												>
-													{fmt(pouchStock.before)} → {fmt(pouchStock.after)}
+										{!fdPouchIncluded && (
+											<div className="rounded-lg border border-border-default bg-card p-4">
+												<span className="block text-fluid-body font-medium text-foreground">
+													Pouch (cetak foto)
 												</span>
-											</p>
-										) : null}
-										{pouchErr ? (
-											<p className="mt-1 text-fluid-caption text-destructive">
-												{pouchErr}
-											</p>
-										) : null}
+												<span className="mb-2 block text-fluid-caption text-muted-foreground">
+													Jumlah pouch untuk hasil cetak foto klien. Otomatis
+													terisi — sesuaikan kalau beda.
+												</span>
+												<input
+													type="number"
+													inputMode="numeric"
+													min={0}
+													value={pouch === "0" ? "" : pouch}
+													onChange={(e) => {
+														setPouch(
+															e.target.value === "" ? "0" : e.target.value,
+														);
+														markTouched("pouch_used");
+													}}
+													placeholder="0"
+													className="tabular h-10 w-32 rounded-md border border-border-default bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												/>
+												{pouchN > 0 && pouchStock && !isCrew ? (
+													<p className="mt-2 text-[12px] text-muted-foreground">
+														Stok pouch:{" "}
+														<span
+															className={cn(
+																"tabular font-medium",
+																pouchStock.critical
+																	? "text-destructive"
+																	: pouchStock.lowAfter
+																		? "text-amber-700 dark:text-amber-400"
+																		: "text-foreground",
+															)}
+														>
+															{fmt(pouchStock.before)} → {fmt(pouchStock.after)}
+														</span>
+													</p>
+												) : null}
+												{pouchErr ? (
+													<p className="mt-1 text-fluid-caption text-destructive">
+														{pouchErr}
+													</p>
+												) : null}
+											</div>
+										)}
 									</div>
-								)}
-							</div>
-						);
-					})()}
-				</NumberedSection>
-
-				{/* ========== ADD-ON ========== */}
-				<NumberedSection
-					step={3}
-					title="Add-on & tambahan jam"
-					description="Photomagnet / keychain yang dipakai, dan tambahan jam kalau acara diperpanjang di lokasi."
-					defaultOpen={addonSectionOpen}
-				>
-					<div className="grid gap-4 sm:grid-cols-2">
-						<AddonField
-							label="Photomagnet"
-							name="photomagnet_used"
-							value={photomagnet}
-							paid={photomagnetPaid}
-							bonus={photomagnetBonus}
-							onChange={(v) => {
-								setPhotomagnet(v);
-								markTouched("photomagnet_used");
-							}}
-							onPrefill={() => prefillAddon("photomagnet_used")}
-							error={err("photomagnet_used")}
-							cost={fieldCost("photomagnet_used", Number(photomagnet) || 0)}
-							stock={
-								isCrew
-									? null
-									: fieldStock("photomagnet_used", Number(photomagnet) || 0)
-							}
-						/>
-						<AddonField
-							label="Keychain"
-							name="keychain_used"
-							value={keychain}
-							paid={keychainPaid}
-							bonus={keychainBonus}
-							onChange={(v) => {
-								setKeychain(v);
-								markTouched("keychain_used");
-							}}
-							onPrefill={() => prefillAddon("keychain_used")}
-							error={err("keychain_used")}
-							cost={fieldCost("keychain_used", Number(keychain) || 0)}
-							stock={
-								isCrew
-									? null
-									: fieldStock("keychain_used", Number(keychain) || 0)
-							}
-						/>
-					</div>
-					{/* Extend hari H — owner menagihkannya ke klien dari halaman rekap. */}
-					<div className="mt-4 space-y-2">
-						<p className="text-fluid-body font-medium">
-							Acara diperpanjang di lokasi?
-						</p>
-						<div className="grid grid-cols-5 gap-2">
-							{["0", "1", "2", "3", "4"].map((v) => (
-								<button
-									key={v}
-									type="button"
-									aria-pressed={extendJam === v}
-									onClick={() => setExtendJam(v)}
-									className={`rounded-full border px-2 py-2 text-fluid-caption font-semibold transition-colors ${
-										extendJam === v
-											? "border-primary bg-primary/10 text-foreground"
-											: "border-border-default bg-surface-3 text-muted-foreground hover:bg-muted"
-									}`}
-								>
-									{v === "0" ? "Tidak" : `+${v} jam`}
-								</button>
-							))}
-						</div>
-						{Number(extendJam) > 0 ? (
-							<p className="text-[12px] text-muted-foreground">
-								Owner akan menagihkan {extendJam} jam tambahan ke klien.
-							</p>
-						) : null}
-					</div>
-				</NumberedSection>
-
-				{/* ========== ITEM TAMBAHAN (custom_materials) ========== */}
-				<NumberedSection
-					step={4}
-					title="Item tambahan"
-					description="Item dari stok yang kepake selain 7 item standar di atas (cth. sticker, magnetik, dll.)."
-					badge={
-						<span className="text-[11px] text-muted-foreground">
-							{Object.keys(customMaterials).length} item
-						</span>
-					}
-					defaultOpen={Object.keys(customMaterials).length > 0}
-				>
-					{Object.keys(customMaterials).length > 0 && (
-						<ul className="space-y-2">
-							{Object.entries(customMaterials).map(([sku, qty]) => {
-								const it = customInventoryBySku.get(sku);
-								if (!it) return null;
-								return (
-									<li
-										key={sku}
-										className="flex items-center gap-2 rounded-md border border-border-default bg-surface-3 p-2.5"
-									>
-										<div className="min-w-0 flex-1">
-											<p className="text-fluid-body font-medium text-foreground">
-												{it.name}
-											</p>
-											<p className="font-mono text-[11px] text-muted-foreground">
-												{it.sku} · Stok {it.current_stock} {it.unit}
-											</p>
-										</div>
-										<input
-											type="number"
-											inputMode="numeric"
-											value={qty}
-											onChange={(e) =>
-												updateCustomQty(sku, Number(e.target.value))
-											}
-											className="tabular h-9 w-20 rounded-md border border-border-default bg-background px-2 text-right text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-										/>
-										<button
-											type="button"
-											onClick={() => removeCustomItem(sku)}
-											title="Hapus"
-											className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors"
-										>
-											<X className="h-3.5 w-3.5" />
-										</button>
-									</li>
 								);
-							})}
-						</ul>
-					)}
+							})()}
+						</NumberedSection>
 
-					{customComboboxOptions.length > 0 && (
-						<div className="flex items-end gap-2">
-							<div className="flex-1">
-								<Combobox
-									value=""
-									onValueChange={(id) => id && addCustomItem(id)}
-									options={customComboboxOptions}
-									placeholder="Cari item — SKU / nama…"
-									allowFreeText={false}
-									emptyMessage="Tidak ada item match. Tambah master item di Settings → Inventory."
-									aria-label="Tambah item tambahan"
+						{/* ========== ADD-ON ========== */}
+						<NumberedSection
+							step={3}
+							title="Add-on & tambahan jam"
+							description="Photomagnet / keychain yang dipakai, dan tambahan jam kalau acara diperpanjang di lokasi."
+							defaultOpen={addonSectionOpen}
+						>
+							<div className="grid gap-4 sm:grid-cols-2">
+								<AddonField
+									label="Photomagnet"
+									name="photomagnet_used"
+									value={photomagnet}
+									paid={photomagnetPaid}
+									bonus={photomagnetBonus}
+									onChange={(v) => {
+										setPhotomagnet(v);
+										markTouched("photomagnet_used");
+									}}
+									onPrefill={() => prefillAddon("photomagnet_used")}
+									error={err("photomagnet_used")}
+									cost={fieldCost("photomagnet_used", Number(photomagnet) || 0)}
+									stock={
+										isCrew
+											? null
+											: fieldStock("photomagnet_used", Number(photomagnet) || 0)
+									}
+								/>
+								<AddonField
+									label="Keychain"
+									name="keychain_used"
+									value={keychain}
+									paid={keychainPaid}
+									bonus={keychainBonus}
+									onChange={(v) => {
+										setKeychain(v);
+										markTouched("keychain_used");
+									}}
+									onPrefill={() => prefillAddon("keychain_used")}
+									error={err("keychain_used")}
+									cost={fieldCost("keychain_used", Number(keychain) || 0)}
+									stock={
+										isCrew
+											? null
+											: fieldStock("keychain_used", Number(keychain) || 0)
+									}
 								/>
 							</div>
-							<div className="hidden h-10 items-center text-muted-foreground sm:inline-flex">
-								<Plus className="h-4 w-4" />
+							{/* Extend hari H — owner menagihkannya ke klien dari halaman rekap. */}
+							<div className="mt-4 space-y-2">
+								<p className="text-fluid-body font-medium">
+									Acara diperpanjang di lokasi?
+								</p>
+								<div className="grid grid-cols-5 gap-2">
+									{["0", "1", "2", "3", "4"].map((v) => (
+										<button
+											key={v}
+											type="button"
+											aria-pressed={extendJam === v}
+											onClick={() => setExtendJam(v)}
+											className={`rounded-full border px-2 py-2 text-fluid-caption font-semibold transition-colors ${
+												extendJam === v
+													? "border-primary bg-primary/10 text-foreground"
+													: "border-border-default bg-surface-3 text-muted-foreground hover:bg-muted"
+											}`}
+										>
+											{v === "0" ? "Tidak" : `+${v} jam`}
+										</button>
+									))}
+								</div>
+								{Number(extendJam) > 0 ? (
+									<p className="text-[12px] text-muted-foreground">
+										Owner akan menagihkan {extendJam} jam tambahan ke klien.
+									</p>
+								) : null}
 							</div>
-						</div>
-					)}
-				</NumberedSection>
+						</NumberedSection>
+
+						{/* ========== ITEM TAMBAHAN (custom_materials) ========== */}
+						<NumberedSection
+							step={4}
+							title="Item tambahan"
+							description="Item dari stok yang kepake selain 7 item standar di atas (cth. sticker, magnetik, dll.)."
+							badge={
+								<span className="text-[11px] text-muted-foreground">
+									{Object.keys(customMaterials).length} item
+								</span>
+							}
+							defaultOpen={Object.keys(customMaterials).length > 0}
+						>
+							{Object.keys(customMaterials).length > 0 && (
+								<ul className="space-y-2">
+									{Object.entries(customMaterials).map(([sku, qty]) => {
+										const it = customInventoryBySku.get(sku);
+										if (!it) return null;
+										return (
+											<li
+												key={sku}
+												className="flex items-center gap-2 rounded-md border border-border-default bg-surface-3 p-2.5"
+											>
+												<div className="min-w-0 flex-1">
+													<p className="text-fluid-body font-medium text-foreground">
+														{it.name}
+													</p>
+													<p className="font-mono text-[11px] text-muted-foreground">
+														{it.sku} · Stok {it.current_stock} {it.unit}
+													</p>
+												</div>
+												<input
+													type="number"
+													inputMode="numeric"
+													value={qty}
+													onChange={(e) =>
+														updateCustomQty(sku, Number(e.target.value))
+													}
+													className="tabular h-9 w-20 rounded-md border border-border-default bg-background px-2 text-right text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												/>
+												<button
+													type="button"
+													onClick={() => removeCustomItem(sku)}
+													title="Hapus"
+													className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors"
+												>
+													<X className="h-3.5 w-3.5" />
+												</button>
+											</li>
+										);
+									})}
+								</ul>
+							)}
+
+							{customComboboxOptions.length > 0 && (
+								<div className="flex items-end gap-2">
+									<div className="flex-1">
+										<Combobox
+											value=""
+											onValueChange={(id) => id && addCustomItem(id)}
+											options={customComboboxOptions}
+											placeholder="Cari item — SKU / nama…"
+											allowFreeText={false}
+											emptyMessage="Tidak ada item match. Tambah master item di Settings → Inventory."
+											aria-label="Tambah item tambahan"
+										/>
+									</div>
+									<div className="hidden h-10 items-center text-muted-foreground sm:inline-flex">
+										<Plus className="h-4 w-4" />
+									</div>
+								</div>
+							)}
+						</NumberedSection>
+					</>
+				)}
 
 				{/* ========== TRANSPORTASI ========== */}
-				<NumberedSection
-					step={5}
-					title="Transportasi"
-					description="Biaya gocar/grabcar atau sewa mobil. Toll & parkir tetap diisi kalau ada."
-					defaultOpen={transportSectionOpen}
-				>
-					<UangJalanCard
-						ada={ujAda}
-						onAda={setUjAda}
-						rows={ujRows}
-						onRows={setUjRows}
-						owners={context.owners ?? []}
-						error={err("uj_rincian")?.[0]}
-						holder={ujHolder}
-						onHolder={setUjHolder}
-						crew={context.crew}
-						fromOwner={ujOwnerTotal}
-						projectId={projectId}
-					/>
-					{planRental ? (
-						<div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-[12.5px] leading-relaxed text-foreground/80">
-							<Info
-								className="mt-0.5 size-4 shrink-0 text-emerald-600"
-								aria-hidden
+				{tampilUang && (
+					<>
+						<NumberedSection
+							step={bagian === "uang" ? 1 : 5}
+							title="Transportasi"
+							description="Biaya gocar/grabcar atau sewa mobil. Toll & parkir tetap diisi kalau ada."
+							defaultOpen={transportSectionOpen}
+						>
+							<UangJalanCard
+								ada={ujAda}
+								onAda={setUjAda}
+								rows={ujRows}
+								onRows={setUjRows}
+								owners={context.owners ?? []}
+								error={err("uj_rincian")?.[0]}
+								holder={ujHolder}
+								onHolder={setUjHolder}
+								crew={context.crew}
+								fromOwner={ujOwnerTotal}
+								projectId={projectId}
 							/>
-							<div className="space-y-1">
-								<p className="font-medium text-foreground">
-									Sewa {context.transport?.vehicle ?? "mobil"} — sudah diatur &
-									dibayar owner.
-								</p>
-								<p>
-									Kamu tidak perlu isi biaya sewa. Cukup isi bensin, tol &
-									parkir di bawah kalau ada.
-								</p>
-							</div>
-						</div>
-					) : (
-						<div className="grid grid-cols-3 gap-2">
-							{(
-								[
-									{ key: "online", label: "Online", sub: "Gocar/Grab" },
-									{ key: "rental", label: "Sewa mobil", sub: "Rental" },
-									{ key: "none", label: "Tidak ada", sub: "Skip" },
-								] as const
-							).map((opt) => {
-								const active = transportMethod === opt.key;
-								return (
-									<button
-										key={opt.key}
-										type="button"
-										onClick={() => {
-											setTransportMethod(opt.key);
-											// Crew tidak tahu harga sewa mobil — force ke owner.
-											if (isCrew && opt.key === "rental") {
-												setPaidByKey("transport", "owner");
-												setTransportCost("0");
-											}
-										}}
-										className={`flex flex-col items-center gap-0.5 rounded-md border px-2 py-2 text-fluid-caption transition-colors ${
-											active
-												? "border-primary bg-primary/10 text-foreground"
-												: "border-border-default bg-surface-3 text-muted-foreground hover:bg-muted"
-										}`}
-									>
-										<span className="font-semibold">{opt.label}</span>
-										<span className="text-[11px] opacity-70">{opt.sub}</span>
-									</button>
-								);
-							})}
-						</div>
-					)}
-
-					{transportMethod === "online" && (
-						<div className="space-y-3">
-							<MoneyField
-								label="Total transport (berangkat + pulang)"
-								name="transport_cost_input"
-								value={transportCost}
-								onChange={setTransportCost}
-								paidBy={paidBy.transport}
-								onPaidByChange={(v) => setPaidByKey("transport", v)}
-								crew={payerCrew}
-								cards={context.cards}
-								nota={{
-									projectId,
-									notaKey: "transport",
-									url: notaUrls.transport ?? null,
-									onChange: (u) => setNotaUrl("transport", u),
-								}}
-							/>
-							<div className="grid gap-3 sm:grid-cols-2">
-								<SingleFileUpload
-									projectId={projectId}
-									kind="transport_proof"
-									seq="berangkat"
-									label="Bukti Berangkat"
-									value={transportProofBerangkat}
-									onChange={setTransportProofBerangkat}
-								/>
-								<SingleFileUpload
-									projectId={projectId}
-									kind="transport_proof"
-									seq="pulang"
-									label="Bukti Pulang"
-									value={transportProofPulang}
-									onChange={setTransportProofPulang}
-								/>
-							</div>
-						</div>
-					)}
-
-					{transportMethod === "rental" && (
-						<div className="space-y-3">
-							<ShareCarPills
-								eventId={eventId}
-								sameDay={context.sameDay ?? []}
-							/>
-							{planRental ? null : isCrew ? (
-								/* Crew tidak tahu harga sewa — info saja, nominal diisi owner. */
-								<div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[12.5px] leading-relaxed text-foreground/80 dark:border-sky-900/60 dark:bg-sky-950/20">
+							{planRental ? (
+								<div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-[12.5px] leading-relaxed text-foreground/80">
 									<Info
-										className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400"
+										className="mt-0.5 size-4 shrink-0 text-emerald-600"
 										aria-hidden
 									/>
 									<div className="space-y-1">
 										<p className="font-medium text-foreground">
-											Sewa mobil dibayar owner — nominalnya diisi owner.
+											Sewa {context.transport?.vehicle ?? "mobil"} — sudah
+											diatur & dibayar owner.
 										</p>
 										<p>
-											Kamu cukup pilih &ldquo;Sewa mobil&rdquo; dan isi bensin
-											di bawah. Kalau ternyata kamu yang membayar sewanya,
-											kabari owner supaya uangmu diganti.
+											Kamu tidak perlu isi biaya sewa. Cukup isi bensin, tol &
+											parkir di bawah kalau ada.
 										</p>
 									</div>
 								</div>
 							) : (
+								<div className="grid grid-cols-3 gap-2">
+									{(
+										[
+											{ key: "online", label: "Online", sub: "Gocar/Grab" },
+											{ key: "rental", label: "Sewa mobil", sub: "Rental" },
+											{ key: "none", label: "Tidak ada", sub: "Skip" },
+										] as const
+									).map((opt) => {
+										const active = transportMethod === opt.key;
+										return (
+											<button
+												key={opt.key}
+												type="button"
+												onClick={() => {
+													setTransportMethod(opt.key);
+													// Crew tidak tahu harga sewa mobil — force ke owner.
+													if (isCrew && opt.key === "rental") {
+														setPaidByKey("transport", "owner");
+														setTransportCost("0");
+													}
+												}}
+												className={`flex flex-col items-center gap-0.5 rounded-md border px-2 py-2 text-fluid-caption transition-colors ${
+													active
+														? "border-primary bg-primary/10 text-foreground"
+														: "border-border-default bg-surface-3 text-muted-foreground hover:bg-muted"
+												}`}
+											>
+												<span className="font-semibold">{opt.label}</span>
+												<span className="text-[11px] opacity-70">
+													{opt.sub}
+												</span>
+											</button>
+										);
+									})}
+								</div>
+							)}
+
+							{transportMethod === "online" && (
+								<div className="space-y-3">
+									<MoneyField
+										label="Total transport (berangkat + pulang)"
+										name="transport_cost_input"
+										value={transportCost}
+										onChange={setTransportCost}
+										paidBy={paidBy.transport}
+										onPaidByChange={(v) => setPaidByKey("transport", v)}
+										crew={payerCrew}
+										cards={context.cards}
+										untuk={untukBiaya("transport")}
+										nota={{
+											projectId,
+											notaKey: "transport",
+											url: notaUrls.transport ?? null,
+											onChange: (u) => setNotaUrl("transport", u),
+										}}
+									/>
+									<div className="grid gap-3 sm:grid-cols-2">
+										<SingleFileUpload
+											projectId={projectId}
+											kind="transport_proof"
+											seq="berangkat"
+											label="Bukti Berangkat"
+											value={transportProofBerangkat}
+											onChange={setTransportProofBerangkat}
+										/>
+										<SingleFileUpload
+											projectId={projectId}
+											kind="transport_proof"
+											seq="pulang"
+											label="Bukti Pulang"
+											value={transportProofPulang}
+											onChange={setTransportProofPulang}
+										/>
+									</div>
+								</div>
+							)}
+
+							{transportMethod === "rental" && (
+								<div className="space-y-3">
+									{gabung ? (
+										<p className="text-[12.5px] text-muted-foreground">
+											Mobil dipakai untuk {gabung.eventIds.length} acara — biaya
+											sewanya otomatis dibagi rata.
+										</p>
+									) : (
+										<ShareCarPills
+											eventId={eventId}
+											sameDay={context.sameDay ?? []}
+										/>
+									)}
+									{planRental ? null : isCrew ? (
+										/* Crew tidak tahu harga sewa — info saja, nominal diisi owner. */
+										<div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[12.5px] leading-relaxed text-foreground/80 dark:border-sky-900/60 dark:bg-sky-950/20">
+											<Info
+												className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400"
+												aria-hidden
+											/>
+											<div className="space-y-1">
+												<p className="font-medium text-foreground">
+													Sewa mobil dibayar owner — nominalnya diisi owner.
+												</p>
+												<p>
+													Kamu cukup pilih &ldquo;Sewa mobil&rdquo; dan isi
+													bensin di bawah. Kalau ternyata kamu yang membayar
+													sewanya, kabari owner supaya uangmu diganti.
+												</p>
+											</div>
+										</div>
+									) : (
+										<MoneyField
+											label="Sewa mobil"
+											name="transport_cost_input"
+											value={transportCost}
+											onChange={setTransportCost}
+											paidBy={paidBy.transport}
+											onPaidByChange={(v) => setPaidByKey("transport", v)}
+											crew={payerCrew}
+											cards={context.cards}
+											untuk={untukBiaya("transport")}
+											nota={{
+												projectId,
+												notaKey: "transport",
+												url: notaUrls.transport ?? null,
+												onChange: (u) => setNotaUrl("transport", u),
+											}}
+										/>
+									)}
+
+									{/* Nota sewa mobil — crew bisa upload kalau punya struk rental */}
+									{isCrew && !planRental && (
+										<SingleFileUpload
+											projectId={projectId}
+											kind="nota"
+											seq="transport"
+											label="Nota sewa mobil"
+											value={notaUrls.transport ?? null}
+											onChange={(u) => setNotaUrl("transport", u)}
+										/>
+									)}
+
+									<MoneyField
+										label="Bensin"
+										name="bensin_cost_input"
+										value={bensinCost}
+										onChange={setBensinCost}
+										paidBy={paidBy.bensin}
+										onPaidByChange={(v) => setPaidByKey("bensin", v)}
+										crew={payerCrew}
+										cards={context.cards}
+										untuk={untukBiaya("bensin")}
+										nota={{
+											projectId,
+											notaKey: "bensin",
+											url: notaUrls.bensin ?? null,
+											onChange: (u) => setNotaUrl("bensin", u),
+										}}
+									/>
+								</div>
+							)}
+
+							<div className="grid gap-3 sm:grid-cols-2">
 								<MoneyField
-									label="Sewa mobil"
-									name="transport_cost_input"
-									value={transportCost}
-									onChange={setTransportCost}
-									paidBy={paidBy.transport}
-									onPaidByChange={(v) => setPaidByKey("transport", v)}
+									label="E-toll"
+									name="toll_cost_input"
+									value={tollCost}
+									onChange={setTollCost}
+									paidBy={paidBy.toll}
+									onPaidByChange={(v) => setPaidByKey("toll", v)}
 									crew={payerCrew}
 									cards={context.cards}
+									untuk={untukBiaya("toll")}
 									nota={{
 										projectId,
-										notaKey: "transport",
-										url: notaUrls.transport ?? null,
-										onChange: (u) => setNotaUrl("transport", u),
+										notaKey: "toll",
+										url: notaUrls.toll ?? null,
+										onChange: (u) => setNotaUrl("toll", u),
 									}}
 								/>
-							)}
-
-							{/* Nota sewa mobil — crew bisa upload kalau punya struk rental */}
-							{isCrew && !planRental && (
-								<SingleFileUpload
-									projectId={projectId}
-									kind="nota"
-									seq="transport"
-									label="Nota sewa mobil"
-									value={notaUrls.transport ?? null}
-									onChange={(u) => setNotaUrl("transport", u)}
+								<MoneyField
+									label="Parkir"
+									name="parking_cost_input"
+									value={parkingCost}
+									onChange={setParkingCost}
+									paidBy={paidBy.parking}
+									onPaidByChange={(v) => setPaidByKey("parking", v)}
+									crew={payerCrew}
+									cards={context.cards}
+									untuk={untukBiaya("parking")}
+									nota={{
+										projectId,
+										notaKey: "parking",
+										url: notaUrls.parking ?? null,
+										onChange: (u) => setNotaUrl("parking", u),
+									}}
 								/>
-							)}
+							</div>
+						</NumberedSection>
 
+						{/* ========== KONSUMSI & LAIN-LAIN ========== */}
+						<NumberedSection
+							step={bagian === "uang" ? 2 : 6}
+							title="Konsumsi, Kuota & Lain-lain"
+							description="Snack/makan crew, kuota internet, dan biaya insidental yang nggak masuk kategori di atas."
+							defaultOpen={konsumsiSectionOpen}
+						>
 							<MoneyField
-								label="Bensin"
-								name="bensin_cost_input"
-								value={bensinCost}
-								onChange={setBensinCost}
-								paidBy={paidBy.bensin}
-								onPaidByChange={(v) => setPaidByKey("bensin", v)}
+								label="Konsumsi crew"
+								name="konsumsi_cost_input"
+								value={konsumsiCost}
+								onChange={setKonsumsiCost}
+								paidBy={paidBy.konsumsi}
+								onPaidByChange={(v) => setPaidByKey("konsumsi", v)}
 								crew={payerCrew}
-								cards={context.cards}
+								untuk={untukBiaya("konsumsi")}
 								nota={{
 									projectId,
-									notaKey: "bensin",
-									url: notaUrls.bensin ?? null,
-									onChange: (u) => setNotaUrl("bensin", u),
+									notaKey: "konsumsi",
+									url: notaUrls.konsumsi ?? null,
+									onChange: (u) => setNotaUrl("konsumsi", u),
 								}}
 							/>
-						</div>
-					)}
 
-					<div className="grid gap-3 sm:grid-cols-2">
-						<MoneyField
-							label="E-toll"
-							name="toll_cost_input"
-							value={tollCost}
-							onChange={setTollCost}
-							paidBy={paidBy.toll}
-							onPaidByChange={(v) => setPaidByKey("toll", v)}
-							crew={payerCrew}
-							cards={context.cards}
-							nota={{
-								projectId,
-								notaKey: "toll",
-								url: notaUrls.toll ?? null,
-								onChange: (u) => setNotaUrl("toll", u),
-							}}
-						/>
-						<MoneyField
-							label="Parkir"
-							name="parking_cost_input"
-							value={parkingCost}
-							onChange={setParkingCost}
-							paidBy={paidBy.parking}
-							onPaidByChange={(v) => setPaidByKey("parking", v)}
-							crew={payerCrew}
-							cards={context.cards}
-							nota={{
-								projectId,
-								notaKey: "parking",
-								url: notaUrls.parking ?? null,
-								onChange: (u) => setNotaUrl("parking", u),
-							}}
-						/>
-					</div>
-				</NumberedSection>
+							<MoneyField
+								label="Kuota internet"
+								name="kuota_cost_input"
+								value={
+									kuotaRow && kuotaRow.amount > 0 ? String(kuotaRow.amount) : ""
+								}
+								onChange={(v) => setKuota({ amount: Number(v) || 0 })}
+								paidBy={kuotaRow?.paid_by}
+								onPaidByChange={(v) => setKuota({ paid_by: v })}
+								crew={payerCrew}
+								untuk={
+									gabung
+										? {
+												acara: gabung.acara,
+												value: kuotaRow?.untuk ?? "",
+												onChange: (v) => setKuota({ untuk: v || undefined }),
+											}
+										: undefined
+								}
+								nota={{
+									projectId,
+									notaKey: "kuota",
+									url: kuotaRow?.nota_url ?? null,
+									onChange: (u) => setKuota({ nota_url: u }),
+								}}
+							/>
 
-				{/* ========== KONSUMSI & LAIN-LAIN ========== */}
-				<NumberedSection
-					step={6}
-					title="Konsumsi, Kuota & Lain-lain"
-					description="Snack/makan crew, kuota internet, dan biaya insidental yang nggak masuk kategori di atas."
-					defaultOpen={konsumsiSectionOpen}
-				>
-					<MoneyField
-						label="Konsumsi crew"
-						name="konsumsi_cost_input"
-						value={konsumsiCost}
-						onChange={setKonsumsiCost}
-						paidBy={paidBy.konsumsi}
-						onPaidByChange={(v) => setPaidByKey("konsumsi", v)}
-						crew={payerCrew}
-						nota={{
-							projectId,
-							notaKey: "konsumsi",
-							url: notaUrls.konsumsi ?? null,
-							onChange: (u) => setNotaUrl("konsumsi", u),
-						}}
-					/>
-
-					<MoneyField
-						label="Kuota internet"
-						name="kuota_cost_input"
-						value={
-							kuotaRow && kuotaRow.amount > 0 ? String(kuotaRow.amount) : ""
-						}
-						onChange={(v) => setKuota({ amount: Number(v) || 0 })}
-						paidBy={kuotaRow?.paid_by}
-						onPaidByChange={(v) => setKuota({ paid_by: v })}
-						crew={payerCrew}
-						nota={{
-							projectId,
-							notaKey: "kuota",
-							url: kuotaRow?.nota_url ?? null,
-							onChange: (u) => setKuota({ nota_url: u }),
-						}}
-					/>
-
-					<div className="space-y-2">
-						<div className="space-y-1">
-							<div className="flex items-center justify-between gap-2">
-								<p className="text-fluid-body font-medium">
-									Lain-lain{" "}
-									<span className="text-muted-foreground text-fluid-caption font-normal">
-										({lainnyaItems.length - (kuotaRow ? 1 : 0)}/20)
-									</span>
-								</p>
-								{lainnyaItems.length < 20 && (
-									<button
-										type="button"
-										onClick={addLainnyaRow}
-										className="text-primary inline-flex items-center gap-1 text-fluid-caption font-medium hover:underline"
-									>
-										<Plus className="h-3 w-3" />
-										Tambah baris
-									</button>
-								)}
-							</div>
-							<p className="text-muted-foreground text-fluid-caption">
-								Biaya insidental di luar kategori atas — mis. P3K, obat, tisu,
-								parkir tambahan. Kuota internet diisi di atas.
-							</p>
-						</div>
-						{lainnyaItems.length - (kuotaRow ? 1 : 0) === 0 ? (
-							<p className="text-muted-foreground text-fluid-caption italic">
-								Belum ada item. Tekan &ldquo;+ Tambah baris&rdquo; untuk
-								menambahkan.
-							</p>
-						) : (
-							<ul className="space-y-2">
-								{lainnyaItems.map((row, idx) =>
-									idx === kuotaIdx ? null : (
-										<li
-											key={idx}
-											className="space-y-2 rounded-md border border-border-default bg-surface-3 p-2.5"
-										>
-											{/* Baris 1: keterangan + hapus */}
-											<div className="flex items-center gap-2">
-												<input
-													type="text"
-													value={row.note}
-													onChange={(e) =>
-														updateLainnyaRow(idx, { note: e.target.value })
-													}
-													maxLength={120}
-													placeholder="Keterangan (cth. P3K)"
-													className={`${inputClass} min-w-0 flex-1`}
-												/>
-												<button
-													type="button"
-													onClick={() => removeLainnyaRow(idx)}
-													title="Hapus baris"
-													className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors"
+							<div className="space-y-2">
+								<div className="space-y-1">
+									<div className="flex items-center justify-between gap-2">
+										<p className="text-fluid-body font-medium">
+											Lain-lain{" "}
+											<span className="text-muted-foreground text-fluid-caption font-normal">
+												({lainnyaItems.length - (kuotaRow ? 1 : 0)}/20)
+											</span>
+										</p>
+										{lainnyaItems.length < 20 && (
+											<button
+												type="button"
+												onClick={addLainnyaRow}
+												className="text-primary inline-flex items-center gap-1 text-fluid-caption font-medium hover:underline"
+											>
+												<Plus className="h-3 w-3" />
+												Tambah baris
+											</button>
+										)}
+									</div>
+									<p className="text-muted-foreground text-fluid-caption">
+										Biaya insidental di luar kategori atas — mis. P3K, obat,
+										tisu, parkir tambahan. Kuota internet diisi di atas.
+									</p>
+								</div>
+								{lainnyaItems.length - (kuotaRow ? 1 : 0) === 0 ? (
+									<p className="text-muted-foreground text-fluid-caption italic">
+										Belum ada item. Tekan &ldquo;+ Tambah baris&rdquo; untuk
+										menambahkan.
+									</p>
+								) : (
+									<ul className="space-y-2">
+										{lainnyaItems.map((row, idx) =>
+											idx === kuotaIdx ? null : (
+												<li
+													key={idx}
+													className="space-y-2 rounded-md border border-border-default bg-surface-3 p-2.5"
 												>
-													<X className="h-3.5 w-3.5" />
-												</button>
-											</div>
-											{/* Baris 2: nominal (full width) */}
-											<RupiahInput
-												value={row.amount}
-												onValueChange={(n) =>
-													updateLainnyaRow(idx, { amount: n })
-												}
-												aria-label="Nominal"
-												className={inputClass}
-											/>
-											{/* Baris 3: siapa yang bayar */}
-											{row.amount > 0 && (
-												<PayerPicker
-													value={row.paid_by}
-													onChange={(v) =>
-														updateLainnyaRow(idx, { paid_by: v })
-													}
-													crew={payerCrew}
-												/>
-											)}
-											{/* Baris 4: upload bukti/nota */}
-											{row.amount > 0 && (
-												<SingleFileUpload
-													projectId={projectId}
-													kind="nota"
-													seq={`lainnya-${idx}`}
-													label={`Nota ${row.note || "lain-lain"}`}
-													value={row.nota_url}
-													onChange={(url) =>
-														updateLainnyaRow(idx, { nota_url: url })
-													}
-												/>
-											)}
-										</li>
-									),
+													{/* Baris 1: keterangan + hapus */}
+													<div className="flex items-center gap-2">
+														<input
+															type="text"
+															value={row.note}
+															onChange={(e) =>
+																updateLainnyaRow(idx, { note: e.target.value })
+															}
+															maxLength={120}
+															placeholder="Keterangan (cth. P3K)"
+															className={`${inputClass} min-w-0 flex-1`}
+														/>
+														<button
+															type="button"
+															onClick={() => removeLainnyaRow(idx)}
+															title="Hapus baris"
+															className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors"
+														>
+															<X className="h-3.5 w-3.5" />
+														</button>
+													</div>
+													{/* Baris 2: nominal (full width) */}
+													<RupiahInput
+														value={row.amount}
+														onValueChange={(n) =>
+															updateLainnyaRow(idx, { amount: n })
+														}
+														aria-label="Nominal"
+														className={inputClass}
+													/>
+													{/* Baris 3: siapa yang bayar */}
+													{row.amount > 0 && (
+														<PayerPicker
+															value={row.paid_by}
+															onChange={(v) =>
+																updateLainnyaRow(idx, { paid_by: v })
+															}
+															crew={payerCrew}
+														/>
+													)}
+													{row.amount > 0 && gabung ? (
+														<UntukPicker
+															acara={gabung.acara}
+															value={row.untuk ?? ""}
+															onChange={(v) =>
+																updateLainnyaRow(idx, { untuk: v || undefined })
+															}
+														/>
+													) : null}
+													{/* Baris 4: upload bukti/nota */}
+													{row.amount > 0 && (
+														<SingleFileUpload
+															projectId={projectId}
+															kind="nota"
+															seq={`lainnya-${idx}`}
+															label={`Nota ${row.note || "lain-lain"}`}
+															value={row.nota_url}
+															onChange={(url) =>
+																updateLainnyaRow(idx, { nota_url: url })
+															}
+														/>
+													)}
+												</li>
+											),
+										)}
+									</ul>
 								)}
-							</ul>
-						)}
-					</div>
-
-					{(fieldExpenseTotal > 0 ||
-						(ujAda && (Number(ujTerima) || 0) > 0)) && (
-						<div className="space-y-1.5 rounded-md bg-primary/5 px-3 py-2 text-fluid-caption">
-							<div className="flex items-center gap-2">
-								<Wallet className="h-3.5 w-3.5 text-primary" />
-								<span className="text-muted-foreground">
-									Total biaya lapangan:
-								</span>
-								<span className="tabular ml-auto font-semibold text-primary">
-									{formatRupiah(fieldExpenseTotal)}
-								</span>
 							</div>
-							{crewFrontedTotal > 0 && (
-								<div className="flex items-center justify-between gap-2 text-amber-700 dark:text-amber-300">
-									<span>
-										{ujAda
-											? "💸 Dibayar crew (uang jalan / uang sendiri)"
-											: "💸 Ditalangi crew (di-rembers)"}
-									</span>
-									<span className="tabular font-medium">
-										{formatRupiah(crewFrontedTotal)}
-									</span>
-								</div>
-							)}
-							{ownerPaidTotal > 0 && (
-								<div className="flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300">
-									<span>✓ Dibayar owner</span>
-									<span className="tabular font-medium">
-										{formatRupiah(ownerPaidTotal)}
-									</span>
-								</div>
-							)}
-							{cardPaidTotal > 0 && (
-								<div className="flex items-center justify-between gap-2 text-sky-700 dark:text-sky-300">
-									<span>💳 Dibayar kartu perusahaan</span>
-									<span className="tabular font-medium">
-										{formatRupiah(cardPaidTotal)}
-									</span>
-								</div>
-							)}
-							{ujAda && (Number(ujTerima) || 0) > 0 && (
-								<UangJalanRingkas
-									terima={Number(ujTerima) || 0}
-									dipakai={holderSpent}
-									sisaAksi={ujSisa}
-									onSisaAksi={setUjSisa}
-									projectId={projectId}
-									kembaliMetode={ujKembaliMetode}
-									onKembaliMetode={setUjKembaliMetode}
-									kembaliBukti={ujKembaliBukti}
-									onKembaliBukti={setUjKembaliBukti}
-									owners={context.owners ?? []}
-									kembaliOwner={ujKembaliOwner}
-									onKembaliOwner={setUjKembaliOwner}
-									kembaliJumlah={ujKembaliJumlah}
-									onKembaliJumlah={setUjKembaliJumlah}
-									kembaliTanggal={ujKembaliTanggal}
-									onKembaliTanggal={setUjKembaliTanggal}
-								/>
-							)}
-						</div>
-					)}
-				</NumberedSection>
 
-				{/* Hidden inputs for expense fields (Phase F2) */}
-				<input type="hidden" name="transport_method" value={transportMethod} />
-				<input
-					type="hidden"
-					name="transport_cost"
-					value={transportMethod === "none" ? "0" : transportCost || "0"}
-				/>
-				<input
-					type="hidden"
-					name="transport_proof_berangkat_url"
-					value={
-						transportMethod === "online" ? (transportProofBerangkat ?? "") : ""
-					}
-				/>
-				<input
-					type="hidden"
-					name="transport_proof_pulang_url"
-					value={
-						transportMethod === "online" ? (transportProofPulang ?? "") : ""
-					}
-				/>
-				<input
-					type="hidden"
-					name="bensin_cost"
-					value={transportMethod === "rental" ? bensinCost || "0" : "0"}
-				/>
-				<input type="hidden" name="toll_cost" value={tollCost || "0"} />
-				<input type="hidden" name="parking_cost" value={parkingCost || "0"} />
-				<input type="hidden" name="konsumsi_cost" value={konsumsiCost || "0"} />
-				<input type="hidden" name="extend_jam" value={extendJam || "0"} />
-				<input type="hidden" name="lainnya_items" value={lainnyaItemsJson} />
-				<input type="hidden" name="expense_paid_by" value={expensePaidByJson} />
-				{/* Tanpa baris ini submit GAGAL total: server membaca
-			    expense_nota_urls dan formData.get() mengembalikan null untuk
-			    field yang tak dirender — Zod menolak null. Sekaligus bikin nota
-			    yang sudah diunggah crew tidak pernah tersimpan. */}
-				<input type="hidden" name="expense_nota_urls" value={expenseNotaJson} />
-				<input
-					type="hidden"
-					name="uj_terima"
-					value={ujAda ? ujTerima || "0" : "0"}
-				/>
-				<input type="hidden" name="uj_metode" value={ujAda ? ujMetode : ""} />
-				<input
-					type="hidden"
-					name="uj_rincian"
-					value={ujAda ? ujRincianJson : ""}
-				/>
-				<input type="hidden" name="uj_holder" value={ujAda ? ujHolder : ""} />
-				<input
-					type="hidden"
-					name="uj_sisa"
-					value={ujAda && ujSisaAda ? ujSisa : ""}
-				/>
-				<input
-					type="hidden"
-					name="uj_bukti_url"
-					value={ujAda ? (ujBukti ?? "") : ""}
-				/>
-				<input
-					type="hidden"
-					name="uj_kembali_metode"
-					value={
-						ujAda && ujSisaAda && ujSisa === "kembalikan" ? ujKembaliMetode : ""
-					}
-				/>
-				<input
-					type="hidden"
-					name="uj_kembali_bukti_url"
-					value={
-						ujAda && ujSisaAda && ujSisa === "kembalikan"
-							? (ujKembaliBukti ?? "")
-							: ""
-					}
-				/>
-				{ujAda && ujSisaAda && ujSisa === "kembalikan" ? (
-					<>
+							{(fieldExpenseTotal > 0 ||
+								(ujAda && (Number(ujTerima) || 0) > 0)) && (
+								<div className="space-y-1.5 rounded-md bg-primary/5 px-3 py-2 text-fluid-caption">
+									<div className="flex items-center gap-2">
+										<Wallet className="h-3.5 w-3.5 text-primary" />
+										<span className="text-muted-foreground">
+											Total biaya lapangan:
+										</span>
+										<span className="tabular ml-auto font-semibold text-primary">
+											{formatRupiah(fieldExpenseTotal)}
+										</span>
+									</div>
+									{crewFrontedTotal > 0 && (
+										<div className="flex items-center justify-between gap-2 text-amber-700 dark:text-amber-300">
+											<span>
+												{ujAda
+													? "💸 Dibayar crew (uang jalan / uang sendiri)"
+													: "💸 Ditalangi crew (di-rembers)"}
+											</span>
+											<span className="tabular font-medium">
+												{formatRupiah(crewFrontedTotal)}
+											</span>
+										</div>
+									)}
+									{ownerPaidTotal > 0 && (
+										<div className="flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300">
+											<span>✓ Dibayar owner</span>
+											<span className="tabular font-medium">
+												{formatRupiah(ownerPaidTotal)}
+											</span>
+										</div>
+									)}
+									{cardPaidTotal > 0 && (
+										<div className="flex items-center justify-between gap-2 text-sky-700 dark:text-sky-300">
+											<span>💳 Dibayar kartu perusahaan</span>
+											<span className="tabular font-medium">
+												{formatRupiah(cardPaidTotal)}
+											</span>
+										</div>
+									)}
+									{ujAda && (Number(ujTerima) || 0) > 0 && (
+										<UangJalanRingkas
+											terima={Number(ujTerima) || 0}
+											dipakai={holderSpent}
+											sisaAksi={ujSisa}
+											onSisaAksi={setUjSisa}
+											projectId={projectId}
+											kembaliMetode={ujKembaliMetode}
+											onKembaliMetode={setUjKembaliMetode}
+											kembaliBukti={ujKembaliBukti}
+											onKembaliBukti={setUjKembaliBukti}
+											owners={context.owners ?? []}
+											kembaliOwner={ujKembaliOwner}
+											onKembaliOwner={setUjKembaliOwner}
+											kembaliJumlah={ujKembaliJumlah}
+											onKembaliJumlah={setUjKembaliJumlah}
+											kembaliTanggal={ujKembaliTanggal}
+											onKembaliTanggal={setUjKembaliTanggal}
+										/>
+									)}
+								</div>
+							)}
+						</NumberedSection>
+
+						{/* Hidden inputs for expense fields (Phase F2) */}
 						<input
 							type="hidden"
-							name="uj_kembali_owner"
-							value={ujKembaliOwner}
+							name="transport_method"
+							value={transportMethod}
 						/>
 						<input
 							type="hidden"
-							name="uj_kembali_jumlah"
+							name="transport_cost"
+							value={transportMethod === "none" ? "0" : transportCost || "0"}
+						/>
+						<input
+							type="hidden"
+							name="transport_proof_berangkat_url"
 							value={
-								ujKembaliJumlah ||
-								String(Math.max(0, (Number(ujTerima) || 0) - holderSpent))
+								transportMethod === "online"
+									? (transportProofBerangkat ?? "")
+									: ""
 							}
 						/>
 						<input
 							type="hidden"
-							name="uj_kembali_tanggal"
-							value={ujKembaliTanggal}
+							name="transport_proof_pulang_url"
+							value={
+								transportMethod === "online" ? (transportProofPulang ?? "") : ""
+							}
 						/>
+						<input
+							type="hidden"
+							name="bensin_cost"
+							value={transportMethod === "rental" ? bensinCost || "0" : "0"}
+						/>
+						<input type="hidden" name="toll_cost" value={tollCost || "0"} />
+						<input
+							type="hidden"
+							name="parking_cost"
+							value={parkingCost || "0"}
+						/>
+						<input
+							type="hidden"
+							name="konsumsi_cost"
+							value={konsumsiCost || "0"}
+						/>
+						<input
+							type="hidden"
+							name="lainnya_items"
+							value={lainnyaItemsJson}
+						/>
+						<input
+							type="hidden"
+							name="expense_paid_by"
+							value={expensePaidByJson}
+						/>
+						{/* Tanpa baris ini submit GAGAL total: server membaca
+			    expense_nota_urls dan formData.get() mengembalikan null untuk
+			    field yang tak dirender — Zod menolak null. Sekaligus bikin nota
+			    yang sudah diunggah crew tidak pernah tersimpan. */}
+						<input
+							type="hidden"
+							name="expense_nota_urls"
+							value={expenseNotaJson}
+						/>
+						<input
+							type="hidden"
+							name="uj_terima"
+							value={ujAda ? ujTerima || "0" : "0"}
+						/>
+						<input
+							type="hidden"
+							name="uj_metode"
+							value={ujAda ? ujMetode : ""}
+						/>
+						<input
+							type="hidden"
+							name="uj_rincian"
+							value={ujAda ? ujRincianJson : ""}
+						/>
+						<input
+							type="hidden"
+							name="uj_holder"
+							value={ujAda ? ujHolder : ""}
+						/>
+						<input
+							type="hidden"
+							name="uj_sisa"
+							value={ujAda && ujSisaAda ? ujSisa : ""}
+						/>
+						<input
+							type="hidden"
+							name="uj_bukti_url"
+							value={ujAda ? (ujBukti ?? "") : ""}
+						/>
+						<input
+							type="hidden"
+							name="uj_kembali_metode"
+							value={
+								ujAda && ujSisaAda && ujSisa === "kembalikan"
+									? ujKembaliMetode
+									: ""
+							}
+						/>
+						<input
+							type="hidden"
+							name="uj_kembali_bukti_url"
+							value={
+								ujAda && ujSisaAda && ujSisa === "kembalikan"
+									? (ujKembaliBukti ?? "")
+									: ""
+							}
+						/>
+						{ujAda && ujSisaAda && ujSisa === "kembalikan" ? (
+							<>
+								<input
+									type="hidden"
+									name="uj_kembali_owner"
+									value={ujKembaliOwner}
+								/>
+								<input
+									type="hidden"
+									name="uj_kembali_jumlah"
+									value={
+										ujKembaliJumlah ||
+										String(Math.max(0, (Number(ujTerima) || 0) - holderSpent))
+									}
+								/>
+								<input
+									type="hidden"
+									name="uj_kembali_tanggal"
+									value={ujKembaliTanggal}
+								/>
+							</>
+						) : null}
+						{gabung ? (
+							<>
+								<input
+									type="hidden"
+									name="gabung_produksi"
+									value={gabung.produksiJson}
+								/>
+								<input
+									type="hidden"
+									name="gabung_alokasi"
+									value={JSON.stringify(alokasi)}
+								/>
+							</>
+						) : null}
 					</>
-				) : null}
-
-				{/* ========== BUKTI ========== */}
-				<NumberedSection
-					step={7}
-					title="Bukti"
-					description="Foto counter mesin, area event, atau consumable. Wajib minimal 1."
-				>
-					<RekapProofUpload
-						projectId={projectId}
-						initial={initialUrls.map((url) => ({
-							url,
-							name: extractName(url),
-						}))}
-						onChange={setProofUrls}
-					/>
-					<input
-						type="hidden"
-						name="proof_photo_urls"
-						value={proofUrlsHidden}
-					/>
-					{err("proof_photo_urls") && (
-						<p className="text-fluid-caption text-destructive">
-							{err("proof_photo_urls")}
-						</p>
-					)}
-
-					<div className="space-y-1.5">
-						<label htmlFor="crew_notes" className="text-fluid-body font-medium">
-							Catatan crew
-						</label>
-						<RichTextarea
-							id="crew_notes"
-							name="crew_notes"
-							rows={3}
-							maxLength={1000}
-							defaultValue={get("crew_notes")}
-							placeholder="Apa yang perlu owner tahu — alat rusak, request klien, dst"
-							toolbar={false}
-						/>
-					</div>
-				</NumberedSection>
-
-				{/* Soft warnings */}
-				{warnings.length > 0 && (
-					<ul className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50/60 p-3 text-fluid-caption dark:border-amber-900 dark:bg-amber-950/30">
-						{warnings.map((w) => (
-							<li
-								key={w}
-								className="flex items-start gap-2 text-amber-900 dark:text-amber-200"
-							>
-								<span className="mt-0.5 size-1 shrink-0 rounded-full bg-amber-600 dark:bg-amber-400" />
-								<span>{w}</span>
-							</li>
-						))}
-					</ul>
 				)}
 
-				<input
-					type="hidden"
-					name="custom_materials"
-					value={customMaterialsJson}
-				/>
+				{/* ========== BUKTI ========== */}
+				{tampilProduksi && (
+					<>
+						<input type="hidden" name="extend_jam" value={extendJam || "0"} />
+						<NumberedSection
+							step={bagian === "produksi" ? 5 : 7}
+							title="Bukti"
+							description="Foto counter mesin, area event, atau consumable. Wajib minimal 1."
+						>
+							<RekapProofUpload
+								projectId={projectId}
+								initial={initialUrls.map((url) => ({
+									url,
+									name: extractName(url),
+								}))}
+								onChange={setProofUrls}
+							/>
+							<input
+								type="hidden"
+								name="proof_photo_urls"
+								value={proofUrlsHidden}
+							/>
+							{err("proof_photo_urls") && (
+								<p className="text-fluid-caption text-destructive">
+									{err("proof_photo_urls")}
+								</p>
+							)}
 
-				<RekapSummaryBar
-					cetakTotal={Number(cetak) || 0}
-					pending={pending}
-					submitLabel={mode === "create" ? "Submit rekap" : "Update rekap"}
-					disabled={Boolean(submitBlock)}
-					disabledLabel={submitBlock?.label}
-					disabledReason={submitBlock?.reason}
-				/>
+							<div className="space-y-1.5">
+								<label
+									htmlFor="crew_notes"
+									className="text-fluid-body font-medium"
+								>
+									Catatan crew
+								</label>
+								<RichTextarea
+									id="crew_notes"
+									name="crew_notes"
+									rows={3}
+									maxLength={1000}
+									defaultValue={get("crew_notes")}
+									placeholder="Apa yang perlu owner tahu — alat rusak, request klien, dst"
+									toolbar={false}
+								/>
+							</div>
+						</NumberedSection>
+
+						{/* Soft warnings */}
+						{warnings.length > 0 && (
+							<ul className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50/60 p-3 text-fluid-caption dark:border-amber-900 dark:bg-amber-950/30">
+								{warnings.map((w) => (
+									<li
+										key={w}
+										className="flex items-start gap-2 text-amber-900 dark:text-amber-200"
+									>
+										<span className="mt-0.5 size-1 shrink-0 rounded-full bg-amber-600 dark:bg-amber-400" />
+										<span>{w}</span>
+									</li>
+								))}
+							</ul>
+						)}
+
+						<input
+							type="hidden"
+							name="custom_materials"
+							value={customMaterialsJson}
+						/>
+					</>
+				)}
+
+				{bagian !== "produksi" && (
+					<RekapSummaryBar
+						cetakTotal={gabung ? gabung.cetakTotal : Number(cetak) || 0}
+						pending={pending}
+						submitLabel={
+							gabung
+								? `Kirim rekap ${gabung.eventIds.length} acara`
+								: mode === "create"
+									? "Submit rekap"
+									: "Update rekap"
+						}
+						disabled={Boolean(submitBlock)}
+						disabledLabel={submitBlock?.label}
+						disabledReason={submitBlock?.reason}
+					/>
+				)}
 			</form>
 		</PayerOwnersContext.Provider>
 	);
@@ -2841,6 +3056,7 @@ function MoneyField({
 	crew = [],
 	cards = [],
 	nota,
+	untuk,
 }: {
 	label: string;
 	name: string;
@@ -2867,6 +3083,12 @@ function MoneyField({
 		notaKey: string;
 		url: string | null;
 		onChange: (url: string | null) => void;
+	};
+	/** Rekap gabungan: biaya ini untuk semua acara (dibagi rata) atau satu acara. */
+	untuk?: {
+		acara: Array<{ id: string; name: string }>;
+		value: string;
+		onChange: (v: string) => void;
 	};
 }) {
 	const hasAmount = (Number(value) || 0) > 0;
@@ -2895,6 +3117,7 @@ function MoneyField({
 					cards={cards}
 				/>
 			) : null}
+			{untuk && hasAmount ? <UntukPicker {...untuk} /> : null}
 			{nota && hasAmount && !paidFromCard ? (
 				<SingleFileUpload
 					projectId={nota.projectId}
@@ -3404,5 +3627,55 @@ function UangJalanRingkas(p: {
 				</div>
 			)}
 		</div>
+	);
+}
+
+/**
+ * Rekap gabungan: biaya ini dibagi rata ke semua acara (bawaan) atau hanya
+ * untuk satu acara. Pilihan disembunyikan di balik satu pill supaya form
+ * tidak ramai — kebanyakan biaya memang dipakai bersama.
+ */
+function UntukPicker({
+	acara,
+	value,
+	onChange,
+}: {
+	acara: Array<{ id: string; name: string }>;
+	value: string;
+	onChange: (v: string) => void;
+}) {
+	const pilih = acara.find((a) => a.id === value);
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				className={cn(
+					"relative inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors after:absolute after:-inset-1 after:content-['']",
+					pilih
+						? "border-primary bg-primary/10 text-foreground"
+						: "border-border-default bg-surface-3 text-muted-foreground hover:text-foreground",
+				)}
+			>
+				<span className="truncate">
+					Untuk: {pilih ? pilih.name : `Semua acara (dibagi ${acara.length})`}
+				</span>
+				<ChevronDown className="size-3.5 shrink-0" aria-hidden />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" className="w-64">
+				{[{ id: "", name: `Semua acara — dibagi rata` }, ...acara].map((a) => (
+					<DropdownMenuItem
+						key={a.id || "semua"}
+						onClick={() => onChange(a.id)}
+						className="min-h-11 cursor-pointer text-[14px]"
+					>
+						<span className="truncate">
+							{a.id ? `Hanya ${a.name}` : a.name}
+						</span>
+						{a.id === value ? (
+							<Check className="ml-auto size-4 shrink-0 text-primary" />
+						) : null}
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

@@ -3,7 +3,9 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { bagiMobilDariRekap } from "@/lib/actions/event-transport";
 import {
+	notifyRekapGabungSubmitted,
 	notifyRekapReviewed,
 	notifyRekapSubmitted,
 } from "@/lib/actions/rekap-notifications";
@@ -19,6 +21,12 @@ import {
 import { loadEmoneyCards, toPayerOptions } from "@/lib/finance/emoney-data";
 import { bucketForSku } from "@/lib/inventory/cogs-buckets";
 import { normalizeConversion, toBase } from "@/lib/inventory/unit-conversion";
+import {
+	bagiUangHari,
+	FIELD_UANG,
+	KUNCI_BIAYA,
+	type KunciBiaya,
+} from "@/lib/rekap/gabung";
 import { syncOwnerPaidQueue } from "@/lib/rekap/owner-paid-sync";
 import {
 	type DeductionLine,
@@ -92,6 +100,7 @@ const LainnyaItemsSchema = z
 			amount: number;
 			paid_by: ExpensePaidBy;
 			nota_url: string | null;
+			untuk?: string;
 		}> => {
 			if (!v) return [];
 			try {
@@ -102,6 +111,7 @@ const LainnyaItemsSchema = z
 					amount: number;
 					paid_by: ExpensePaidBy;
 					nota_url: string | null;
+					untuk?: string;
 				}> = [];
 				for (const row of parsed) {
 					if (!row || typeof row !== "object") continue;
@@ -117,6 +127,11 @@ const LainnyaItemsSchema = z
 						amount: Math.round(amount),
 						paid_by: paidByOf(r.paid_by),
 						nota_url: safeUrl(r.nota_url),
+						// Rekap gabungan: biaya ini hanya untuk satu acara (dibuang
+						// saat dibagi — tidak pernah tersimpan di crew_rekap).
+						...(typeof r.untuk === "string" && /^[0-9a-f-]{36}$/i.test(r.untuk)
+							? { untuk: r.untuk }
+							: {}),
 					});
 					if (out.length >= 20) break;
 				}
@@ -1050,15 +1065,9 @@ function snapshotValues(formData: FormData): Record<string, string> {
 	return out;
 }
 
-export async function submitRekap(
-	eventId: string,
-	projectId: string,
-	_prev: RekapFormState,
-	formData: FormData,
-): Promise<RekapFormState> {
-	const me = await requireOwnerOrCrew();
-
-	const parsed = RekapInputSchema.safeParse({
+/** Isian form rekap → objek mentah untuk RekapInputSchema. */
+function rekapInputDari(formData: FormData) {
+	return {
 		cetak_total: formData.get("cetak_total"),
 		spot_cetak: formData.get("spot_cetak"),
 		media_set_used: formData.get("media_set_used"),
@@ -1095,7 +1104,35 @@ export async function submitRekap(
 		uj_kembali_owner: formData.get("uj_kembali_owner") || null,
 		uj_kembali_jumlah: formData.get("uj_kembali_jumlah") || null,
 		uj_kembali_tanggal: formData.get("uj_kembali_tanggal") || null,
-	});
+	};
+}
+
+export async function submitRekap(
+	eventId: string,
+	projectId: string,
+	_prev: RekapFormState,
+	formData: FormData,
+): Promise<RekapFormState> {
+	return simpanRekap(eventId, projectId, formData, {});
+}
+
+/**
+ * Isi submitRekap. `diam` = jangan kabari owner (rekap gabungan mengirim satu
+ * kabar untuk semua acaranya); `gabung` = tandai baris sebagai bagian rekap
+ * gabungan (DR-103). Sengaja tidak diekspor: hanya submitRekap & gabungan.
+ */
+async function simpanRekap(
+	eventId: string,
+	projectId: string,
+	formData: FormData,
+	opts: {
+		diam?: boolean;
+		gabung?: { group: string; input: Record<string, string> };
+	},
+): Promise<RekapFormState> {
+	const me = await requireOwnerOrCrew();
+
+	const parsed = RekapInputSchema.safeParse(rekapInputDari(formData));
 	if (!parsed.success) {
 		return {
 			errors: parsed.error.flatten().fieldErrors as RekapErrors,
@@ -1256,7 +1293,7 @@ export async function submitRekap(
 		parking_cost: parsed.data.parking_cost,
 		konsumsi_cost: parsed.data.konsumsi_cost,
 		extend_jam: parsed.data.extend_jam || null,
-		lainnya_items: parsed.data.lainnya_items,
+		lainnya_items: parsed.data.lainnya_items.map(({ untuk: _u, ...r }) => r),
 		expense_paid_by: parsed.data.expense_paid_by,
 		expense_nota_urls: parsed.data.expense_nota_urls,
 		uj_terima: parsed.data.uj_terima,
@@ -1292,6 +1329,10 @@ export async function submitRekap(
 			parsed.data.uj_sisa === "kembalikan"
 				? (parsed.data.uj_kembali_tanggal ?? null)
 				: null,
+		// Rekap biasa tidak menyentuh tanda gabungan (koreksi owner tetap di grup).
+		...(opts.gabung
+			? { gabung_group: opts.gabung.group, gabung_input: opts.gabung.input }
+			: {}),
 	};
 
 	if (existing) {
@@ -1437,11 +1478,255 @@ export async function submitRekap(
 	// Kalau tiap submit mengirim pesan yang sama persis, grup owner melihat dua
 	// "REKAP MASUK" identik dan mengira rekapnya dobel. Submit ke-2 dst. tetap
 	// dikabarkan — supaya revisi tidak diam-diam — tapi dengan pesan berbeda.
-	if (me.profile.role === "crew") {
+	if (me.profile.role === "crew" && !opts.diam) {
 		await notifyRekapSubmitted(eventId, projectId, me.profile.full_name, {
 			isRevision: existing?.status === "submitted",
 		});
 	}
+	return { success: true };
+}
+
+/** Field produksi (beda tiap acara) di rekap gabungan. */
+const FIELD_PRODUKSI = [
+	"cetak_total",
+	"spot_cetak",
+	"media_set_used",
+	"sleeve_used",
+	"flashdisk_used",
+	"pouch_used",
+	"photomagnet_used",
+	"keychain_used",
+	"custom_materials",
+	"proof_photo_urls",
+	"crew_notes",
+	"extend_jam",
+] as const;
+
+/**
+ * Rekap gabungan (DR-103): satu form untuk 2–4 acara crew di hari yang sama.
+ * Produksi (cetak, bahan, bukti) diisi per acara; biaya perjalanan & uang jalan
+ * diisi sekali lalu dibagi (`bagiUangHari`). Tiap acara tetap disimpan lewat
+ * jalur rekap biasa (simpanRekap) — settle/stok/buku tidak berubah. Owner
+ * dikabari sekali untuk semua acaranya.
+ */
+export async function submitRekapGabung(
+	eventIds: string[],
+	_prev: RekapFormState,
+	formData: FormData,
+): Promise<RekapFormState> {
+	const me = await requireOwnerOrCrew();
+	const values = snapshotValues(formData);
+	const gagal = (msg: string): RekapFormState => ({
+		errors: { _form: [msg] },
+		values,
+	});
+	const ids = [...new Set(eventIds)].filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+	if (ids.length < 2 || ids.length > 4)
+		return gagal("Rekap gabungan butuh 2 sampai 4 acara.");
+
+	const admin = createAdminClient();
+	const [{ data: evs }, { data: tugas }, { data: lama }] = await Promise.all([
+		admin
+			.from("events")
+			.select(
+				"id, project_id, client_name, event_date, start_time, status, deleted_at",
+			)
+			.in("id", ids),
+		admin
+			.from("crew_assignments")
+			.select("event_id")
+			.eq("user_id", me.profile.id)
+			.in("event_id", ids),
+		admin
+			.from("crew_rekap")
+			.select("event_id, is_approved, status, gabung_group")
+			.in("event_id", ids),
+	]);
+	if (!evs || evs.length !== ids.length)
+		return gagal("Ada acara yang tidak ditemukan. Muat ulang halaman.");
+	if (evs.some((e) => e.deleted_at || e.status === "cancelled"))
+		return gagal(
+			"Ada acara yang sudah dihapus/dibatalkan. Muat ulang halaman.",
+		);
+	if (new Set(evs.map((e) => e.event_date)).size !== 1)
+		return gagal("Rekap gabungan hanya untuk acara di tanggal yang sama.");
+	if (me.profile.role === "crew") {
+		const pegang = new Set((tugas ?? []).map((t) => t.event_id as string));
+		if (ids.some((id) => !pegang.has(id)))
+			return gagal("Kamu tidak bertugas di salah satu acara ini.");
+		const disetujui = (lama ?? []).find((r) => r.is_approved === true);
+		if (disetujui)
+			return gagal(
+				`Rekap ${evs.find((e) => e.id === disetujui.event_id)?.client_name ?? "salah satu acara"} sudah disetujui owner — tidak bisa ikut digabung.`,
+			);
+	}
+	const urut = [...evs].sort((a, b) =>
+		String(a.start_time ?? "").localeCompare(String(b.start_time ?? "")),
+	);
+	const urutIds = urut.map((e) => e.id as string);
+
+	let produksi: Record<string, Record<string, string>> = {};
+	try {
+		produksi = JSON.parse(String(formData.get("gabung_produksi") ?? "{}"));
+	} catch {}
+	const alokasi: Partial<Record<KunciBiaya, string>> = {};
+	try {
+		const a = JSON.parse(String(formData.get("gabung_alokasi") ?? "{}"));
+		for (const k of KUNCI_BIAYA)
+			if (typeof a?.[k] === "string" && urutIds.includes(a[k]))
+				alokasi[k] = a[k];
+	} catch {}
+
+	// Uang harian dibaca dengan skema yang sama (produksi diisi pengganti valid).
+	const uang = RekapInputSchema.safeParse({
+		...rekapInputDari(formData),
+		proof_photo_urls: "https://gabung.invalid/x",
+	});
+	if (!uang.success)
+		return {
+			errors: uang.error.flatten().fieldErrors as RekapErrors,
+			values,
+		};
+	const u = uang.data;
+	const holder = u.uj_holder ?? me.profile.id;
+	const { data: manualRows } = await admin
+		.from("uang_jalan")
+		.select("event_id, owner_id, amount")
+		.in("event_id", urutIds)
+		.eq("user_id", holder)
+		.eq("kind", "beri")
+		.eq("is_reversed", false)
+		.eq("dari_laporan", false);
+	const manual: Record<
+		string,
+		Array<{ owner_id: string | null; amount: number }>
+	> = {};
+	for (const m of manualRows ?? []) {
+		const id = m.event_id as string;
+		manual[id] = [
+			...(manual[id] ?? []),
+			{
+				owner_id: (m.owner_id as string | null) ?? null,
+				amount: Number(m.amount ?? 0),
+			},
+		];
+	}
+	const bagian = bagiUangHari(
+		{
+			transport_cost: u.transport_method === "none" ? 0 : u.transport_cost,
+			bensin_cost: u.transport_method === "rental" ? u.bensin_cost : 0,
+			toll_cost: u.toll_cost,
+			parking_cost: u.parking_cost,
+			konsumsi_cost: u.konsumsi_cost,
+			lainnya_items: u.lainnya_items,
+			expense_paid_by: u.expense_paid_by,
+			uj_terima: u.uj_terima,
+			uj_holder: u.uj_terima > 0 || u.uj_rincian.length ? holder : null,
+			uj_sisa: u.uj_sisa ?? null,
+			uj_kembali_jumlah: u.uj_kembali_jumlah ?? null,
+			uj_rincian: u.uj_rincian,
+		},
+		urutIds,
+		alokasi,
+		manual,
+	);
+
+	// Satu FormData per acara: produksi acara itu + bagian uangnya.
+	const fds = urut.map((ev, i) => {
+		const fd = new FormData();
+		for (const k of FIELD_UANG) {
+			const v = formData.get(k);
+			if (typeof v === "string") fd.set(k, v);
+		}
+		const p = produksi[ev.id as string] ?? {};
+		for (const k of FIELD_PRODUKSI)
+			if (typeof p[k] === "string") fd.set(k, p[k]);
+		const b = bagian[i];
+		fd.set("transport_cost", String(b.transport_cost));
+		fd.set("bensin_cost", String(b.bensin_cost));
+		fd.set("toll_cost", String(b.toll_cost));
+		fd.set("parking_cost", String(b.parking_cost));
+		fd.set("konsumsi_cost", String(b.konsumsi_cost));
+		fd.set("lainnya_items", JSON.stringify(b.lainnya_items));
+		fd.set("uj_terima", String(b.uj_terima));
+		fd.set(
+			"uj_rincian",
+			b.uj_rincian.length ? JSON.stringify(b.uj_rincian) : "",
+		);
+		if (b.uj_kembali_jumlah != null)
+			fd.set("uj_kembali_jumlah", String(b.uj_kembali_jumlah));
+		else fd.delete("uj_kembali_jumlah");
+		return fd;
+	});
+	// Cek semua acara dulu sebelum ada yang disimpan.
+	for (const [i, ev] of urut.entries()) {
+		const cek = RekapInputSchema.safeParse(rekapInputDari(fds[i]));
+		const pesan = cek.success
+			? Number(produksi[ev.id as string]?.cetak_total ?? 0) > 0
+				? null
+				: "total cetak belum diisi"
+			: cek.error.issues[0]?.message;
+		if (pesan) return gagal(`${ev.client_name}: ${pesan}`);
+	}
+
+	const grupLama = [
+		...new Set((lama ?? []).map((r) => r.gabung_group).filter(Boolean)),
+	];
+	const group =
+		grupLama.length === 1 &&
+		(lama ?? []).every((r) => r.gabung_group === grupLama[0])
+			? (grupLama[0] as string)
+			: randomUUID();
+	const input: Record<string, string> = {
+		...Object.fromEntries(
+			FIELD_UANG.map((k) => [k, String(formData.get(k) ?? "")]),
+		),
+		gabung_alokasi: JSON.stringify(alokasi),
+	};
+	for (const [i, ev] of urut.entries()) {
+		const res = await simpanRekap(
+			ev.id as string,
+			ev.project_id as string,
+			fds[i],
+			{
+				diam: true,
+				gabung: { group, input },
+			},
+		);
+		if (res?.errors) {
+			const msg =
+				res.errors._form?.[0] ??
+				Object.values(res.errors).flat().filter(Boolean)[0] ??
+				"gagal disimpan";
+			const sudah = urut.slice(0, i).map((e) => e.client_name);
+			return gagal(
+				`${ev.client_name}: ${msg}${sudah.length ? ` (rekap ${sudah.join(", ")} sudah tersimpan — perbaiki lalu kirim lagi)` : ""}`,
+			);
+		}
+	}
+	// Ganti grup: rekap yang dulu satu grup tapi tidak ikut lagi dilepas.
+	await admin
+		.from("crew_rekap")
+		.update({ gabung_group: null, gabung_input: null })
+		.eq("gabung_group", group)
+		.not("event_id", "in", `(${urutIds.join(",")})`);
+
+	// Mobil sewa yang dipakai bersama → sewa dibagi rata (DR-069).
+	if (u.transport_method === "rental") {
+		const res = await bagiMobilDariRekap(urutIds[0], urutIds.slice(1)).catch(
+			(e: unknown) => ({ ok: false as const, error: String(e) }),
+		);
+		if (!res.ok)
+			console.error(
+				`[rekap-gabung] bagi mobil (${urutIds.join(",")}):`,
+				res.error,
+			);
+	}
+
+	if (me.profile.role === "crew")
+		await notifyRekapGabungSubmitted(urutIds, me.profile.full_name, {
+			isRevision: (lama ?? []).some((r) => r.status === "submitted"),
+		});
 	return { success: true };
 }
 
@@ -2216,6 +2501,42 @@ export async function reviewRekap(
 }
 
 // Re-export REKAP_FIELDS so consumers don't need a second import.
+/**
+ * Rekap gabungan (DR-103): owner menyetujui semua rekap dalam satu grup
+ * sekaligus. Tiap rekap tetap lewat reviewRekap (potong stok per acara).
+ */
+export async function reviewRekapGabung(
+	group: string,
+): Promise<{ disetujui: number; error?: string }> {
+	await requireOwnerLevel();
+	if (!/^[0-9a-f-]{36}$/i.test(group))
+		return { disetujui: 0, error: "Grup tidak valid" };
+	const supabase = await createClient();
+	const { data: rows, error } = await supabase
+		.from("crew_rekap")
+		.select("id, is_approved, event:events!inner(project_id, client_name)")
+		.eq("gabung_group", group);
+	if (error) return { disetujui: 0, error: error.message };
+	let disetujui = 0;
+	for (const r of rows ?? []) {
+		if (r.is_approved === true) continue;
+		const ev = (Array.isArray(r.event) ? r.event[0] : r.event) as {
+			project_id: string;
+			client_name: string;
+		};
+		const res = await reviewRekap(
+			r.id as string,
+			ev.project_id,
+			true,
+			"Disetujui bersama rekap gabungan",
+		);
+		if (res.error)
+			return { disetujui, error: `${ev.client_name}: ${res.error}` };
+		disetujui += 1;
+	}
+	return { disetujui };
+}
+
 export async function listRekapFields(): Promise<readonly RekapField[]> {
 	return REKAP_FIELDS;
 }
