@@ -13,10 +13,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ProofUploadButton } from "@/components/rekap/proof-upload-button";
 import { RekapCard, SectionHeader } from "@/components/rekap/rekap-ui";
+import { AutoSaveStatus, useAutoSave } from "@/components/rekap/use-auto-save";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { MoneyInput } from "@/components/ui/form-fields";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { toast } from "@/components/ui/toaster";
 import {
 	payCommission,
@@ -30,7 +32,6 @@ import {
 } from "@/lib/actions/settle-queue";
 import { todayWIB } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /**
  * Komisi sales Tetra — admin/sales yang closing event ini.
@@ -98,7 +99,6 @@ export function SalesCommissionCard({
 
 	const [userId, setUserId] = useState(state.userId ?? "");
 	const [amount, setAmount] = useState(state.amount);
-	const dirty = userId !== (state.userId ?? "") || amount !== state.amount;
 
 	const [paying, setPaying] = useState(false);
 	const [account, setAccount] = useState(() => defaultAccount(cashAccounts));
@@ -114,26 +114,27 @@ export function SalesCommissionCard({
 	// beban yang diakui, jadi mengubahnya menyisakan saldo nyangkut di 1-310.
 	const locked = readOnly || state.isPaid || Boolean(queuedPayment);
 
-	function handleSave() {
-		startTransition(async () => {
+	// Simpan otomatis (useAutoSave) selama belum dibayar / diantre.
+	const autosave = useAutoSave({
+		sig: JSON.stringify([amount > 0 ? userId : "", amount]),
+		baseline: JSON.stringify([
+			state.amount > 0 ? (state.userId ?? "") : "",
+			state.amount,
+		]),
+		disabled: locked,
+		blocked: amount > 0 && !userId ? "pilih sales penerimanya dulu" : null,
+		save: async () => {
 			const res = await setSalesCommission({
 				event_id: eventId,
 				project_id: projectId,
 				user_id: amount > 0 ? userId || null : null,
 				amount,
 			});
-			if (!res.ok) {
-				toast.error(res.error);
-				return;
-			}
-			toast.success(
-				amount > 0
-					? `Komisi sales ${formatRupiah(amount)} disimpan.`
-					: "Komisi sales dihapus.",
-			);
+			if (!res.ok) return res.error;
 			router.refresh();
-		});
-	}
+			return null;
+		},
+	});
 
 	function handlePay() {
 		startTransition(async () => {
@@ -300,28 +301,9 @@ export function SalesCommissionCard({
 			{!locked && (
 				<div className="flex items-center justify-between gap-3">
 					<p className="text-[11px] text-muted-foreground">
-						{amount > 0 && !userId
-							? "Pilih dulu sales penerimanya."
-							: amount === 0
-								? state.amount > 0
-									? "Tanpa komisi sales — simpan untuk menghapus komisi yang tersimpan."
-									: "Event ini tanpa komisi sales."
-								: null}
+						{amount === 0 ? "Event ini tanpa komisi sales." : null}
 					</p>
-					<Button
-						type="button"
-						onClick={handleSave}
-						disabled={pending || !dirty || (amount > 0 && !userId)}
-						className="gap-2"
-					>
-						{pending ? (
-							<>
-								<Loader2 className="h-4 w-4 animate-spin" /> Menyimpan…
-							</>
-						) : (
-							"Simpan komisi sales"
-						)}
-					</Button>
+					<AutoSaveStatus s={autosave} />
 				</div>
 			)}
 

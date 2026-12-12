@@ -1,11 +1,9 @@
 "use client";
 
-import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { AutoSaveStatus, useAutoSave } from "@/components/rekap/use-auto-save";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toaster";
 import { saveAddonSplit } from "@/lib/actions/crew-fees";
 
 type Props = {
@@ -38,7 +36,6 @@ export function AddonSplitForm({
 	const [pmBonus, setPmBonus] = useState(initPmBonus);
 	const [kcPaid, setKcPaid] = useState(initKcPaid);
 	const [kcBonus, setKcBonus] = useState(initKcBonus);
-	const [pending, startTransition] = useTransition();
 
 	// Auto-derive bonus from total - paid when paid changes (only if total > 0)
 	useEffect(() => {
@@ -57,22 +54,33 @@ export function AddonSplitForm({
 		pmPaid + pmBonus !== photomagnetTotal && photomagnetTotal > 0;
 	const kcMismatch = kcPaid + kcBonus !== keychainTotal && keychainTotal > 0;
 
-	function handleSave() {
-		startTransition(async () => {
+	// Simpan otomatis (useAutoSave). Patokan = angka sesudah bonus diturunkan
+	// dari total − paid, supaya sekadar membuka kartu tidak memicu simpan.
+	const turunan = (total: number, paid: number, bonus: number) =>
+		total > 0 ? Math.max(0, total - paid) : bonus;
+	const autosave = useAutoSave({
+		sig: JSON.stringify([pmPaid, pmBonus, kcPaid, kcBonus]),
+		baseline: JSON.stringify([
+			initPmPaid,
+			turunan(photomagnetTotal, initPmPaid, initPmBonus),
+			initKcPaid,
+			turunan(keychainTotal, initKcPaid, initKcBonus),
+		]),
+		disabled: readOnly,
+		blocked:
+			pmMismatch || kcMismatch ? "paid + bonus harus sama dengan total" : null,
+		save: async () => {
 			const result = await saveAddonSplit(recapId, eventId, projectId, {
 				photomagnet_paid: pmPaid,
 				photomagnet_bonus: pmBonus,
 				keychain_paid: kcPaid,
 				keychain_bonus: kcBonus,
 			});
-			if (!result.ok) {
-				toast.error(result.error || "Gagal simpan split addon");
-				return;
-			}
-			toast.success("Split addon disimpan");
+			if (!result.ok) return result.error || "Gagal simpan split addon";
 			router.refresh();
-		});
-	}
+			return null;
+		},
+	});
 
 	const hasAnyAddon = photomagnetTotal > 0 || keychainTotal > 0;
 	if (!hasAnyAddon) return null;
@@ -117,31 +125,8 @@ export function AddonSplitForm({
 
 			{!readOnly && (
 				<div className="mt-4 flex justify-end">
-					<Button
-						onClick={handleSave}
-						disabled={pending || pmMismatch || kcMismatch}
-						className="gap-2"
-					>
-						{pending ? (
-							<>
-								<Loader2 className="h-4 w-4 animate-spin" />
-								Menyimpan…
-							</>
-						) : (
-							<>
-								<Save className="h-4 w-4" />
-								Simpan split
-							</>
-						)}
-					</Button>
+					<AutoSaveStatus s={autosave} />
 				</div>
-			)}
-
-			{(pmMismatch || kcMismatch) && !readOnly && (
-				<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-					Total paid + bonus harus sama dengan total terpakai. Koreksi dulu
-					sebelum simpan.
-				</p>
 			)}
 		</section>
 	);

@@ -9,7 +9,6 @@ import {
 	Loader2,
 	type LucideIcon,
 	Plus,
-	Save,
 	Upload,
 	UserRound,
 	Wallet,
@@ -27,6 +26,7 @@ import {
 	CorrectPayerDialog,
 	type PayerOptions,
 } from "@/components/rekap/correct-payer-dialog";
+import { AutoSaveStatus, useAutoSave } from "@/components/rekap/use-auto-save";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
@@ -207,11 +207,10 @@ export function CrewFeeForm({
 			: r;
 	});
 	const [rows, setRows] = useState<CrewAssignmentRow[]>(baseRows);
-	const [pending, startTransition] = useTransition();
 	// Event lain yang ikut transfer gabungan, per assignment. Bawaan: grup yang
 	// sudah tersimpan; belum ada grup → event lain di hari yang sama (rekomendasi
 	// satu transfer per crew per hari). Event beda hari bawaannya tidak ikut —
-	// owner pilih sendiri (bayar mingguan). Baru berlaku setelah Simpan.
+	// owner pilih sendiri (bayar mingguan). Tersimpan otomatis (useAutoSave).
 	const gabAwal: Record<string, string[]> = Object.fromEntries(
 		initialRows
 			.filter((r) => lainEvent(r).length > 0)
@@ -226,7 +225,7 @@ export function CrewFeeForm({
 	);
 	const [gab, setGab] = useState(gabAwal);
 	// Fee event lain yang diisi manual di kotak gabungan (mis. event kedua
-	// paketnya lebih lama → fee lebih besar). Tersimpan lewat Simpan fee crew.
+	// paketnya lebih lama → fee lebih besar). Tersimpan otomatis.
 	const [feeLain, setFeeLain] = useState<Record<string, number>>({});
 	const feeLainBerubah = (r: CrewAssignmentRow) =>
 		lainEvent(r)
@@ -236,12 +235,6 @@ export function CrewFeeForm({
 					feeLain[x.assignmentId] !== x.fee,
 			)
 			.map((x) => ({ id: x.assignmentId, fee: feeLain[x.assignmentId] }));
-	// Yang tersimpan = anggota grup di DB (belum ada grup = kosong), jadi
-	// bawaan "Ikut" yang belum disimpan tetap menyalakan tombol Simpan.
-	const gabTersimpan = (k: string) => {
-		const r = initialRows.find((x) => x.assignment_id === k);
-		return r?.fee_gabungan ? (gabAwal[k] ?? []) : [];
-	};
 	// Kotak gabungan tertutup dulu: owner menyalakan "Transfer sekalian" baru
 	// rinciannya muncul. Sudah tergabung (dari event mana pun) → menyala.
 	const [gabOn, setGabOn] = useState<Record<string, boolean>>(() =>
@@ -250,10 +243,6 @@ export function CrewFeeForm({
 		),
 	);
 	const ikutEfektif = (k: string) => (gabOn[k] ? (gab[k] ?? []) : []);
-	const gabDirty = Object.keys(gab).some(
-		(k) =>
-			[...ikutEfektif(k)].sort().join() !== [...gabTersimpan(k)].sort().join(),
-	);
 
 	// Post-settle (readOnly): re-sync dari server setelah router.refresh() — mis.
 	// status lunas berubah sehabis Bayar. useState(initialRows) tidak auto-update
@@ -267,7 +256,6 @@ export function CrewFeeForm({
 	// Sama perlakuannya dengan komisi sales: rekening + biaya admin diisi di
 	// kartu ini, transfernya baru jalan saat Konfirmasi settle.
 	const [planEnabled, setPlanEnabled] = useState(Boolean(queuedPayment));
-	const [savedAt, setSavedAt] = useState<number | null>(null);
 	const [planAccount, setPlanAccount] = useState(
 		() =>
 			queuedPayment?.accountCode ??
@@ -417,113 +405,101 @@ export function CrewFeeForm({
 			: undefined;
 
 	/**
-	 * Satu tombol simpan untuk seluruh kartu: angka fee + rencana bayarnya.
-	 * Dulu dua tombol (fee & rencana) — owner harus ingat menekan dua-duanya,
-	 * dan tombol fee tidak pernah berubah setelah diklik sehingga tak jelas
-	 * apakah sudah tersimpan.
+	 * Satu simpan untuk seluruh kartu: angka fee + rencana bayar + transfer
+	 * gabungan. Sejak 12 Des 2026 jalan otomatis (useAutoSave) — semua langkah
+	 * aman diulang: saveCrewFees update, queueCrewFeePayment hapus-lalu-tulis,
+	 * aturFeeGabungan memakai grup yang sama & bukti tanpa kembar.
 	 */
-	// Ada yang belum tersimpan? Dipakai untuk mematikan tombol simpan (dan
-	// menunjukkan "Tersimpan") supaya tidak ada klik simpan berulang yang tak
-	// jelas efeknya.
-	const feesDirty = rows.some((r) => {
-		const orig = baseRows.find((o) => o.assignment_id === r.assignment_id);
-		if (!orig) return true;
-		return (
-			orig.fee_amount !== r.fee_amount ||
-			orig.bonus_amount !== r.bonus_amount ||
-			orig.reimbursement_amount !== r.reimbursement_amount ||
-			(orig.payment_notes ?? "") !== (r.payment_notes ?? "") ||
-			orig.payment_proof_urls.join("\n") !== r.payment_proof_urls.join("\n") ||
-			orig.payment_proof_labels.join("\n") !==
-				r.payment_proof_labels.join("\n") ||
-			orig.payment_admin_fee !== r.payment_admin_fee
+	const digabung = useRef(new Set<string>());
+	async function simpan(): Promise<string | null> {
+		const result = await saveCrewFees(
+			eventId,
+			projectId,
+			rows.map((r) => ({
+				assignment_id: r.assignment_id,
+				fee_amount: r.fee_amount,
+				bonus_amount: r.bonus_amount,
+				reimbursement_amount: r.reimbursement_amount,
+				payment_notes: r.payment_notes,
+				payment_proof_urls: r.payment_proof_urls,
+				payment_proof_labels: r.payment_proof_labels,
+				payment_admin_fee: r.payment_admin_fee,
+			})),
 		);
-	});
-	const planDirty =
-		planEnabled !== Boolean(queuedPayment) ||
-		(planEnabled && planAccount !== (queuedPayment?.accountCode ?? ""));
-	const dirty =
-		feesDirty ||
-		planDirty ||
-		gabDirty ||
-		rows.some((r) => gabOn[r.assignment_id] && feeLainBerubah(r).length > 0);
+		if (!result.ok) return result.error || "Gagal simpan fee crew";
 
-	function handleSave() {
-		startTransition(async () => {
-			const result = await saveCrewFees(
-				eventId,
-				projectId,
-				rows.map((r) => ({
-					assignment_id: r.assignment_id,
-					fee_amount: r.fee_amount,
-					bonus_amount: r.bonus_amount,
-					reimbursement_amount: r.reimbursement_amount,
-					payment_notes: r.payment_notes,
-					payment_proof_urls: r.payment_proof_urls,
-					payment_proof_labels: r.payment_proof_labels,
-					payment_admin_fee: r.payment_admin_fee,
-				})),
-			);
-			if (!result.ok) {
-				toast.error(result.error || "Gagal simpan fee crew");
-				return;
-			}
+		// Rencana bayar ikut disimpan/dicabut di aksi yang sama.
+		if (planEnabled && unpaidTotal > 0 && planAccount) {
+			const res = await queueCrewFeePayment({
+				event_id: eventId,
+				project_id: projectId,
+				amount: unpaidTotal,
+				account_code: planAccount,
+				// Ongkosnya per crew (crew_assignments.payment_admin_fee); kolom di
+				// antrian dibiarkan 0 supaya tidak ada dua sumber angka.
+				admin_fee: 0,
+			});
+			if (!res.ok) return res.error;
+		} else if (!planEnabled && queuedPayment) {
+			const res = await removeQueuedEntry({
+				id: queuedPayment.id,
+				project_id: projectId,
+			});
+			if (!res.ok) return res.error;
+		}
 
-			// Rencana bayar ikut disimpan/dicabut di aksi yang sama.
-			let planMsg = "";
-			if (planEnabled && unpaidTotal > 0 && planAccount) {
-				const res = await queueCrewFeePayment({
-					event_id: eventId,
-					project_id: projectId,
-					amount: unpaidTotal,
-					account_code: planAccount,
-					// Ongkosnya per crew (crew_assignments.payment_admin_fee); kolom di
-					// antrian dibiarkan 0 supaya tidak ada dua sumber angka.
-					admin_fee: 0,
-				});
-				if (!res.ok) {
-					toast.error(res.error);
-					return;
-				}
-				planMsg = " + rencana bayar saat settle";
-			} else if (!planEnabled && queuedPayment) {
-				const res = await removeQueuedEntry({
-					id: queuedPayment.id,
-					project_id: projectId,
-				});
-				if (!res.ok) {
-					toast.error(res.error);
-					return;
-				}
-				planMsg = " · rencana bayar dibatalkan";
-			}
+		// Transfer gabungan: grup + bukti + admin dibagi rata + rencana bayar
+		// di event lain (aturFeeGabungan).
+		for (const r of rows) {
+			if (!gab[r.assignment_id]) continue;
+			// Belum pernah tergabung & sakelar mati → tidak ada yang diatur.
+			// `digabung`: tergabung lewat simpan otomatis di sesi ini (rows
+			// lokal tidak ikut refresh), supaya mematikan sakelar melepas grup.
+			if (
+				!gabOn[r.assignment_id] &&
+				!r.fee_gabungan &&
+				!digabung.current.has(r.assignment_id)
+			)
+				continue;
+			const res = await aturFeeGabungan({
+				assignment_id: r.assignment_id,
+				ikut_ids: ikutEfektif(r.assignment_id),
+				admin_total: r.payment_admin_fee ?? 0,
+				plan_account: planEnabled && planAccount ? planAccount : null,
+				fee_lain: gabOn[r.assignment_id] ? feeLainBerubah(r) : [],
+			});
+			if (!res.ok) return `${r.user_full_name}: ${res.error}`;
+			if (res.anggota > 0) digabung.current.add(r.assignment_id);
+		}
 
-			// Transfer gabungan: grup + bukti + admin dibagi rata + rencana bayar
-			// di event lain (aturFeeGabungan).
-			for (const r of rows) {
-				if (!gab[r.assignment_id]) continue;
-				// Belum pernah tergabung & sakelar mati → tidak ada yang diatur.
-				if (!gabOn[r.assignment_id] && !r.fee_gabungan) continue;
-				const res = await aturFeeGabungan({
-					assignment_id: r.assignment_id,
-					ikut_ids: ikutEfektif(r.assignment_id),
-					admin_total: r.payment_admin_fee ?? 0,
-					plan_account: planEnabled && planAccount ? planAccount : null,
-					fee_lain: gabOn[r.assignment_id] ? feeLainBerubah(r) : [],
-				});
-				if (!res.ok) {
-					toast.error(`${r.user_full_name}: ${res.error}`);
-					return;
-				}
-				if (res.anggota > 1)
-					planMsg += ` · transfer gabungan ${r.user_full_name} ${res.anggota} event`;
-			}
-
-			setSavedAt(Date.now());
-			toast.success(`${result.updated} fee crew disimpan${planMsg}`);
-			router.refresh();
-		});
+		router.refresh();
+		return null;
 	}
+	const autosave = useAutoSave({
+		sig: JSON.stringify([
+			rows.map((r) => [
+				r.assignment_id,
+				r.fee_amount,
+				r.bonus_amount,
+				r.reimbursement_amount,
+				r.payment_notes ?? "",
+				r.payment_proof_urls,
+				r.payment_proof_labels,
+				r.payment_admin_fee,
+			]),
+			planEnabled,
+			planAccount,
+			gab,
+			gabOn,
+			feeLain,
+		]),
+		disabled: readOnly,
+		blocked:
+			planEnabled && planInsufficient
+				? "saldo rekening untuk rencana bayar kurang"
+				: null,
+		save: simpan,
+	});
 
 	if (rows.length === 0) {
 		return (
@@ -644,7 +620,7 @@ export function CrewFeeForm({
 											bonus_amount: next,
 										})?.transfer;
 										toast.success(
-											`${bonus ? `Sisa ${formatRupiah(sisa)} jadi bonus ${first}` : `Sisa ${formatRupiah(sisa)} jadi bagian fee ${first}`}${tf !== undefined ? ` — transfer jadi ${formatRupiah(tf)}` : ""}. Tekan Simpan fee crew.`,
+											`${bonus ? `Sisa ${formatRupiah(sisa)} jadi bonus ${first}` : `Sisa ${formatRupiah(sisa)} jadi bagian fee ${first}`}${tf !== undefined ? ` — transfer jadi ${formatRupiah(tf)}` : ""}.`,
 										);
 									};
 									return (
@@ -1160,7 +1136,7 @@ export function CrewFeeForm({
 			</div>
 
 			{/* Rencana bayar saat settle — bagian dari kartu ini, ikut tersimpan
-			    lewat tombol "Simpan fee crew" (bukan tombol simpan kedua). */}
+			    otomatis bersama fee (bukan simpan kedua). */}
 			{!readOnly && unpaidTotal > 0 && cashAccounts.length > 0 && (
 				<div className="mt-4 rounded-xl border border-border-default bg-surface-1 p-3">
 					<div className="flex items-start justify-between gap-3">
@@ -1231,29 +1207,8 @@ export function CrewFeeForm({
 			)}
 
 			{!readOnly && (
-				<div className="mt-4 flex items-center justify-end gap-3">
-					{!dirty && savedAt !== null && (
-						<span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-300">
-							<CheckCircle2 className="h-3.5 w-3.5" /> Tersimpan
-						</span>
-					)}
-					<Button
-						onClick={handleSave}
-						disabled={pending || !dirty || (planEnabled && planInsufficient)}
-						className="gap-2"
-					>
-						{pending ? (
-							<>
-								<Loader2 className="h-4 w-4 animate-spin" />
-								Menyimpan…
-							</>
-						) : (
-							<>
-								<Save className="h-4 w-4" />
-								Simpan fee crew
-							</>
-						)}
-					</Button>
+				<div className="mt-4 flex justify-end">
+					<AutoSaveStatus s={autosave} />
 				</div>
 			)}
 		</section>
@@ -1661,7 +1616,7 @@ function PemberitahuanGabungan({
 					{terhubung && on
 						? `Tergabung dengan ${nama} — fee dibayar dalam satu transfer.`
 						: on
-							? "Satu transfer untuk semua event ini. Tersimpan setelah Simpan."
+							? "Satu transfer untuk semua event ini. Tersimpan otomatis."
 							: "Mau ditransfer sekalian dalam satu transfer?"}
 				</p>
 			</div>

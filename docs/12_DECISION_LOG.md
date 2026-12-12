@@ -2182,3 +2182,23 @@ mengirim ping MCP tiap 180 dtk dari tiap profil (±1.200/hari, ×2 dengan proxy)
   (1 jam, cache browser 50 menit) — isi file tidak lagi dialirkan lewat fungsi Vercel. `compressImage` selalu mengubah
   HEIC ke JPEG (8 foto HEIC lolos karena jalan pintas ukuran; HEIC tidak tampil di Chrome). Usulan di luar repo: bot WA
   memuat ulang setelan/aturan/kontak tiap 60 dtk (±0,7 GB egress/bulan) — cukup tiap 5 menit atau cek versi dulu.
+
+## DR-102: Rekap sebelum settle tersimpan otomatis (Rama 12 Des 2026)
+
+**Konteks.** Rama mengisi rekap bertahap (mis. fee crew dulu, sisanya nanti). Dulu angka baru masuk DB setelah tombol
+"Simpan fee crew" / "Simpan split" / "Simpan komisi sales"; lupa menekan = ketikan hilang tanpa peringatan.
+Rama: "pengennya sih otomatis tersimpan dan bisa dilanjut nanti".
+
+**Keputusan.**
+- Hook `useAutoSave` + `AutoSaveStatus` (`src/components/rekap/use-auto-save.tsx`): simpan ke DB 1,2 dtk setelah isi
+  berhenti berubah, dipicu sidik isi form (bukan penanda "dirty"), status satu baris menggantikan tombol Simpan
+  ("Menyimpan…" / "Tersimpan otomatis 18.35" / "Belum tersimpan: …" + Coba lagi). Gagal tidak diulang terus-menerus;
+  ada perubahan belum tersimpan → peringatan browser saat menutup halaman.
+- Dipakai di kartu Fee crew (fee, bonus, reimburse, catatan, bukti, admin, rencana bayar saat settle, transfer
+  sekalian), Split add-on, dan Komisi sales (selama belum dibayar/diantre). Semua aksi simpan aman diulang.
+- Isi yang belum sah tidak disimpan dan alasannya tampil: saldo rekening rencana bayar kurang, paid + bonus ≠ total,
+  komisi tanpa sales penerima. Membuka kartu saja tidak memicu simpan.
+- Tombol aksi (Bayar, Konfirmasi settle, catat pengeluaran tambahan) tetap manual.
+- Diuji `next start` + headless (desktop & HP) pakai dummy PRJ-20271230-TEST/PRJ-20271228-TEST: fee & catatan tersimpan
+  lalu muncul lagi setelah muat ulang; rencana bayar nyala/mati membuat/menghapus antrean; transfer sekalian lintas
+  event tergabung lalu lepas lagi di sesi yang sama; komisi tanpa sales tidak disimpan. Dummy dibersihkan.

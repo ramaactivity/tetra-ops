@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-12 (3) — rekap tersimpan otomatis (DR-102):** kartu Fee crew, Split add-on, Komisi sales tak punya
+> tombol Simpan lagi; `useAutoSave` (src/components/rekap/use-auto-save.tsx) simpan ke DB 1,2 dtk setelah berhenti
+> mengetik, status satu baris, isi tak sah (saldo kurang / paid+bonus≠total / komisi tanpa sales) ditahan + alasannya.
+> Bayar/settle tetap manual. Diuji headless dengan dummy (dibersihkan).
+
 > **Update 2026-12-12 (2) — hemat kuota Vercel (DR-101):** semua `<Link>` → `@/components/ui/intent-link` (prefetch saat
 > hover/sentuh; buka halaman 58–66 → 1 request), proxy matcher melewatkan `/api/`, BotDownBanner tak lagi memanggil server
 > action di tiap halaman, /api/mcp tak query users untuk ping. Link baru WAJIB dari intent-link.
