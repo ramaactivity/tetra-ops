@@ -68,16 +68,15 @@ export function penerimaKelengkapan(ev: EventPenerima): Penerima[] {
 			nama: booker?.name ?? ev.booker_name ?? null,
 			nomor: nomorPemesan,
 		});
-	// Event lewat WO/EO: klien acaranya milik WO/EO — Tetra tidak menghubunginya
-	// langsung (Rama 14 Des: "kalau dari EO atau WO kita tidak boleh meminta atau
-	// langsung mengkontak klien itu gak etis").
-	if (ev.channel !== "vendor")
-		kandidat.push({
-			peran: "klien",
-			label: "Klien",
-			nama: ev.client_name ?? null,
-			nomor: nomorKlien,
-		});
+	// Event lewat WO/EO: Klien hanya muncul kalau nomornya memang tercatat (sering
+	// klien sendiri yang chat Tetra walau pakai WO). Rama 14 Des: "kalau memang ada
+	// kontaknya gapapa" — yang dilarang MEMINTA kontak klien ke WO/EO (skill Hermes).
+	kandidat.push({
+		peran: "klien",
+		label: "Klien",
+		nama: ev.client_name ?? null,
+		nomor: nomorKlien,
+	});
 	kandidat.push({
 		peran: "pic",
 		label: "PIC lapangan",

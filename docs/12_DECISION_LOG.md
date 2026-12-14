@@ -2262,9 +2262,10 @@ banner turun jadi 3 hal. Dummy dikembalikan & disembunyikan. Tombol "Minta data"
 asli) — jalurnya memakai daftar yang sama, tidak diklik.
 
 **Revisi 14 Des (Rama, sesi HERMES).** "Kalau dari EO atau WO kita tidak boleh meminta atau langsung mengkontak klien itu
-gak etis … kita cukup tau nama kliennya aja." Akibatnya: `penerimaKelengkapan` (src/lib/events/penerima.ts) tidak lagi
-menawarkan Klien sebagai penerima "Minta data" di event `channel = vendor` — hanya WO/EO, pemesan (kalau beda), PIC.
-Bot tetap mengenali klien yang chat duluan (`cocokNomor` tidak berubah). Untuk event EO/WO, skill Hermes hanya
+gak etis … kita cukup tau nama kliennya aja." Sempat dicoba menyembunyikan Klien dari penerima "Minta data" di event
+`channel = vendor` (e1f3b4f6), lalu DIKEMBALIKAN setelah Rama menjelaskan: "kalau memang ada kontaknya gapapa" dan "kadang
+ada juga yang kliennya juga kontak kita langsung meskipun dia pake wo". Klien tetap muncul (setelah WO/EO) hanya kalau
+nomornya tercatat. Untuk event EO/WO, skill Hermes hanya
 menanyakan nama klien (+ nama acara) ke EO; "kontak klien" dan "Instagram klien" tidak ditanyakan walau ditandai
 Menyusul. Pesan galeri (gallery-thanks-run) dan notif draf desain (design-admin) ke `klien_wa` event EO TETAP jalan —
 Rama: "kalau memang ada kontaknya gapapa". Yang dilarang hanya MEMINTA kontak klien ke EO/WO.
