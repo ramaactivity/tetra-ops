@@ -1,5 +1,6 @@
 import type { BookingFormDefaults } from "@/components/booking/booking-form";
 import { formatInstagram } from "@/lib/events/instagram";
+import { isFlashdiskAddon } from "@/lib/events/souvenir";
 
 /**
  * Satu-satunya pemetaan "baris event → isian form Edit booking". Dipakai
@@ -20,9 +21,9 @@ export const BOOKING_EDIT_SELECT = `id, project_id, channel, client_name, client
 	referrer_user_id, referrer_type, referrer_commission,
 	sales_user_id, direct_sales_commission,
 	pic_name, pic_wa, extra_pics, bill_to_mode,
-	backdrop_id, vendor_decor_markup, include_flashdisk_pouch, guest_card_design,
+	backdrop_id, vendor_decor_markup, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty, guest_card_design,
 	base_price, discount_amount, discount_type, gross_up_pph_amount, crew_notes,
-	event_addons(addon_id, quantity, unit_price, addon:addons(price)),
+	event_addons(addon_id, quantity, unit_price, addon:addons(price, name)),
 	event_bonuses(addon_id, quantity, notes)`;
 
 const trimTime = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
@@ -98,7 +99,20 @@ export function bookingDefaultsFromEvent(event: any): BookingFormDefaults {
 		spots: JSON.stringify(event.spots ?? []),
 		vendor_decor_markup: event.vendor_decor_markup ?? 0,
 		guest_card_design: event.guest_card_design ?? "",
-		include_flashdisk_pouch: event.include_flashdisk_pouch ?? true,
+		// Isian form = "flashdisk termasuk paket (booking lama)". Event yang
+		// flashdisk-nya dari add-on tidak membawa tanda ini: server menyalakannya
+		// lagi dari add-on, jadi menghapus add-on juga mematikannya (DR-105).
+		include_flashdisk_pouch:
+			(event.include_flashdisk_pouch ?? true) &&
+			!(event.event_addons ?? []).some(
+				(a: { addon?: { name?: string } | { name?: string }[] | null }) =>
+					(Array.isArray(a.addon) ? a.addon : [a.addon]).some((x) =>
+						isFlashdiskAddon(x?.name),
+					),
+			),
+		// Booking lama (NULL) = tanpa kenang-kenangan; booking baru dapat bawaan dari DB.
+		souvenir_keychain_qty: event.souvenir_keychain_qty ?? 0,
+		souvenir_magnet_qty: event.souvenir_magnet_qty ?? 0,
 		base_price: event.base_price ?? 0,
 		discount_amount: event.discount_amount ?? 0,
 		gross_up_pph_amount: event.gross_up_pph_amount ?? 0,

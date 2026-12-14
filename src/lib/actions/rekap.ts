@@ -443,6 +443,9 @@ export type RekapContext = {
 		frame_size: string | null;
 		duration_hours: number | null;
 		include_flashdisk_pouch: boolean | null;
+		/** Kenang-kenangan gratis untuk klien (DR-105); null = booking lama. */
+		souvenir_keychain_qty: number | null;
+		souvenir_magnet_qty: number | null;
 	};
 	bundle: RekapContextBundle | null;
 	paid_addons: RekapContextAddon[];
@@ -523,7 +526,7 @@ export async function getRekapContext(
 	const { data: event, error: evErr } = await supabase
 		.from("events")
 		.select(
-			`id, event_date, include_flashdisk_pouch, frame_size, unit_count, spots,
+			`id, event_date, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty, frame_size, unit_count, spots,
 			transport_mode, transport_vehicle, transport_share_group,
 			package:packages(name, duration_hours, bundle_id,
 			  bundle:item_bundles(id, name, is_active,
@@ -936,6 +939,9 @@ export async function getRekapContext(
 			duration_hours: pkg?.duration_hours ?? null,
 			include_flashdisk_pouch:
 				(event.include_flashdisk_pouch as boolean | null) ?? null,
+			souvenir_keychain_qty:
+				(event.souvenir_keychain_qty as number | null) ?? null,
+			souvenir_magnet_qty: (event.souvenir_magnet_qty as number | null) ?? null,
 		},
 		bundle:
 			isCrew && bundle

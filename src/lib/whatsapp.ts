@@ -1,3 +1,4 @@
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
 import { backdropOriginLabel, formatDateID, formatRupiah } from "@/lib/format";
@@ -238,8 +239,9 @@ export function buildCrewReminderMessage(input: CrewReminderInput): string {
 		} else if (backdropLabel) {
 			pkgLines.push(`🎨 Backdrop: ${backdropLabel}`);
 		}
-		if (ev.include_flashdisk_pouch) {
-			pkgLines.push("📁 Include flashdisk + pouch");
+		// DR-105: pouch selalu; flashdisk kalau dibeli/booking lama; kenang-kenangan.
+		if (ev.include_flashdisk_pouch != null) {
+			pkgLines.push(`📁 Untuk klien: ${barangUntukKlien(ev).join(" · ")}`);
 		}
 		sections.push(pkgLines.join("\n"));
 	}
@@ -362,6 +364,8 @@ export type EventForWA = {
 	vendor_pic_name?: string | null;
 	vendor_contact?: string | null;
 	include_flashdisk_pouch?: boolean | null;
+	souvenir_keychain_qty?: number | null;
+	souvenir_magnet_qty?: number | null;
 	addons_list?: string[] | null;
 	bonuses_list?: string[] | null;
 	crew_notes?: string | null;

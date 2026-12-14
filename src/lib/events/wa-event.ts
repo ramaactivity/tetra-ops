@@ -25,7 +25,7 @@ export const WA_EVENT_SELECT = `
 	venue_name, venue_address, venue_city, venue_province, google_maps_url,
 	pic_name, pic_wa, channel, vendor_name, vendor_pic_name, vendor_contact,
 	frame_size, backdrop_id, backdrop_color, custom_package_name,
-	pending_package_hours, include_flashdisk_pouch, crew_notes,
+	pending_package_hours, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty, crew_notes,
 	total_paid, remaining_balance, unit_count, spots,
 	pic_contact:contacts!events_pic_contact_id_fkey(name, phone),
 	package:packages(name, duration_hours, frame_size, category),
@@ -69,6 +69,8 @@ export type WaEventRow = {
 	custom_package_name?: string | null;
 	pending_package_hours?: number | null;
 	include_flashdisk_pouch?: boolean | null;
+	souvenir_keychain_qty?: number | null;
+	souvenir_magnet_qty?: number | null;
 	crew_notes?: string | null;
 	due_date?: string | null;
 	total_paid?: number | null;
@@ -161,6 +163,8 @@ export function toEventForWA(
 		vendor_pic_name: row.vendor_pic_name ?? null,
 		vendor_contact: row.vendor_contact ?? null,
 		include_flashdisk_pouch: row.include_flashdisk_pouch ?? null,
+		souvenir_keychain_qty: row.souvenir_keychain_qty ?? null,
+		souvenir_magnet_qty: row.souvenir_magnet_qty ?? null,
 		addons_list: addons.length > 0 ? addons : null,
 		bonuses_list: bonuses.length > 0 ? bonuses : null,
 		crew_notes: row.crew_notes ?? null,

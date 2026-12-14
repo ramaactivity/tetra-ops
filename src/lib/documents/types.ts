@@ -265,7 +265,8 @@ const PHOTOBOOTH_CLASSIC = [
 	"2 kru bertugas selama acara",
 	"Instalasi booth dan properti foto",
 	"Softcopy foto dan GIF via QR code",
-	"Flashdisk kayu berisi seluruh file foto",
+	// DR-105 (14 Des 2026): flashdisk jadi add-on; penggantinya kenang-kenangan.
+	"Kenang-kenangan untuk klien: keychain foto dan photo magnet",
 	"Menyusul: Backdrop: basic Tetra atau disediakan klien",
 	"Sudah termasuk transportasi area Jabodetabek",
 ];

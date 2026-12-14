@@ -77,7 +77,8 @@ interface ProjectHeroRecapProps {
 	packageDurationHours: number | null;
 	frameSize: string | null;
 	backdropName: string | null;
-	includeFlashdiskPouch: boolean | null;
+	/** Yang diserahkan ke klien (lib/events/souvenir.ts). */
+	barangKlien: string[];
 	/** events.crew_notes — instruksi khusus hari-H. Owner ikut melihatnya di
 	    recap supaya tidak lupa mengingatkan crew. */
 	crewNotes?: string | null;
@@ -129,7 +130,7 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 		packageName,
 		packageDurationHours,
 		backdropName,
-		includeFlashdiskPouch,
+		barangKlien,
 		crewNotes,
 		channel,
 		eventCategoryLabel,
@@ -265,14 +266,7 @@ export function ProjectHeroRecap(props: ProjectHeroRecapProps) {
 							primary={backdropName ?? "Backdrop belum ditentukan"}
 							muted={!backdropName}
 						/>
-						<RecapLine
-							icon={HardDrive}
-							primary={
-								includeFlashdiskPouch ? "Flashdisk Pouch" : "Tanpa Flashdisk"
-							}
-							accent={includeFlashdiskPouch ? "emerald" : undefined}
-							muted={!includeFlashdiskPouch}
-						/>
+						<RecapLine icon={HardDrive} primary={barangKlien.join(" · ")} />
 					</div>
 
 					{crewNotes?.trim() ? (

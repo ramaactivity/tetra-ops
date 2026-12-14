@@ -32,6 +32,7 @@ import {
 	resolvePackage,
 } from "@/lib/events/frame-package";
 import { parseInstagram } from "@/lib/events/instagram";
+import { isFlashdiskAddon } from "@/lib/events/souvenir";
 import {
 	backdropUsage,
 	eventSpots,
@@ -349,6 +350,9 @@ const BookingInputSchema = z.object({
 		.min(0, "Tidak boleh negatif")
 		.default(0),
 	include_flashdisk_pouch: z.coerce.boolean(),
+	// Kenang-kenangan gratis untuk klien (DR-105). undefined = tidak dikirim → kolom tidak disentuh.
+	souvenir_keychain_qty: z.coerce.number().int().min(0).max(99).optional(),
+	souvenir_magnet_qty: z.coerce.number().int().min(0).max(99).optional(),
 	/** Booth v0.9: id desain kartu QR Guest Cam ("" = belum dipilih). */
 	guest_card_design: z
 		.string()
@@ -413,6 +417,8 @@ const FORM_KEYS = [
 	"klien_name",
 	"klien_wa",
 	"info_menyusul",
+	"souvenir_keychain_qty",
+	"souvenir_magnet_qty",
 	"client_wa",
 	"service_type",
 	"package_id",
@@ -480,6 +486,12 @@ function parseFormData(formData: FormData) {
 			: undefined,
 		klien_wa: formData.has("klien_wa") ? raw.klien_wa : undefined,
 		klien_name: formData.has("klien_name") ? raw.klien_name : undefined,
+		souvenir_keychain_qty: formData.has("souvenir_keychain_qty")
+			? raw.souvenir_keychain_qty
+			: undefined,
+		souvenir_magnet_qty: formData.has("souvenir_magnet_qty")
+			? raw.souvenir_magnet_qty
+			: undefined,
 		info_menyusul: formData.has("info_menyusul")
 			? String(formData.get("info_menyusul"))
 			: undefined,
@@ -574,15 +586,20 @@ async function snapshotAddons(
 		total_price: number;
 	}>;
 	total: number;
+	/** Add-on flashdisk ikut dipilih (DR-105) → event dapat flashdisk. */
+	flashdisk: boolean;
 }> {
-	if (raw.length === 0) return { rows: [], total: 0 };
+	if (raw.length === 0) return { rows: [], total: 0, flashdisk: false };
 	const ids = raw.map((r) => r.addon_id);
 	const { data } = await supabase
 		.from("addons")
-		.select("id, price")
+		.select("id, price, name")
 		.in("id", ids);
 	const priceMap = new Map(
 		(data ?? []).map((a) => [a.id as string, Number(a.price)]),
+	);
+	const fdIds = new Set(
+		(data ?? []).filter((a) => isFlashdiskAddon(a.name)).map((a) => a.id),
 	);
 	const rows = raw
 		// Add-on harus ada di master; harga kesepakatan (owner) menang atas
@@ -599,7 +616,7 @@ async function snapshotAddons(
 		})
 		.filter((r) => r.unit_price > 0);
 	const total = rows.reduce((sum, r) => sum + r.total_price, 0);
-	return { rows, total };
+	return { rows, total, flashdisk: rows.some((r) => fdIds.has(r.addon_id)) };
 }
 
 /** Spot ≥2 bisa beda ukuran frame & backdrop dari spot 1 (kolom event). */
@@ -1086,6 +1103,12 @@ function buildEventPayload(
 		backdrop_source: "basic_tetra",
 		backdrop_color: null,
 		include_flashdisk_pouch: input.include_flashdisk_pouch,
+		...(input.souvenir_keychain_qty !== undefined
+			? { souvenir_keychain_qty: input.souvenir_keychain_qty }
+			: {}),
+		...(input.souvenir_magnet_qty !== undefined
+			? { souvenir_magnet_qty: input.souvenir_magnet_qty }
+			: {}),
 		base_price: basePrice,
 		// addons_total = add-on + backdrop (komponen revenue; dipakai settle_event
 		// & grand_total — sengaja TIDAK diubah agar mesin settlement stabil).
@@ -1393,10 +1416,14 @@ export async function createBooking(
 	}
 	const basePrice = await resolveBasePrice(supabase, parsed.data);
 	const addonsRaw = parseAddonsJson(formData);
-	const { rows: addonRows, total: addonsTotal } = await snapshotAddons(
-		supabase,
-		addonsRaw,
-	);
+	const {
+		rows: addonRows,
+		total: addonsTotal,
+		flashdisk: flashdiskAddon,
+	} = await snapshotAddons(supabase, addonsRaw);
+	// DR-105: beli add-on flashdisk = event dapat flashdisk (rekap, stok, crew
+	// membaca include_flashdisk_pouch). Booking lama tetap dari isian form.
+	if (flashdiskAddon) parsed.data.include_flashdisk_pouch = true;
 	const backdropContribution = await resolveBackdropContribution(
 		supabase,
 		parsed.data,
@@ -1672,10 +1699,14 @@ export async function updateBookingCore(
 	}
 	const basePrice = await resolveBasePrice(supabase, parsed.data);
 	const addonsRaw = parseAddonsJson(formData);
-	const { rows: addonRows, total: addonsTotal } = await snapshotAddons(
-		supabase,
-		addonsRaw,
-	);
+	const {
+		rows: addonRows,
+		total: addonsTotal,
+		flashdisk: flashdiskAddon,
+	} = await snapshotAddons(supabase, addonsRaw);
+	// DR-105: beli add-on flashdisk = event dapat flashdisk (rekap, stok, crew
+	// membaca include_flashdisk_pouch). Booking lama tetap dari isian form.
+	if (flashdiskAddon) parsed.data.include_flashdisk_pouch = true;
 	const backdropContribution = await resolveBackdropContribution(
 		supabase,
 		parsed.data,

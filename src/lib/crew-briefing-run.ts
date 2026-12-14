@@ -15,6 +15,7 @@ import { addonLabel } from "@/lib/events/addon-label";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { FRAME_AGNOSTIC } from "@/lib/events/frame-package";
 import { periksaEvents } from "@/lib/events/periksa";
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import { eventSpots, unitCountOf } from "@/lib/events/spots";
 import { venueWithRoom } from "@/lib/format";
 import { noBackdrop } from "@/lib/portal/core";
@@ -30,10 +31,13 @@ import { tgEscape } from "@/lib/telegram/format";
 type Admin = ReturnType<typeof createAdminClient>;
 
 const EV_COLS =
-	"id, project_id, client_name, event_title, event_date, status, setup_time, start_time, end_time, session_segments, venue_name, venue_room, venue_address, venue_city, google_maps_url, unit_count, spots, frame_size, design_status, backdrop_source, backdrop_color, backdrop_id, pic_name, pic_wa, extra_pics, vendor_name, vendor_pic_name, vendor_contact, logistic_notes, crew_notes, custom_package_name, service_type, package:packages(name, frame_size)";
+	"id, project_id, client_name, event_title, event_date, status, setup_time, start_time, end_time, session_segments, venue_name, venue_room, venue_address, venue_city, google_maps_url, unit_count, spots, frame_size, design_status, backdrop_source, backdrop_color, backdrop_id, pic_name, pic_wa, extra_pics, vendor_name, vendor_pic_name, vendor_contact, logistic_notes, crew_notes, custom_package_name, service_type, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty, package:packages(name, frame_size)";
 
 type Ev = {
 	id: string;
+	include_flashdisk_pouch: boolean | null;
+	souvenir_keychain_qty: number | null;
+	souvenir_magnet_qty: number | null;
 	project_id: string;
 	client_name: string | null;
 	event_title: string | null;
@@ -273,6 +277,7 @@ async function loadBriefing(
 			paket: e.package?.name ?? e.custom_package_name ?? null,
 			sizes: agnostic ? [] : sizes,
 			backdrop,
+			untuk_klien: barangUntukKlien(e),
 			addons: addonNames,
 			desain,
 			pic: e.pic_name || e.pic_wa ? { name: e.pic_name, wa: e.pic_wa } : null,

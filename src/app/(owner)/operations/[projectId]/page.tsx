@@ -60,6 +60,7 @@ import { parseExtraPics } from "@/lib/events/extra-pics";
 import { instagramUrl, parseInstagram } from "@/lib/events/instagram";
 import { penerimaKelengkapan } from "@/lib/events/penerima";
 import { periksaEvent } from "@/lib/events/periksa";
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import { spotsWithoutLead, withUnits } from "@/lib/events/spots";
 import { listMissingFields } from "@/lib/events/tbc";
 import { loadTransportPlanProps } from "@/lib/events/transport-plan-props";
@@ -126,7 +127,7 @@ export default async function EventDetailPage({
 			base_price, addons_total, discount_amount, gross_up_pph_amount,
 			grand_total, total_paid, remaining_balance, payment_status,
 			vendor_commission_mode, vendor_commission_amount,
-			include_flashdisk_pouch,
+			include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty,
 			crew_notes, created_at, updated_at,
 			is_migrated_legacy, legacy_invoice_number,
 			booker_contact:contacts!events_booker_contact_id_fkey(id, name, phone, type, legacy_contact_id),
@@ -762,7 +763,7 @@ export default async function EventDetailPage({
 				backdropName={
 					unitCount > 1 ? spotLines.join("\n") : (backdrop?.name ?? null)
 				}
-				includeFlashdiskPouch={event.include_flashdisk_pouch}
+				barangKlien={barangUntukKlien(event)}
 				crewNotes={event.crew_notes}
 				crewAssignments={recapCrew}
 				crewSlot={
@@ -1276,16 +1277,10 @@ export default async function EventDetailPage({
 										);
 									})()}
 								</DetailRow>
-								<DetailRow label="Flashdisk">
-									{event.include_flashdisk_pouch ? (
-										<span className="font-medium text-emerald-700 dark:text-emerald-400">
-											Termasuk Flashdisk Pouch
-										</span>
-									) : (
-										<span className="text-muted-foreground">
-											Tidak termasuk
-										</span>
-									)}
+								<DetailRow label="Untuk klien">
+									<span className="font-medium text-foreground">
+										{barangUntukKlien(event).join(" · ")}
+									</span>
 								</DetailRow>
 							</dl>
 						</CollapsibleCard>

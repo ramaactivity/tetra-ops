@@ -41,6 +41,8 @@ export type BriefingData = {
 	/** Ukuran cetak per spot (index 0 = spot 1). */
 	sizes: Array<string | null>;
 	backdrop: string;
+	/** Yang diserahkan ke klien (DR-105): flashdisk/pouch + keychain & magnet. */
+	untuk_klien?: string[];
 	addons: string[];
 	desain: "booth" | "acc_belum_booth" | "belum_acc" | "tanpa_frame";
 	pic: { name: string | null; wa: string | null } | null;
@@ -52,6 +54,10 @@ export type BriefingData = {
 	/** Baris peringatan stok media ukuran event ini. */
 	stok: string[];
 };
+
+/** Baris "Untuk klien" — kosong kalau data lama tidak membawanya. */
+const untukKlien = (d: BriefingData) =>
+	d.untuk_klien?.length ? [`• Untuk klien: ${d.untuk_klien.join(" · ")}`] : [];
 
 const hm = (t: string | null) => (t ? t.slice(0, 5).replace(":", ".") : null);
 
@@ -169,6 +175,7 @@ export function composeCrewBriefing(d: BriefingData, besok = true): string {
 		`• ${d.paket ?? "paket belum dipilih"} • ${d.units} unit`,
 		`• Cetak: ${formatCetak(d)}`,
 		`• Backdrop: ${d.backdrop}`,
+		...untukKlien(d),
 		`• Add-on: ${d.addons.length ? d.addons.join(", ") : "-"}`,
 		...d.stok.map((x) => `• ⚠️ ${x}`),
 		"",
@@ -210,6 +217,7 @@ export function composeHariH(d: BriefingData): string {
 		`• Crew: ${crew}`,
 		// Rama 12 Des: crew lupa bawa backdrop; pengingat pagi wajib menyebutnya.
 		`• Backdrop: ${d.backdrop}`,
+		...untukKlien(d),
 		...picLines(d).map((l) => l.replace(/^• (?!Cadangan)/, "• PIC: ")),
 		...(penting !== NO_NOTES ? [penting.slice(0, 300)] : []),
 		"Semangat & hati-hati di jalan ya! 🙌",
@@ -331,6 +339,7 @@ export function composeOwnerPrep(events: BriefingData[]): string {
 				? "• ⚠️ Ukuran cetak belum ditentukan"
 				: `• Cetak ${cetak} → frame, sleeve & kertas ${cetak}`,
 			`• Backdrop: ${d.backdrop}`,
+			...untukKlien(d),
 			`• Desain frame: ${DESAIN[d.desain]}`,
 			...(d.addons.length ? [`• Add-on: ${d.addons.join(", ")}`] : []),
 			...d.stok.map((x) => `• ⚠️ ${x}`),

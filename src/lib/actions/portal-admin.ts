@@ -147,7 +147,8 @@ async function bookingFormData(s: Sub): Promise<FormData> {
 					discount_type: "promo",
 				}
 			: {}),
-		include_flashdisk_pouch: "on",
+		// DR-105: flashdisk bukan lagi bagian paket — ikut kalau klien memilih
+		// add-on flashdisk; keychain & magnet gratis memakai bawaan kolom (2 + 2).
 		addons_json: JSON.stringify(b.addons),
 		guest_card_design: d.guest_card_design ?? "",
 		// Centang izin foto di wizard (opsional): dicentang = boleh, tidak = tidak diizinkan; booking lama tanpa kunci = belum ditanya.

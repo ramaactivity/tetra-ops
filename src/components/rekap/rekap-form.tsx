@@ -49,6 +49,7 @@ import {
 	submitRekapGabung,
 } from "@/lib/actions/rekap";
 import { addonPieces } from "@/lib/events/addon-label";
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import {
 	encodePaidFromAccount,
 	isOwnerPaid,
@@ -280,16 +281,21 @@ export function RekapForm({
 		context.bonuses
 			.filter((b) => re.test(b.name))
 			.reduce((s, b) => s + bonusPcs(b), 0);
+	// + kenang-kenangan gratis untuk klien (DR-105): keychain & magnet per event.
 	const [photomagnet, setPhotomagnet] = useState(() => {
 		const d = get("photomagnet_used");
 		if (d !== "0") return d;
-		const exp = expectedAddon(/photomagnet/i);
+		const exp =
+			expectedAddon(/photomagnet/i) +
+			(Number(context.pkg.souvenir_magnet_qty) || 0);
 		return exp > 0 ? String(exp) : "0";
 	});
 	const [keychain, setKeychain] = useState(() => {
 		const d = get("keychain_used");
 		if (d !== "0") return d;
-		const exp = expectedAddon(/keychain/i);
+		const exp =
+			expectedAddon(/keychain/i) +
+			(Number(context.pkg.souvenir_keychain_qty) || 0);
 		return exp > 0 ? String(exp) : "0";
 	});
 
@@ -1058,12 +1064,15 @@ export function RekapForm({
 				.reduce((s, a) => s + addonPcs(a), 0),
 		[context.paid_addons],
 	);
+	// Bonus = semua yang gratis untuk klien: bonus add-on + kenang-kenangan
+	// per event (DR-105).
 	const photomagnetBonus = useMemo(
 		() =>
 			context.bonuses
 				.filter((b) => /photomagnet/i.test(b.name))
-				.reduce((s, b) => s + bonusPcs(b), 0),
-		[context.bonuses],
+				.reduce((s, b) => s + bonusPcs(b), 0) +
+			(Number(context.pkg.souvenir_magnet_qty) || 0),
+		[context.bonuses, context.pkg.souvenir_magnet_qty],
 	);
 	const keychainPaid = useMemo(
 		() =>
@@ -1076,8 +1085,9 @@ export function RekapForm({
 		() =>
 			context.bonuses
 				.filter((b) => /keychain/i.test(b.name))
-				.reduce((s, b) => s + bonusPcs(b), 0),
-		[context.bonuses],
+				.reduce((s, b) => s + bonusPcs(b), 0) +
+			(Number(context.pkg.souvenir_keychain_qty) || 0),
+		[context.bonuses, context.pkg.souvenir_keychain_qty],
 	);
 
 	function prefillAddon(field: "photomagnet_used" | "keychain_used") {
@@ -1366,7 +1376,7 @@ export function RekapForm({
 				{tampilProduksi && (
 					<>
 						<RekapContextCard
-							includeFlashdiskPouch={context.pkg.include_flashdisk_pouch}
+							barangKlien={barangUntukKlien(context.pkg)}
 							paidAddons={context.paid_addons}
 							bonuses={context.bonuses}
 							bundle={context.bundle}

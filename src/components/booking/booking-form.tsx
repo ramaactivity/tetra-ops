@@ -8,6 +8,7 @@ import {
 	HelpCircle,
 	Loader2,
 	MapPin,
+	Minus,
 	Plus,
 	Sparkles,
 	Users,
@@ -56,6 +57,7 @@ import {
 	serviceNeedsFrame,
 	swapPackageFrame,
 } from "@/lib/events/frame-package";
+import { isFlashdiskAddon, SOUVENIR_DEFAULT } from "@/lib/events/souvenir";
 import { INFO_MENYUSUL, type InfoMenyusulKey } from "@/lib/events/tbc";
 import {
 	ADDON_CATEGORY_LABELS,
@@ -319,6 +321,9 @@ export type BookingFormDefaults = Partial<{
 	vendor_decor_markup: number;
 	guest_card_design: string;
 	include_flashdisk_pouch: boolean;
+	/** Kenang-kenangan gratis (DR-105). Booking lama = 0. */
+	souvenir_keychain_qty: number | string;
+	souvenir_magnet_qty: number | string;
 	base_price: number;
 	discount_amount: number;
 	gross_up_pph_amount: number;
@@ -1260,10 +1265,20 @@ export function BookingForm({
 			digits(get("client_wa")) === digits(get("vendor_contact"))
 		);
 	});
+	// DR-105: flashdisk tidak lagi bagian paket. Saklar ini hanya untuk booking
+	// lama yang memang dijanjikan flashdisk; booking baru (defaults tanpa kunci
+	// ini) mulai mati — flashdisk lewat add-on. bookingDefaultsFromEvent sudah
+	// membuang tanda ini untuk event yang flashdisk-nya dari add-on.
+	const fdAddon = addons.find((a) => isFlashdiskAddon(a.name)) ?? null;
+	const fdLegacyAwal = defaults?.include_flashdisk_pouch === true;
 	const [flashdisk, setFlashdisk] = useState(
-		stateValues
-			? stateValues.include_flashdisk_pouch === "on"
-			: (defaults?.include_flashdisk_pouch ?? true),
+		stateValues ? stateValues.include_flashdisk_pouch === "on" : fdLegacyAwal,
+	);
+	const [keychainQty, setKeychainQty] = useState(() =>
+		Number(get("souvenir_keychain_qty", String(SOUVENIR_DEFAULT.keychain))),
+	);
+	const [magnetQty, setMagnetQty] = useState(() =>
+		Number(get("souvenir_magnet_qty", String(SOUVENIR_DEFAULT.magnet))),
 	);
 	const [picName, setPicName] = useState(get("pic_name"));
 	const [picWa, setPicWa] = useState(get("pic_wa"));
@@ -4099,8 +4114,8 @@ export function BookingForm({
 					{/* === 6. CUSTOMIZATION & BACKDROP === */}
 					<Section
 						step={stepOf("backdrop")}
-						title="Backdrop & flashdisk"
-						description="Backdrop + flashdisk. Bisa di-update nanti kalau klien belum mutusin."
+						title="Backdrop & untuk klien"
+						description="Backdrop + yang diserahkan ke klien setelah acara. Bisa di-update nanti kalau klien belum mutusin."
 					>
 						{noBackdrop(serviceType) ? (
 							<input type="hidden" name="backdrop_id" value="" />
@@ -4197,12 +4212,57 @@ export function BookingForm({
 							/>
 						)}
 
-						<ToggleRow
-							title="Termasuk flashdisk + pouch"
-							hint="Standar Tetra. Matikan kalau klien bawa flashdisk sendiri atau cuma minta file."
-							checked={flashdisk}
-							onChange={setFlashdisk}
+						{/* DR-105: yang diserahkan ke klien setelah acara. Pouch selalu;
+						    keychain & magnet gratis per event; flashdisk = add-on. */}
+						<div className="space-y-2">
+							<p className="text-[13px] font-medium text-foreground">
+								Untuk klien setelah acara
+							</p>
+							<div className="divide-y divide-border-default overflow-hidden rounded-2xl border border-border-default bg-surface-2">
+								<div className="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+									<span className="text-[13px] font-medium text-foreground">
+										Pouch
+									</span>
+									<span className="text-[12px] text-muted-foreground">
+										Selalu, gratis
+									</span>
+								</div>
+								<QtyRow
+									label="Keychain foto"
+									hint="Gratis"
+									value={keychainQty}
+									onChange={setKeychainQty}
+								/>
+								<QtyRow
+									label="Photo magnet"
+									hint="Gratis"
+									value={magnetQty}
+									onChange={setMagnetQty}
+								/>
+							</div>
+							{fdAddon ? (
+								<ToggleRow
+									title="Flashdisk + box · add-on berbayar"
+									hint="Ikut ditagihkan sesuai harga add-on. Tercentang juga di bagian Add-on."
+									checked={selectedAddons[fdAddon.id] !== undefined}
+									onChange={(v) => toggleAddon(fdAddon.id, v)}
+								/>
+							) : null}
+							{fdLegacyAwal ? (
+								<ToggleRow
+									title="Flashdisk + pouch termasuk paket (booking lama)"
+									hint="Dijanjikan sebelum 14 Des 2026, tanpa biaya. Matikan kalau klien tidak jadi pakai."
+									checked={flashdisk}
+									onChange={setFlashdisk}
+								/>
+							) : null}
+						</div>
+						<input
+							type="hidden"
+							name="souvenir_keychain_qty"
+							value={keychainQty}
 						/>
+						<input type="hidden" name="souvenir_magnet_qty" value={magnetQty} />
 						{flashdisk ? (
 							<input type="hidden" name="include_flashdisk_pouch" value="on" />
 						) : null}
@@ -5229,6 +5289,54 @@ function ToggleRow({
 				) : null}
 			</div>
 			<Switch checked={checked} disabled={disabled} aria-label={title} />
+		</div>
+	);
+}
+
+/** Baris jumlah − n + (tanpa input number native). */
+function QtyRow({
+	label,
+	hint,
+	value,
+	onChange,
+}: {
+	label: string;
+	hint?: string;
+	value: number;
+	onChange: (v: number) => void;
+}) {
+	const btn =
+		"grid size-11 place-items-center text-foreground transition-colors hover:bg-secondary disabled:opacity-30 sm:size-9";
+	return (
+		<div className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
+			<div className="min-w-0">
+				<p className="text-[13px] font-medium text-foreground">{label}</p>
+				{hint ? (
+					<p className="text-[12px] text-muted-foreground">{hint}</p>
+				) : null}
+			</div>
+			<div className="flex shrink-0 items-center overflow-hidden rounded-full border border-border-default bg-card">
+				<button
+					type="button"
+					className={btn}
+					onClick={() => onChange(Math.max(0, value - 1))}
+					disabled={value <= 0}
+					aria-label={`Kurangi ${label}`}
+				>
+					<Minus className="size-4" aria-hidden />
+				</button>
+				<span className="tabular w-8 text-center text-[14px] font-semibold">
+					{value}
+				</span>
+				<button
+					type="button"
+					className={btn}
+					onClick={() => onChange(Math.min(99, value + 1))}
+					aria-label={`Tambah ${label}`}
+				>
+					<Plus className="size-4" aria-hidden />
+				</button>
+			</div>
 		</div>
 	);
 }

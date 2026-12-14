@@ -8,7 +8,8 @@ import type {
 import { addonLabel } from "@/lib/events/addon-label";
 
 type Props = {
-	includeFlashdiskPouch: boolean | null;
+	/** Yang diserahkan ke klien (lib/events/souvenir.ts). */
+	barangKlien: string[];
 	paidAddons: RekapContextAddon[];
 	bonuses: RekapContextBonus[];
 	bundle?: RekapContextBundle | null;
@@ -20,13 +21,13 @@ type Props = {
  * them), and paid add-ons (so crew knows expected qty to count).
  */
 export function RekapContextCard({
-	includeFlashdiskPouch,
+	barangKlien,
 	paidAddons,
 	bonuses,
 	bundle,
 }: Props) {
 	const hasAnything =
-		includeFlashdiskPouch !== null ||
+		barangKlien.length > 0 ||
 		paidAddons.length > 0 ||
 		bonuses.length > 0 ||
 		(bundle?.components.length ?? 0) > 0;
@@ -41,28 +42,15 @@ export function RekapContextCard({
 				</h3>
 			</div>
 
-			{/* Flashdisk + Pouch indicator */}
-			{includeFlashdiskPouch !== null && (
+			{/* Yang diserahkan ke klien (DR-105): flashdisk/pouch + kenang-kenangan */}
+			{barangKlien.length > 0 && (
 				<div className="flex items-center gap-2 text-fluid-caption">
 					<PackageIcon className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-300" />
 					<span className="text-foreground/80">
-						{includeFlashdiskPouch ? (
-							<>
-								Paket{" "}
-								<span className="font-medium text-foreground">
-									include flashdisk + pouch
-								</span>{" "}
-								— biasanya 1 set per event.
-							</>
-						) : (
-							<>
-								Paket{" "}
-								<span className="font-medium text-foreground">
-									tidak include flashdisk/pouch
-								</span>{" "}
-								— skip kecuali emang dipakai.
-							</>
-						)}
+						Untuk klien:{" "}
+						<span className="font-medium text-foreground">
+							{barangKlien.join(" · ")}
+						</span>
 					</span>
 				</div>
 			)}

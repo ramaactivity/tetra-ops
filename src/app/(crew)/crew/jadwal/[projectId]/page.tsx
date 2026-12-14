@@ -33,6 +33,7 @@ import { addonLabel } from "@/lib/events/addon-label";
 import { durationLabel, extraHoursOf } from "@/lib/events/extra-hours";
 import { parseExtraPics } from "@/lib/events/extra-pics";
 import { instagramUrl } from "@/lib/events/instagram";
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import { listMissingFields } from "@/lib/events/tbc";
 import {
 	backdropOriginLabel,
@@ -82,7 +83,7 @@ export default async function CrewEventDetailPage({
 			.select(
 				`
 			id, project_id, status, client_name, event_category, client_instagram,
-			pic_name, pic_wa, extra_pics, include_flashdisk_pouch,
+			pic_name, pic_wa, extra_pics, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty,
 			frame_size, event_date, event_date_is_estimate,
 			setup_time, start_time, end_time, session_segments, backdrop_id, unit_count, spots,
 			venue_name, venue_room, venue_address, venue_city, venue_province, google_maps_url,
@@ -367,8 +368,12 @@ export default async function CrewEventDetailPage({
 						: `${Math.abs(daysUntil)} hari lalu`;
 	const countdownSoon = daysUntil >= 0 && daysUntil <= 2;
 	const myTier = roster.find((m) => m.user_id === me.profile.id)?.tier ?? null;
-	const includeFlashdiskPouch =
-		(event.include_flashdisk_pouch as boolean | null) ?? null;
+	// Yang dibawa untuk klien (DR-105): flashdisk/pouch + kenang-kenangan.
+	const barangKlien = barangUntukKlien({
+		include_flashdisk_pouch: event.include_flashdisk_pouch as boolean | null,
+		souvenir_keychain_qty: event.souvenir_keychain_qty as number | null,
+		souvenir_magnet_qty: event.souvenir_magnet_qty as number | null,
+	});
 	const ownerWaHref = "https://wa.me/6281288150041";
 
 	return (
@@ -586,16 +591,10 @@ export default async function CrewEventDetailPage({
 								)}
 							</DetailRow>
 						) : null}
-						<DetailRow label="Flashdisk & Pouch">
-							{includeFlashdiskPouch === null ? (
-								<span className="text-muted-foreground">—</span>
-							) : includeFlashdiskPouch ? (
-								<span className="font-semibold text-emerald-600 dark:text-emerald-400">
-									Termasuk
-								</span>
-							) : (
-								<span className="text-muted-foreground">Tidak termasuk</span>
-							)}
+						<DetailRow label="Untuk klien">
+							<span className="font-semibold text-foreground">
+								{barangKlien.join(" · ")}
+							</span>
 						</DetailRow>
 						<DetailRow
 							label={unitCount > 1 ? `Backdrop Spot ${mySpot}` : "Backdrop"}
