@@ -3,6 +3,7 @@ import { loadDataKlien } from "@/lib/booking-inbox/client-docs";
 import { isAuthorizedBot } from "@/lib/bot-auth";
 import { cocokNomor } from "@/lib/events/penerima";
 import { periksaEvents } from "@/lib/events/periksa";
+import { barangUntukKlien } from "@/lib/events/souvenir";
 import { listMissingFields } from "@/lib/events/tbc";
 import {
 	type EventTagihan,
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
 	const { data, error } = await createAdminClient()
 		.from("events")
 		.select(
-			"id, client_name, client_wa, klien_wa, klien_name, client_org, event_title, client_instagram, info_menyusul, pic_wa, event_date, start_time, end_time, venue_name, venue_city, status, payment_status, channel, grand_total, total_paid, vendor_commission_mode, vendor_commission_amount, event_date_is_estimate, frame_size, backdrop_id, pic_name, pic_contact_id, pending_package_hours, unit_count, spots, vendor_contact, extra_pics, booker_contact:contacts!events_booker_contact_id_fkey(phone), pic_contact:contacts!events_pic_contact_id_fkey(phone), package:packages(name, frame_size, category)",
+			"id, client_name, client_wa, klien_wa, klien_name, client_org, event_title, client_instagram, info_menyusul, pic_wa, event_date, start_time, end_time, venue_name, venue_city, status, payment_status, channel, grand_total, total_paid, vendor_commission_mode, vendor_commission_amount, event_date_is_estimate, frame_size, backdrop_id, pic_name, pic_contact_id, pending_package_hours, unit_count, spots, vendor_contact, extra_pics, include_flashdisk_pouch, souvenir_keychain_qty, souvenir_magnet_qty, booker_contact:contacts!events_booker_contact_id_fkey(phone), pic_contact:contacts!events_pic_contact_id_fkey(phone), package:packages(name, frame_size, category)",
 		)
 		.is("deleted_at", null)
 		.eq("is_demo", false)
@@ -218,6 +219,9 @@ export async function POST(req: NextRequest) {
 					tail.length === 9 &&
 					phoneTail(nomorKlienUtama(e)) === tail,
 			},
+			// DR-105: barang untuk klien setelah acara — flashdisk (booking lama /
+			// add-on) atau kenang-kenangan. Daftar yang sama dengan crew & pesan WA.
+			untuk_klien: barangUntukKlien(e),
 			periksa: periksa
 				? (periksa.get(e.id) ?? [])
 				: ["Gagal memeriksa data acara — tanyakan ke admin dulu."],

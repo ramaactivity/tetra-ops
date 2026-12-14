@@ -2295,6 +2295,9 @@ dengan flashdisk tetap dapat flashdisk (janji di quotation).
   keychain foto dan photo magnet". Dokumen yang sudah dibuat tidak berubah (isinya tersimpan).
 
 **Belum (di luar repo ini):** pricelist website & pengetahuan bot WA/Hermes masih menyebut flashdisk termasuk.
+**Bot (sesi HERMES, 14 Des):** `/api/bot/klien` menambah `untuk_klien` = `barangUntukKlien` per acara (06_API_SPEC §21),
+supaya bot menjawab "flashdisk sudah termasuk" hanya untuk acara yang memang dapat flashdisk (13 event 2027 + add-on);
+calon klien & booking baru dijawab add-on Rp150.000 + kenang-kenangan. PDF pricelist lengkap TIDAK diperbarui (Rama).
 
 **Diuji** `next build` dari commit + `next start` + Chrome headless (1230 px & 390 px), dummy PRJ-20271230-TEST:
 booking baru → 2/2, flashdisk mati, tanpa saklar booking lama, tanpa elemen keluar layar; event lama → saklar
