@@ -92,6 +92,7 @@ export async function runTbcReminderInternal(): Promise<TbcResult> {
 			`id, project_id, client_name, event_date, start_time, setup_time,
 			 end_time, frame_size, backdrop_id, venue_name, pic_name, pic_wa, pic_contact_id,
 			 event_date_is_estimate, pending_package_hours, unit_count, spots,
+			 info_menyusul, client_org, event_title, client_instagram, klien_name, klien_wa,
 			 package:packages(frame_size, category)`,
 		)
 		.in("event_date", targetDates)

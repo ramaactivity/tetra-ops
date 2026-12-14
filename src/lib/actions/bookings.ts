@@ -39,6 +39,7 @@ import {
 	unitCountOf,
 	windowsOverlap,
 } from "@/lib/events/spots";
+import { INFO_MENYUSUL, infoMenyusulAktif } from "@/lib/events/tbc";
 import { rapikanNomor, SERVICE_TYPE_LABELS } from "@/lib/format";
 import { postApprovedDrafts } from "@/lib/payment-drafts/server";
 import { hargaDurasi } from "@/lib/pricing/paket";
@@ -105,6 +106,16 @@ const BookingInputSchema = z.object({
 					: v === "no"
 						? false
 						: null,
+		),
+	// Info klien/acara yang ditandai menyusul: "klien,nama_acara". undefined = tidak dikirim.
+	info_menyusul: z
+		.string()
+		.max(200)
+		.optional()
+		.transform((v) =>
+			v === undefined
+				? undefined
+				: v.split(",").filter((k) => k in INFO_MENYUSUL),
 		),
 	// Nama orang di pihak klien (pemilik acara). undefined = tidak dikirim.
 	klien_name: z
@@ -401,6 +412,7 @@ const FORM_KEYS = [
 	"photo_consent",
 	"klien_name",
 	"klien_wa",
+	"info_menyusul",
 	"client_wa",
 	"service_type",
 	"package_id",
@@ -468,6 +480,9 @@ function parseFormData(formData: FormData) {
 			: undefined,
 		klien_wa: formData.has("klien_wa") ? raw.klien_wa : undefined,
 		klien_name: formData.has("klien_name") ? raw.klien_name : undefined,
+		info_menyusul: formData.has("info_menyusul")
+			? String(formData.get("info_menyusul"))
+			: undefined,
 		venue_room: formData.has("venue_room") ? raw.venue_room : undefined,
 		photo_consent: formData.has("photo_consent")
 			? raw.photo_consent
@@ -961,6 +976,14 @@ function buildEventPayload(
 			? { klien_wa: input.klien_wa || null }
 			: {}),
 		...(input.klien_name !== undefined ? { klien_name: input.klien_name } : {}),
+		// Tanda menyusul yang kolomnya sudah terisi dibuang saat simpan.
+		...(input.info_menyusul !== undefined
+			? {
+					info_menyusul: infoMenyusulAktif(input).length
+						? infoMenyusulAktif(input)
+						: null,
+				}
+			: {}),
 		...(input.photo_consent !== undefined
 			? { photo_consent: input.photo_consent }
 			: {}),

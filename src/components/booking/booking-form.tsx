@@ -56,6 +56,7 @@ import {
 	serviceNeedsFrame,
 	swapPackageFrame,
 } from "@/lib/events/frame-package";
+import { INFO_MENYUSUL, type InfoMenyusulKey } from "@/lib/events/tbc";
 import {
 	ADDON_CATEGORY_LABELS,
 	CHANNEL_TYPE_LABELS,
@@ -264,6 +265,8 @@ export type BookingFormDefaults = Partial<{
 	/** WA pemilik acara bila beda dari pembooking (mis. lewat WO). */
 	klien_wa: string;
 	klien_name: string;
+	/** "klien,nama_acara" — events.info_menyusul (lib/events/tbc.ts). */
+	info_menyusul: string;
 	client_email: string;
 	service_type: string;
 	package_id: string;
@@ -661,6 +664,23 @@ export function BookingForm({
 	const [photoConsent, setPhotoConsent] = useState(get("photo_consent", ""));
 	const [klienWa, setKlienWa] = useState(get("klien_wa"));
 	const [klienName, setKlienName] = useState(get("klien_name"));
+	// Info klien/acara yang ditandai "Menyusul" (lib/events/tbc.ts INFO_MENYUSUL).
+	// Pola sama dengan venueTbc: klik = kosongkan + kunci; isinya jadi bahan
+	// "Minta data" ke EO/WO di halaman event.
+	const [infoMenyusul, setInfoMenyusul] = useState<InfoMenyusulKey[]>(() =>
+		get("info_menyusul")
+			.split(",")
+			.filter((k): k is InfoMenyusulKey => k in INFO_MENYUSUL),
+	);
+	const menyusul = (k: InfoMenyusulKey) => infoMenyusul.includes(k);
+	const toggleMenyusul = (k: InfoMenyusulKey, kosongkan: () => void) => {
+		if (menyusul(k)) {
+			setInfoMenyusul(infoMenyusul.filter((x) => x !== k));
+			return;
+		}
+		setInfoMenyusul([...infoMenyusul, k]);
+		kosongkan();
+	};
 	const [clientName, setClientName] = useState(get("client_name"));
 	const [clientNameTouched, setClientNameTouched] = useState(() => {
 		const cur = get("client_name");
@@ -1458,7 +1478,9 @@ export function BookingForm({
 			item(
 				"cluster-source",
 				channel === "vendor" && vendorName && !clientOrg.trim()
-					? "Klien belum diisi"
+					? infoMenyusul.includes("klien")
+						? "Klien menyusul"
+						: "Klien belum diisi"
 					: "Yang booking & klien",
 				aErrN,
 				aOk,
@@ -1481,6 +1503,7 @@ export function BookingForm({
 		clientOrg,
 		clientWa,
 		basePrice,
+		infoMenyusul,
 	]);
 
 	function handleCancel() {
@@ -2720,29 +2743,55 @@ export function BookingForm({
 										: undefined
 								}
 							>
-								<input
-									id="client_org_input"
-									type="text"
-									name="client_org"
-									value={clientOrg}
-									onChange={(e) => setClientOrg(e.target.value)}
-									placeholder={nameTpl.client.placeholder}
-									className={inputClass}
-								/>
+								<div className="flex items-stretch gap-2">
+									<input
+										id="client_org_input"
+										type="text"
+										name="client_org"
+										value={clientOrg}
+										onChange={(e) => setClientOrg(e.target.value)}
+										readOnly={menyusul("klien")}
+										placeholder={
+											menyusul("klien")
+												? "Menyusul"
+												: nameTpl.client.placeholder
+										}
+										className={`${inputClass} min-w-0 flex-1 ${menyusul("klien") ? "opacity-60" : ""}`}
+									/>
+									<TbcToggle
+										active={menyusul("klien")}
+										onClick={() =>
+											toggleMenyusul("klien", () => setClientOrg(""))
+										}
+									/>
+								</div>
 							</Field>
 							<Field
 								label={nameTpl.title.label}
 								name="event_title"
 								error={err("event_title")}
 							>
-								<input
-									type="text"
-									name="event_title"
-									value={eventTitle}
-									onChange={(e) => setEventTitle(e.target.value)}
-									placeholder={nameTpl.title.placeholder}
-									className={inputClass}
-								/>
+								<div className="flex items-stretch gap-2">
+									<input
+										type="text"
+										name="event_title"
+										value={eventTitle}
+										onChange={(e) => setEventTitle(e.target.value)}
+										readOnly={menyusul("nama_acara")}
+										placeholder={
+											menyusul("nama_acara")
+												? "Menyusul"
+												: nameTpl.title.placeholder
+										}
+										className={`${inputClass} min-w-0 flex-1 ${menyusul("nama_acara") ? "opacity-60" : ""}`}
+									/>
+									<TbcToggle
+										active={menyusul("nama_acara")}
+										onClick={() =>
+											toggleMenyusul("nama_acara", () => setEventTitle(""))
+										}
+									/>
+								</div>
 							</Field>
 						</div>
 
@@ -2792,17 +2841,30 @@ export function BookingForm({
 							tooltip="Supaya tim sosmed bisa nge-tag klien waktu posting. Crew juga bisa lihat."
 							hint="Lebih dari satu? Pisahkan dengan koma."
 						>
-							<input
-								type="text"
-								name="client_instagram"
-								value={clientInstagram}
-								onChange={(e) => setClientInstagram(e.target.value)}
-								placeholder="@namapengantin, @pasangannya"
-								autoCapitalize="none"
-								autoCorrect="off"
-								spellCheck={false}
-								className={inputClass}
-							/>
+							<div className="flex items-stretch gap-2">
+								<input
+									type="text"
+									name="client_instagram"
+									value={clientInstagram}
+									onChange={(e) => setClientInstagram(e.target.value)}
+									readOnly={menyusul("instagram")}
+									placeholder={
+										menyusul("instagram")
+											? "Menyusul"
+											: "@namapengantin, @pasangannya"
+									}
+									autoCapitalize="none"
+									autoCorrect="off"
+									spellCheck={false}
+									className={`${inputClass} min-w-0 flex-1 ${menyusul("instagram") ? "opacity-60" : ""}`}
+								/>
+								<TbcToggle
+									active={menyusul("instagram")}
+									onClick={() =>
+										toggleMenyusul("instagram", () => setClientInstagram(""))
+									}
+								/>
+							</div>
 						</Field>
 
 						<Field
@@ -2854,8 +2916,11 @@ export function BookingForm({
 									name="klien_name"
 									value={klienName}
 									onChange={(e) => setKlienName(e.target.value)}
-									placeholder="cth. Bu Rina (HR)"
-									className={inputClass}
+									readOnly={menyusul("kontak_klien")}
+									placeholder={
+										menyusul("kontak_klien") ? "Menyusul" : "cth. Bu Rina (HR)"
+									}
+									className={`${inputClass} ${menyusul("kontak_klien") ? "opacity-60" : ""}`}
 								/>
 							</Field>
 							<Field
@@ -2864,16 +2929,46 @@ export function BookingForm({
 								error={err("klien_wa")}
 								tooltip="Nomor pemilik acara. Tagihan & pengingat tetap ke WA Pembooking di bagian Kontak."
 							>
-								<input
-									type="tel"
-									name="klien_wa"
-									value={klienWa}
-									onChange={(e) => setKlienWa(e.target.value)}
-									placeholder="0812-3456-7890"
-									className={`${inputClass} tabular`}
-								/>
+								<div className="flex items-stretch gap-2">
+									<input
+										type="tel"
+										name="klien_wa"
+										value={klienWa}
+										onChange={(e) => setKlienWa(e.target.value)}
+										readOnly={menyusul("kontak_klien")}
+										placeholder={
+											menyusul("kontak_klien") ? "Menyusul" : "0812-3456-7890"
+										}
+										className={`${inputClass} tabular min-w-0 flex-1 ${menyusul("kontak_klien") ? "opacity-60" : ""}`}
+									/>
+									<TbcToggle
+										active={menyusul("kontak_klien")}
+										onClick={() =>
+											toggleMenyusul("kontak_klien", () => {
+												setKlienName("");
+												setKlienWa("");
+											})
+										}
+									/>
+								</div>
 							</Field>
 						</div>
+						<input
+							type="hidden"
+							name="info_menyusul"
+							value={infoMenyusul.join(",")}
+						/>
+						{infoMenyusul.length > 0 ? (
+							<PendingNote>
+								Menyusul:{" "}
+								{(Object.keys(INFO_MENYUSUL) as InfoMenyusulKey[])
+									.filter(menyusul)
+									.map((k) => INFO_MENYUSUL[k])
+									.join(", ")}
+								. Ikut ditanyakan ke {channel === "vendor" ? "EO/WO" : "klien"}{" "}
+								lewat tombol &quot;Minta data&quot; di halaman event.
+							</PendingNote>
+						) : null}
 					</Section>
 
 					{/* === 9. CONTACTS === */}
@@ -4600,7 +4695,11 @@ export function BookingForm({
 						venueCity={venueCity || undefined}
 						clientName={
 							clientOrg ||
-							(channel === "vendor" ? undefined : clientName) ||
+							(channel === "vendor"
+								? menyusul("klien")
+									? "Klien menyusul"
+									: undefined
+								: clientName) ||
 							undefined
 						}
 						eoName={(channel === "vendor" && vendorName.trim()) || undefined}

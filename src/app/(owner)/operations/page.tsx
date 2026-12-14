@@ -122,6 +122,7 @@ export default async function OperationsListPage({
 			 is_migrated_legacy, legacy_invoice_number, custom_package_name,
 			 event_category, backdrop_id, pic_name, pic_wa, pic_contact_id, pending_package_hours,
 			 design_status, unit_count, spots,
+			 info_menyusul, client_org, event_title, client_instagram, klien_name, klien_wa,
 			 package:packages(name, duration_hours, frame_size, category),
 			 backdrop:backdrops(name, type)`,
 		)
@@ -319,6 +320,12 @@ export default async function OperationsListPage({
 		design_status?: string | null;
 		unit_count?: number | null;
 		spots?: unknown;
+		info_menyusul?: string[] | null;
+		client_org?: string | null;
+		event_title?: string | null;
+		client_instagram?: string[] | null;
+		klien_name?: string | null;
+		klien_wa?: string | null;
 	};
 	const events: EventRow[] = ((listResult.data ?? []) as RawEventRow[]).map(
 		(row) => {
@@ -380,6 +387,12 @@ export default async function OperationsListPage({
 								package_category: pkg?.category ?? null,
 								unit_count: row.unit_count,
 								spots: row.spots,
+								info_menyusul: row.info_menyusul,
+								client_org: row.client_org,
+								event_title: row.event_title,
+								client_instagram: row.client_instagram,
+								klien_name: row.klien_name,
+								klien_wa: row.klien_wa,
 							})
 						: [],
 				design_status: row.design_status ?? null,

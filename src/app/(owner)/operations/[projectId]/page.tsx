@@ -114,7 +114,7 @@ export default async function EventDetailPage({
 			.from("events")
 			.select(
 				`
-			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, klien_name, client_email, client_instagram, photo_consent, is_compliment,
+			id, project_id, status, channel, client_name, client_org, event_title, booker_name, bill_to_mode, client_wa, klien_wa, klien_name, client_email, client_instagram, info_menyusul, photo_consent, is_compliment,
 			pic_name, pic_wa, pic_contact_id, extra_pics,
 			service_type, frame_size, package_id, pending_package_hours,
 			event_date_is_estimate, design_frame_size,
@@ -269,6 +269,12 @@ export default async function EventDetailPage({
 					package_category: pkg?.category ?? null,
 					unit_count: event.unit_count,
 					spots: event.spots,
+					info_menyusul: event.info_menyusul,
+					client_org: event.client_org,
+					event_title: event.event_title,
+					client_instagram: event.client_instagram,
+					klien_name: event.klien_name,
+					klien_wa: event.klien_wa,
 				})
 			: [];
 	// Tombol "Minta data": Hermes menulis draf dari daftar di atas (bot
