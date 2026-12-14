@@ -2234,3 +2234,29 @@ ditandai acara kedua → tersimpan bensin 50/50rb, tol 25/25rb, parkir 0/30rb, u
 300rb, tidak dobel), grup mobil terbentuk; kirim ulang tidak menambah catatan uang jalan. Jurnal uji dibalik (1-320 &
 1-110 nol bersih), dummy disembunyikan lagi. Tombol "Setujui sekaligus" hanya dicek tampilannya (mengeklik = memotong
 stok sungguhan).
+
+## DR-104: Info klien & acara boleh ditandai Menyusul → bahan pertanyaan ke EO/WO (Rama 14 Des 2026)
+
+**Masalah.** Event lewat EO/WO sering dibooking sebelum EO menyebut siapa kliennya, nama acaranya, kontak klien, atau
+Instagram-nya. Form hanya bisa dikosongkan ("Klien belum diisi"), dan kosong tidak masuk daftar data menyusul, jadi
+tidak ada yang mengingatkan untuk menanyakannya.
+
+**Keputusan.**
+- Tombol "Menyusul" (pola sama dengan Venue/Jam/PIC) di 4 isian bagian Klien & acara: Klien, Nama acara, Instagram
+  klien, Kontak klien (nama + WA satu tombol). Klik = kosongkan + kunci kolomnya; catatan di bawah bagian menyebut apa
+  saja yang menyusul.
+- Disimpan eksplisit di `events.info_menyusul text[]` (migrasi 20261214, aditif). Kunci & label di
+  `INFO_MENYUSUL` (src/lib/events/tbc.ts). Kolom kosong TANPA tanda tetap tidak dianggap menyusul (EO memang kadang
+  tidak pernah menyebut kliennya — keputusan sadar owner, bukan alarm otomatis).
+- Tanda gugur sendiri begitu kolomnya terisi — dicek saat dibaca (`infoMenyusulAktif`), karena bot WA (DR-074) bisa
+  mengisi klien/nama acara/IG belakangan tanpa menyentuh tandanya. Saat simpan form, tanda yang kolomnya terisi dibuang.
+- Masuk `listMissingFields` paling akhir (tidak menghambat lapangan) → banner halaman event ("Konfirmasi ke EO/WO" untuk
+  event lewat EO), chip daftar event, tombol "Minta data" (draf Hermes, penerima WO/EO lebih dulu), `kurang` di
+  /api/bot/klien, push H-7/H-3, ringkasan pagi Telegram. TIDAK ke tampilan crew (crew tidak butuh nama klien/IG).
+
+**Diuji** `next build` dari commit + `next start` + Chrome headless (1230 px & 390 px) dengan dummy PRJ-20271230-TEST
+(sementara dijadikan event EO): tandai Klien + Kontak klien → Simpan → `info_menyusul = {klien,kontak_klien}`, dibuka
+ulang tombol tetap nyala, tak ada elemen keluar layar di HP; halaman event: banner "4 hal masih menyusul … nama klien
+(pemilik acara) · kontak klien (nama & WA). Konfirmasi ke EO/WO"; `client_org` diisi langsung di DB (meniru bot) →
+banner turun jadi 3 hal. Dummy dikembalikan & disembunyikan. Tombol "Minta data" tidak tampil di dummy (tanpa nomor WA
+asli) — jalurnya memakai daftar yang sama, tidak diklik.

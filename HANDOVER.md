@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-14 — info klien & acara bisa Menyusul (DR-104):** tombol Menyusul di Klien / Nama acara / Instagram /
+> Kontak klien → `events.info_menyusul` (migrasi 20261214, sudah diterapkan) → ikut `listMissingFields` (banner, chip,
+> Minta data ke WO/EO, /api/bot/klien `kurang`, push H-7/H-3, ringkasan pagi). Gugur sendiri saat kolom terisi.
+> Bukan untuk tampilan crew. Label baru di `kurang` bot: "nama klien (pemilik acara)", "nama acara",
+> "kontak klien (nama & WA)", "Instagram klien" — kabari sesi HERMES kalau skill Minta data perlu tahu.
+
 > **Update 2026-12-12 (4) — rekap gabungan (DR-103):** crew yang pegang 2+ acara sehari isi rekap sekali di
 > `/crew/rekap-hari/<tanggal>` (produksi per acara, biaya jalan & uang jalan sekali → `bagiUangHari` di
 > src/lib/rekap/gabung.ts, bagi rata + pill "Untuk" per biaya). Tetap satu crew_rekap per acara + `gabung_group`/
