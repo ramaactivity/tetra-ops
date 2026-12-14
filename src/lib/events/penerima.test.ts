@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cocokNomor, penerimaKelengkapan } from "./penerima";
 
-test("event lewat WO: WO dulu, nomor kembar sekali saja", () => {
+test("event lewat WO: WO saja (klien WO tidak dihubungi langsung), nomor kembar sekali saja", () => {
 	const p = penerimaKelengkapan({
 		channel: "vendor",
 		client_name: "Sultan & Naadiyah",
@@ -15,10 +15,7 @@ test("event lewat WO: WO dulu, nomor kembar sekali saja", () => {
 	});
 	assert.deepEqual(
 		p.map((x) => [x.peran, x.nama, x.nomor]),
-		[
-			["wo", "Nisa · Partner Organizer", "6281233334444"],
-			["klien", "Sultan & Naadiyah", "6281211112222"],
-		],
+		[["wo", "Nisa · Partner Organizer", "6281233334444"]],
 	);
 });
 
@@ -71,7 +68,7 @@ test("cocokNomor: WO didahulukan di event vendor; pemesan & PIC cadangan ikut", 
 	assert.equal(cocokNomor(langsung, "12"), null);
 });
 
-test("klien_wa: pemilik acara lewat WO dikenali & jadi Klien; pembooking tetap", () => {
+test("klien_wa: pemilik acara lewat WO dikenali bot, tapi bukan penerima Minta data", () => {
 	const ev = {
 		channel: "vendor",
 		client_name: "Sultan & Naadiyah",
@@ -84,10 +81,7 @@ test("klien_wa: pemilik acara lewat WO dikenali & jadi Klien; pembooking tetap",
 	};
 	assert.deepEqual(
 		penerimaKelengkapan(ev).map((x) => [x.peran, x.nomor]),
-		[
-			["wo", "6281233334444"],
-			["klien", "6281211112222"],
-		],
+		[["wo", "6281233334444"]],
 	);
 	assert.equal(cocokNomor(ev, "211112222"), "client_wa");
 	assert.equal(cocokNomor(ev, "233334444"), "vendor");

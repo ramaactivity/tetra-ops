@@ -68,12 +68,16 @@ export function penerimaKelengkapan(ev: EventPenerima): Penerima[] {
 			nama: booker?.name ?? ev.booker_name ?? null,
 			nomor: nomorPemesan,
 		});
-	kandidat.push({
-		peran: "klien",
-		label: "Klien",
-		nama: ev.client_name ?? null,
-		nomor: nomorKlien,
-	});
+	// Event lewat WO/EO: klien acaranya milik WO/EO — Tetra tidak menghubunginya
+	// langsung (Rama 14 Des: "kalau dari EO atau WO kita tidak boleh meminta atau
+	// langsung mengkontak klien itu gak etis").
+	if (ev.channel !== "vendor")
+		kandidat.push({
+			peran: "klien",
+			label: "Klien",
+			nama: ev.client_name ?? null,
+			nomor: nomorKlien,
+		});
 	kandidat.push({
 		peran: "pic",
 		label: "PIC lapangan",
