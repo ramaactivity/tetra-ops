@@ -2266,8 +2266,8 @@ gak etis … kita cukup tau nama kliennya aja." Akibatnya: `penerimaKelengkapan`
 menawarkan Klien sebagai penerima "Minta data" di event `channel = vendor` — hanya WO/EO, pemesan (kalau beda), PIC.
 Bot tetap mengenali klien yang chat duluan (`cocokNomor` tidak berubah). Untuk event EO/WO, skill Hermes hanya
 menanyakan nama klien (+ nama acara) ke EO; "kontak klien" dan "Instagram klien" tidak ditanyakan walau ditandai
-Menyusul. Belum diputuskan: pesan galeri (gallery-thanks-run) dan draf desain (design-admin) masih bisa ke `klien_wa`
-event EO.
+Menyusul. Pesan galeri (gallery-thanks-run) dan notif draf desain (design-admin) ke `klien_wa` event EO TETAP jalan —
+Rama: "kalau memang ada kontaknya gapapa". Yang dilarang hanya MEMINTA kontak klien ke EO/WO.
 
 ## DR-105: Flashdisk jadi add-on, kenang-kenangan keychain + photo magnet gratis (Rama 14 Des 2026)
 
