@@ -82,6 +82,13 @@ type EventRow = {
 	/** Event multi-unit (lib/events/spots.ts). */
 	unit_count: number | null;
 	spots: unknown;
+	/** Info klien/acara yang ditandai menyusul (lib/events/tbc.ts). */
+	info_menyusul: string[] | null;
+	client_org: string | null;
+	event_title: string | null;
+	client_instagram: string[] | null;
+	klien_name: string | null;
+	klien_wa: string | null;
 };
 
 export type CrewUser = { full_name: string; nickname: string | null };
@@ -279,7 +286,8 @@ async function gatherData(
 			 frame_size, backdrop_id, design_status, design_approved_at,
 			 design_frame_size, design_spot_sizes, pending_package_hours, event_date_is_estimate,
 			 pic_name, pic_wa, package:packages(frame_size, category), total_paid,
-			 remaining_balance, unit_count, spots`,
+			 remaining_balance, unit_count, spots,
+			 info_menyusul, client_org, event_title, client_instagram, klien_name, klien_wa`,
 		)
 		.gte("event_date", todayISO)
 		.lte("event_date", endISO)
@@ -426,7 +434,8 @@ async function gatherTbcAheadLines(
 			.select(
 				`id, project_id, client_name, event_date, venue_name, start_time,
 				 frame_size, backdrop_id, pic_name, pic_wa, pic_contact_id, pending_package_hours,
-				 event_date_is_estimate, unit_count, spots, package:packages(frame_size, category)`,
+				 event_date_is_estimate, unit_count, spots, package:packages(frame_size, category),
+				 info_menyusul, client_org, event_title, client_instagram, klien_name, klien_wa`,
 			)
 			.gt("event_date", addDaysISO(todayISO, 7))
 			.lte("event_date", addDaysISO(todayISO, TBC_AHEAD_DAYS))
@@ -651,6 +660,12 @@ type MissingInfoRow = Pick<
 	| "package"
 	| "unit_count"
 	| "spots"
+	| "info_menyusul"
+	| "client_org"
+	| "event_title"
+	| "client_instagram"
+	| "klien_name"
+	| "klien_wa"
 >;
 
 function eventMissingInfo(ev: MissingInfoRow): string[] {
@@ -669,6 +684,12 @@ function eventMissingInfo(ev: MissingInfoRow): string[] {
 			?.category,
 		unit_count: ev.unit_count,
 		spots: ev.spots,
+		info_menyusul: ev.info_menyusul,
+		client_org: ev.client_org,
+		event_title: ev.event_title,
+		client_instagram: ev.client_instagram,
+		klien_name: ev.klien_name,
+		klien_wa: ev.klien_wa,
 	});
 }
 

@@ -884,7 +884,8 @@ export default async function EventDetailPage({
 							Data event belum lengkap — {missingInfo.length} hal masih menyusul
 						</p>
 						<p className="text-[13px] text-amber-900/85 dark:text-amber-200/85">
-							{missingInfo.join(" · ")}. Konfirmasi ke klien lalu lengkapi —
+							{missingInfo.join(" · ")}. Konfirmasi ke{" "}
+							{event.channel === "vendor" ? "EO/WO" : "klien"} lalu lengkapi —
 							desain tidak bisa di-ACC selama ukuran belum pasti, dan grup
 							Telegram akan terus diingatkan tiap pagi.
 						</p>
