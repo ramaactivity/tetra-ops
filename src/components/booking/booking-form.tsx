@@ -341,7 +341,12 @@ type NameTpl = {
 	join?: (client: string, title: string) => string;
 };
 
-const DASH_JOIN = (c: string, t: string) => [c, t].filter(Boolean).join(" — ");
+// Nama acara sudah memuat nama klien ("Jamkrindo Culture Camp 2026") → klien
+// tidak diulang di judul (Rama 14 Des: "Jamkrindo — Jamkrindo Culture Camp").
+const sudahMemuat = (c: string, t: string) =>
+	Boolean(c && t.toLowerCase().includes(c.toLowerCase()));
+const DASH_JOIN = (c: string, t: string) =>
+	sudahMemuat(c, t) ? t : [c, t].filter(Boolean).join(" — ");
 
 const NAME_TPL: Record<string, NameTpl> = {
 	wedding: {
@@ -353,7 +358,7 @@ const NAME_TPL: Record<string, NameTpl> = {
 	birthday: {
 		client: { label: "Yang berulang tahun", placeholder: "Aisha" },
 		title: { label: "Nama acara / tema", placeholder: "Sweet 17" },
-		join: (c, t) => [c, t].filter(Boolean).join(" "),
+		join: (c, t) => (sudahMemuat(c, t) ? t : [c, t].filter(Boolean).join(" ")),
 	},
 	wisuda: {
 		client: { label: "Sekolah / kampus", placeholder: "SMA Negeri 1 Bogor" },
@@ -687,8 +692,12 @@ export function BookingForm({
 		if (!cur) return false;
 		// Judul lama yang memang hasil rangkaian → tetap ikut otomatis.
 		const tpl = NAME_TPL[get("event_category", "")] ?? DEFAULT_NAME_TPL;
+		const org = get("client_org");
+		const title = get("event_title");
+		// Judul dobel versi lama ("X — X Acara") juga hasil otomatis → dirapikan.
 		return (
-			cur !== (tpl.join ?? DASH_JOIN)(get("client_org"), get("event_title"))
+			cur !== (tpl.join ?? DASH_JOIN)(org, title) &&
+			cur !== [org, title].filter(Boolean).join(" — ")
 		);
 	});
 
