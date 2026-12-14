@@ -2260,3 +2260,44 @@ ulang tombol tetap nyala, tak ada elemen keluar layar di HP; halaman event: bann
 (pemilik acara) · kontak klien (nama & WA). Konfirmasi ke EO/WO"; `client_org` diisi langsung di DB (meniru bot) →
 banner turun jadi 3 hal. Dummy dikembalikan & disembunyikan. Tombol "Minta data" tidak tampil di dummy (tanpa nomor WA
 asli) — jalurnya memakai daftar yang sama, tidak diklik.
+
+**Revisi 14 Des (Rama, sesi HERMES).** "Kalau dari EO atau WO kita tidak boleh meminta atau langsung mengkontak klien itu
+gak etis … kita cukup tau nama kliennya aja." Akibatnya: `penerimaKelengkapan` (src/lib/events/penerima.ts) tidak lagi
+menawarkan Klien sebagai penerima "Minta data" di event `channel = vendor` — hanya WO/EO, pemesan (kalau beda), PIC.
+Bot tetap mengenali klien yang chat duluan (`cocokNomor` tidak berubah). Untuk event EO/WO, skill Hermes hanya
+menanyakan nama klien (+ nama acara) ke EO; "kontak klien" dan "Instagram klien" tidak ditanyakan walau ditandai
+Menyusul. Belum diputuskan: pesan galeri (gallery-thanks-run) dan draf desain (design-admin) masih bisa ke `klien_wa`
+event EO.
+
+## DR-105: Flashdisk jadi add-on, kenang-kenangan keychain + photo magnet gratis (Rama 14 Des 2026)
+
+**Keputusan Rama.** Mulai **booking baru 14 Des 2026** flashdisk tidak lagi termasuk paket → add-on
+**Flashdisk + Box Custom Rp150.000** (modal flashdisk Rp65.517 + box Rp10.000 ≈ Rp75.500, `addons.hpp` 75.500).
+Penggantinya kenang-kenangan gratis: **keychain foto & photo magnet, jumlah diisi per event, bawaan 2 + 2**
+(modal ±Rp3.000 + Rp5.500 per pcs). **Pouch tetap gratis untuk semua event.** 13 event 2027 yang sudah dibooking
+dengan flashdisk tetap dapat flashdisk (janji di quotation).
+
+**Cara kerja.**
+- `events.include_flashdisk_pouch` artinya "event ini dapat flashdisk": booking lama, ATAU add-on flashdisk dipilih
+  (server `snapshotAddons` menyalakannya saat simpan; menghapus add-on mematikannya). Rekap crew (flashdisk_used =
+  flashdisk + box + pouch, else pouch_used = 1), stok, HPP, chip daftar event tetap membaca kolom ini tanpa diubah.
+- `bookingDefaultsFromEvent` tidak membawa tanda itu kalau flashdisk-nya dari add-on → jalur revisi (agent, bot,
+  tagihan tambahan) tidak mengunci flashdisk menyala.
+- `events.souvenir_keychain_qty` / `souvenir_magnet_qty` (migrasi 20261214b): NULL = booking lama, default kolom 2
+  untuk insert baru (form, portal). Add-on flashdisk sengaja tanpa `inventory_item_id` (stok lewat rekap, cegah potong dobel).
+- Form: bagian "Backdrop & untuk klien" → "Untuk klien setelah acara": Pouch (selalu), stepper Keychain & Photo
+  magnet, saklar add-on flashdisk (sama dengan centang di bagian Add-on), saklar "booking lama" hanya muncul di event lama.
+- Rekap: kenang-kenangan dihitung sebagai bonus → keychain/magnet terisi otomatis.
+- Satu daftar `barangUntukKlien` (src/lib/events/souvenir.ts) di jadwal crew, detail event, ringkasan event, kartu
+  rekap, pesan WA, briefing crew H-1, pengingat pagi hari H, dan cek persiapan owner H-1.
+- Quotation bawaan Photobooth Classic: "Flashdisk kayu berisi seluruh file foto" → "Kenang-kenangan untuk klien:
+  keychain foto dan photo magnet". Dokumen yang sudah dibuat tidak berubah (isinya tersimpan).
+
+**Belum (di luar repo ini):** pricelist website & pengetahuan bot WA/Hermes masih menyebut flashdisk termasuk.
+
+**Diuji** `next build` dari commit + `next start` + Chrome headless (1230 px & 390 px), dummy PRJ-20271230-TEST:
+booking baru → 2/2, flashdisk mati, tanpa saklar booking lama, tanpa elemen keluar layar; event lama → saklar
+booking lama nyala, 0/0 → matikan, +2/+2, nyalakan add-on → tersimpan flag true, 2/2, add-on Rp150.000, total
+3.650.000 → 3.800.000; detail/ringkasan/rekap "Flashdisk + box + pouch · 2 keychain foto · 2 photo magnet", rekap
+terisi keychain 2/magnet 2/flashdisk 1/pouch 0; dibuka ulang saklar booking lama hilang; add-on dimatikan → flag
+false, total kembali 3.650.000, rekap pouch 1/flashdisk 0. Dummy dikembalikan & disembunyikan.
