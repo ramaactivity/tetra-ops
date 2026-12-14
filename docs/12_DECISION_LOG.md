@@ -2305,3 +2305,18 @@ booking lama nyala, 0/0 → matikan, +2/+2, nyalakan add-on → tersimpan flag t
 3.650.000 → 3.800.000; detail/ringkasan/rekap "Flashdisk + box + pouch · 2 keychain foto · 2 photo magnet", rekap
 terisi keychain 2/magnet 2/flashdisk 1/pouch 0; dibuka ulang saklar booking lama hilang; add-on dimatikan → flag
 false, total kembali 3.650.000, rekap pouch 1/flashdisk 0. Dummy dikembalikan & disembunyikan.
+
+## DR-106: Pantau SEO harian bertindak sendiri — kirim ulang sitemap otomatis + pantau indeks Bing (Rama 14 Des 2026)
+
+**Masalah.** Cron `/api/cron/seo` (06.45 WIB) sudah mendeteksi 35 artikel tetraphoto.com "URL tidak dikenali oleh
+Google" sejak 12 Des, tapi hanya tampil di dashboard: Google terakhir membaca sitemap 9 Des (32 URL), padahal
+sitemap sudah 69 URL. Bing (sumber ChatGPT Search & Copilot) tidak dipantau sama sekali — ternyata baru 29 halaman.
+
+**Keputusan (Rama minta "jadwalkan cek otomatis").** Kembangkan cron yang sudah ada, bukan routine baru:
+- Ada halaman sitemap yang belum pernah dikunjungi Google (inspeksi tanpa `lastCrawlTime`) → cron mengirim ulang
+  sitemap ke Search Console (PUT sitemaps, aman diulang). Baris teknis "Kirim ulang sitemap" ditulis tiap hari.
+  Scope token GSC jadi `webmasters` penuh (service account tetra-seo = pengguna penuh properti).
+- Baris teknis "Bing (ChatGPT & Copilot)": `GetCrawlStats` Bing Webmaster → halaman di indeks Bing vs jumlah
+  halaman sitemap; ok bila ≥80%. Env `BING_WEBMASTER_KEY` (sama dengan website) dipasang ke Vercel lewat API.
+- Tidak mengirim ulang URL ke Bing/IndexNow tiap hari: website sudah mengabari IndexNow saat artikel terbit, dan
+  kiriman berulang untuk URL yang tidak berubah tidak dianjurkan Bing.

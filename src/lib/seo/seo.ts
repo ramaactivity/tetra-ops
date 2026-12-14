@@ -240,11 +240,44 @@ export async function tokenGsc(k: KunciSa): Promise<string> {
 	const klien = new JWT({
 		email: k.client_email,
 		key: k.private_key,
-		scopes: ["https://www.googleapis.com/auth/webmasters.readonly"],
+		// Penuh (bukan .readonly) karena cron juga mengirim ulang sitemap; SA = pengguna penuh properti.
+		scopes: ["https://www.googleapis.com/auth/webmasters"],
 	});
 	const { access_token } = await klien.authorize();
 	if (!access_token) throw new Error("token Google kosong");
 	return access_token;
+}
+
+/** Kirim ulang sitemap ke Search Console. Dipakai saat ada halaman yang belum pernah
+ *  dikunjungi Google: sitemap baru dibaca Google beberapa hari sekali, jadi artikel baru
+ *  bisa berhari-hari "tidak dikenal" (kejadian 11–14 Des 2026: 35 artikel). */
+export async function kirimUlangSitemap(
+	token: string,
+	ambil: typeof fetch = fetch,
+): Promise<void> {
+	const r = await ambil(
+		`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(PROPERTI_GSC)}/sitemaps/${encodeURIComponent(`${SITUS}/sitemap.xml`)}`,
+		{ method: "PUT", headers: { authorization: `Bearer ${token}` } },
+	);
+	if (!r.ok) throw new Error(`kirim ulang sitemap gagal (HTTP ${r.status})`);
+}
+
+/** Jumlah halaman tetraphoto.com di indeks Bing (data harian terbaru Bing Webmaster).
+ *  Bing = sumber ChatGPT Search & Copilot, jadi ini ukuran jalur GEO. */
+export async function halamanDiBing(
+	kunci: string,
+	ambil: typeof fetch = fetch,
+): Promise<{ diIndeks: number; dirayapi: number }> {
+	const r = await ambil(
+		`https://ssl.bing.com/webmaster/api.svc/json/GetCrawlStats?siteUrl=${encodeURIComponent(`${SITUS}/`)}&apikey=${encodeURIComponent(kunci)}`,
+	);
+	if (!r.ok) throw new Error(`Bing menjawab HTTP ${r.status}`);
+	const d =
+		((await r.json()) as { d?: { InIndex: number; CrawledPages: number }[] })
+			.d ?? [];
+	const akhir = d.at(-1);
+	if (!akhir) throw new Error("Bing belum punya data situs ini");
+	return { diIndeks: akhir.InIndex, dirayapi: akhir.CrawledPages };
 }
 
 export type HasilInspeksi = {

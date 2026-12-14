@@ -8,6 +8,7 @@ import {
 	BATAS_KATA_KUNCI,
 	domainAsli,
 	gerak,
+	halamanDiBing,
 	KATA_KUNCI,
 	nilaiHalaman,
 	pathDariSitemap,
@@ -152,4 +153,29 @@ test("susunIndeks: antrean urut kepentingan, yang sudah di Google / diminta / pe
 		["/galeri", "/"],
 	);
 	assert.equal(s.diGoogle, 1);
+});
+
+test("halamanDiBing: ambil data hari terakhir; data kosong = galat, bukan 0", async () => {
+	const palsu = (body: unknown, status = 200) =>
+		(async () =>
+			new Response(JSON.stringify(body), {
+				status,
+			})) as unknown as typeof fetch;
+	assert.deepEqual(
+		await halamanDiBing(
+			"k",
+			palsu({
+				d: [
+					{ InIndex: 29, CrawledPages: 8 },
+					{ InIndex: 31, CrawledPages: 26 },
+				],
+			}),
+		),
+		{ diIndeks: 31, dirayapi: 26 },
+	);
+	await assert.rejects(
+		halamanDiBing("k", palsu({ d: [] })),
+		/belum punya data/,
+	);
+	await assert.rejects(halamanDiBing("k", palsu({}, 401)), /HTTP 401/);
 });

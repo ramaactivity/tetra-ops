@@ -3,7 +3,9 @@ import { isAuthorizedCron } from "@/lib/cron-auth";
 import {
 	ambilArtikelWebsite,
 	domainKita,
+	halamanDiBing,
 	inspeksiUrl,
+	kirimUlangSitemap,
 	kunciGsc,
 	MAKS_SUSULAN_AI,
 	pathDariSitemap,
@@ -228,6 +230,35 @@ export async function GET(request: Request) {
 			const sukses = hasil.filter((h): h is NonNullable<typeof h> => !!h);
 			// Semua gagal = izin dicabut / kunci salah — jangan simpan putaran kosong yang terlihat beres.
 			sukses.forEach(catat);
+			// Halaman yang belum pernah dikunjungi Google → kirim ulang sitemap (aman diulang tiap hari).
+			// Baris selalu ditulis supaya dashboard tidak menampilkan hasil kemarin.
+			const belumDikenal = sukses.filter(
+				(s) => !s.ok && !s.detail.lastCrawlTime,
+			);
+			if (!belumDikenal.length)
+				catat({
+					kind: "teknis",
+					query: "Kirim ulang sitemap",
+					ok: true,
+					note: "Semua halaman sudah dikenal Google, tidak perlu kirim ulang.",
+				});
+			else
+				try {
+					await kirimUlangSitemap(token);
+					catat({
+						kind: "teknis",
+						query: "Kirim ulang sitemap",
+						ok: true,
+						note: `${belumDikenal.length} halaman belum pernah dikunjungi Google; sitemap sudah dikirim ulang otomatis.`,
+					});
+				} catch (e) {
+					catat({
+						kind: "teknis",
+						query: "Kirim ulang sitemap",
+						ok: false,
+						note: `${belumDikenal.length} halaman belum dikenal Google, tapi ${(e as Error).message}.`,
+					});
+				}
 			catat({
 				kind: "teknis",
 				query: "Search Console",
@@ -245,6 +276,34 @@ export async function GET(request: Request) {
 			});
 		}
 	}
+
+	// ── Bing (sumber ChatGPT Search & Copilot) ─────────────────────────────────
+	const kunciBing = process.env.BING_WEBMASTER_KEY;
+	if (!kunciBing)
+		catat({
+			kind: "teknis",
+			query: "Bing (ChatGPT & Copilot)",
+			ok: false,
+			note: "Belum tersambung (BING_WEBMASTER_KEY kosong).",
+		});
+	else
+		try {
+			const b = await halamanDiBing(kunciBing);
+			// ponytail: ambang 80% dari jumlah halaman sitemap; InIndex Bing bisa ikut menghitung URL di luar sitemap.
+			catat({
+				kind: "teknis",
+				query: "Bing (ChatGPT & Copilot)",
+				ok: b.diIndeks >= paths.length * 0.8,
+				note: `${b.diIndeks} dari ${paths.length} halaman ada di indeks Bing; ${b.dirayapi} halaman dikunjungi kemarin.`,
+			});
+		} catch (e) {
+			catat({
+				kind: "teknis",
+				query: "Bing (ChatGPT & Copilot)",
+				ok: false,
+				note: (e as Error).message,
+			});
+		}
 
 	// ── Peringkat + AI Overview (SerpApi) ──────────────────────────────────────
 	const serp = process.env.SERPAPI_KEY;
