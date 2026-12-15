@@ -1198,7 +1198,9 @@ export function RekapForm({
 				"Transport",
 				transportMethod !== "none" ? Number(transportCost) || 0 : 0,
 				paidBy.transport,
-				notaUrls.transport,
+				transportMethod === "online"
+					? transportProofBerangkat && transportProofPulang
+					: notaUrls.transport,
 			],
 			[
 				"Bensin",
@@ -1243,6 +1245,8 @@ export function RekapForm({
 		lainnyaItems,
 		paidBy,
 		notaUrls,
+		transportProofBerangkat,
+		transportProofPulang,
 	]);
 	const confirm = useConfirm();
 	const notaOkRef = useRef(false);
@@ -1287,30 +1291,46 @@ export function RekapForm({
 
 	// Submit gate — surface the blocker BEFORE submit (in the sticky bar) instead
 	// of letting the server reject it. Cetak first (the core number), then proof.
-	const submitBlock = gabung
-		? (gabung.block ??
-			(payerUnclear > 0
-				? {
-						label: "Pilih yang bayar",
-						reason: `${payerUnclear} pengeluaran belum jelas dibayar pakai uang siapa (crew, uang jalan, owner yang mana, atau kartu).`,
-					}
-				: null))
-		: cetakNum <= 0
-			? {
-					label: "Isi total cetak",
-					reason: "Total cetak wajib diisi (lebih dari 0).",
-				}
-			: proofUrls.length === 0
-				? {
-						label: "Upload bukti dulu",
-						reason: "Wajib upload minimal 1 foto bukti event.",
-					}
-				: payerUnclear > 0
+	const transportBuktiKurang =
+		!gabung &&
+		isCrew &&
+		transportMethod === "online" &&
+		(Number(transportCost) || 0) > 0 &&
+		(!transportProofBerangkat || !transportProofPulang);
+	const submitBlock = transportBuktiKurang
+		? {
+				label: "Upload bukti transport",
+				reason: `Transport online wajib 2 bukti: berangkat dan pulang. Yang belum: ${[
+					!transportProofBerangkat && "berangkat",
+					!transportProofPulang && "pulang",
+				]
+					.filter(Boolean)
+					.join(" & ")}.`,
+			}
+		: gabung
+			? (gabung.block ??
+				(payerUnclear > 0
 					? {
 							label: "Pilih yang bayar",
 							reason: `${payerUnclear} pengeluaran belum jelas dibayar pakai uang siapa (crew, uang jalan, owner yang mana, atau kartu).`,
 						}
-					: null;
+					: null))
+			: cetakNum <= 0
+				? {
+						label: "Isi total cetak",
+						reason: "Total cetak wajib diisi (lebih dari 0).",
+					}
+				: proofUrls.length === 0
+					? {
+							label: "Upload bukti dulu",
+							reason: "Wajib upload minimal 1 foto bukti event.",
+						}
+					: payerUnclear > 0
+						? {
+								label: "Pilih yang bayar",
+								reason: `${payerUnclear} pengeluaran belum jelas dibayar pakai uang siapa (crew, uang jalan, owner yang mana, atau kartu).`,
+							}
+						: null;
 
 	return (
 		<PayerOwnersContext.Provider value={context.owners ?? []}>
@@ -1946,13 +1966,10 @@ export function RekapForm({
 										crew={payerCrew}
 										cards={context.cards}
 										untuk={untukBiaya("transport")}
-										nota={{
-											projectId,
-											notaKey: "transport",
-											url: notaUrls.transport ?? null,
-											onChange: (u) => setNotaUrl("transport", u),
-										}}
 									/>
+									{/* Nota transport online = 2 bukti di bawah (berangkat &
+									    pulang, wajib — Rama 15 Des 2026). Slot nota ketiga di
+									    sini dihapus: crew jadi mengunggah struk yang sama 2x. */}
 									<div className="grid gap-3 sm:grid-cols-2">
 										<SingleFileUpload
 											projectId={projectId}

@@ -33,6 +33,8 @@ export function KesiapanSettleCard({
 		/** "Dibayar pakai": Uang jalan Kuku · Kartu E-toll Flazz · Fahmi (owner) … */
 		payer: string;
 		notaUrl: string | null;
+		/** Beberapa bukti berlabel (transport online: Berangkat & Pulang). */
+		notas?: Array<{ label: string; url: string | null }>;
 		/** false = tap kartu / saldo titipan — tak ada struk yang ditunggu. */
 		perluNota?: boolean;
 	}>;
@@ -136,7 +138,28 @@ export function KesiapanSettleCard({
 										>
 											<span className="min-w-0">
 												{b.label}
-												{b.notaUrl ? (
+												{b.notas ? (
+													b.notas.map((n) =>
+														n.url ? (
+															<a
+																key={n.label}
+																href={n.url}
+																target="_blank"
+																rel="noopener noreferrer"
+																className="ml-2 underline underline-offset-2 hover:text-foreground"
+															>
+																{n.label}
+															</a>
+														) : (
+															<span
+																key={n.label}
+																className="ml-2 text-amber-700 dark:text-amber-300"
+															>
+																tanpa nota {n.label.toLowerCase()}
+															</span>
+														),
+													)
+												) : b.notaUrl ? (
 													<a
 														href={b.notaUrl}
 														target="_blank"

@@ -864,6 +864,26 @@ export default async function EventRekapPage({
 			// Tap kartu e-toll tak keluar struk; sewa dari saldo titipan tak
 			// dibayar tunai — dua-duanya tidak dihitung kurang nota.
 			const perluNota = it.paidBy !== "card";
+			// Transport online: buktinya 2 (berangkat & pulang), keduanya wajib
+			// (Rama 15 Des 2026) — bukan satu "Nota".
+			if (it.key === "transport" && rekap?.transport_method === "online") {
+				const notas = [
+					{ label: "Berangkat", url: rekap.transport_proof_berangkat_url },
+					{ label: "Pulang", url: rekap.transport_proof_pulang_url },
+				].map((n) => ({
+					label: n.label,
+					url: (n.url as string | null) || null,
+				}));
+				return {
+					label: it.label,
+					amount: it.amount,
+					payer: labelPembayar(it),
+					notaUrl: null,
+					notas,
+					perluNota,
+					nota: notas.every((n) => n.url) || !perluNota,
+				};
+			}
 			return {
 				label: it.label,
 				amount: it.amount,

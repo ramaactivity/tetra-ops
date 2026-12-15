@@ -2373,3 +2373,16 @@ screenshot GoPay Top Up Rp200.000 via BCA VA yang sama) → hutang ke Adit & bia
 (`queueEventExpense` zod); di bawahnya pengingat "Uang jalan / top up GoPay ke crew dicatat di kartu Uang jalan
 crew, bukan di sini". "Catat semua" biaya rekap tidak terpengaruh (keterangan terisi otomatis). Diuji Chrome headless
 390 px: kosong / 3 huruf → tombol Catat transaksi mati; "Gojek kirim backdrop" → aktif (tidak disimpan).
+
+## DR-110: Transport online wajib 2 bukti — berangkat & pulang (Rama 15 Des 2026)
+
+**Masalah.** Rama mengira nota gocar National Sales Conference cuma satu (Rp52.500 dari Rp106.500): kartu Kesiapan
+settle hanya menautkan `expense_nota_urls.transport` ("Nota"), padahal Kuku sudah mengunggah bukti berangkat
+(Rp54.000) & pulang (Rp52.500) di `transport_proof_*_url`. Form crew punya 3 slot (Nota + Berangkat + Pulang) →
+struk pulang diunggah 2x.
+
+**Keputusan.** Form crew, transport online: slot "Nota" di kolom total dihapus; Bukti Berangkat & Bukti Pulang
+**wajib** — tombol kirim terkunci ("Upload bukti transport") sampai keduanya ada (crew, bukan rekap gabungan).
+Kesiapan settle menampilkan link **Berangkat** / **Pulang**; yang kosong ditandai "tanpa nota berangkat/pulang" dan
+dihitung kurang nota. Diuji: NSC → Transport · Berangkat · Pulang. Kunci kirim di sisi crew belum diuji di browser
+(tak ada rekap crew terbuka yang aman untuk dicoba); halaman rekap gabungan (/crew/rekap-hari) belum ikut.
