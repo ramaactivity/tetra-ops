@@ -747,6 +747,19 @@ export default async function EventRekapPage({
 		? await loadDaftarTransfer(supabase, {
 				crew: crewFeeRows,
 				sekalian: feeLunasSekalian,
+				gabung: Object.fromEntries(
+					crewFeeRows
+						.filter((r) => r.fee_gabungan && r.user_id)
+						.map((r) => [
+							r.assignment_id,
+							(feeSekalian[r.user_id as string] ?? [])
+								.filter((x) => x.gabungan === r.fee_gabungan)
+								.map((x) => ({
+									nama: x.eventName,
+									bersih: Math.max(0, x.total - x.potong),
+								})),
+						]),
+				),
 				uangJalanSisa,
 				byCrew: fieldExpenseBreakdown?.byCrew,
 				partner: partnerCommission,

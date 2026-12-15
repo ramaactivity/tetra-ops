@@ -30,6 +30,8 @@ export async function loadDaftarTransfer(
 		talangan: TalanganOwnerSaldo[];
 		/** feeSudahSekalian — fee yang sudah ditransfer sekalian di acara lain. */
 		sekalian: Record<string, string>;
+		/** Acara lain di grup transfer sekalian crew (lihat susunDaftarTransfer). */
+		gabung?: Record<string, Array<{ nama: string; bersih: number }>>;
 		/** Antrean settle acara ini yang belum diposting (loadUangJalanPanel). */
 		queued: QueuedEntry[];
 		event: {
@@ -91,32 +93,29 @@ export async function loadDaftarTransfer(
 			].filter((x): x is string => !!x),
 		),
 	];
-	const [
-		{ data: users },
-		{ data: rekening },
-		{ data: shared },
-	] = await Promise.all([
-		userIds.length
-			? supabase.from("users").select("id, bank_account").in("id", userIds)
-			: Promise.resolve({ data: [] }),
-		acctId
-			? supabase
-					.from("bank_accounts")
-					.select("account_name")
-					.eq("id", acctId)
-					.eq("account_kind", "bank")
-					.maybeSingle()
-			: Promise.resolve({ data: null }),
-		// Satu mobil beberapa acara (DR-069): transfernya sekali, total sewa.
-		acctId && event.transport_share_group
-			? supabase
-					.from("events")
-					.select("transport_rental_cost, status, client_name")
-					.eq("transport_share_group", event.transport_share_group)
-					.neq("id", event.id)
-					.is("deleted_at", null)
-			: Promise.resolve({ data: [] }),
-	]);
+	const [{ data: users }, { data: rekening }, { data: shared }] =
+		await Promise.all([
+			userIds.length
+				? supabase.from("users").select("id, bank_account").in("id", userIds)
+				: Promise.resolve({ data: [] }),
+			acctId
+				? supabase
+						.from("bank_accounts")
+						.select("account_name")
+						.eq("id", acctId)
+						.eq("account_kind", "bank")
+						.maybeSingle()
+				: Promise.resolve({ data: null }),
+			// Satu mobil beberapa acara (DR-069): transfernya sekali, total sewa.
+			acctId && event.transport_share_group
+				? supabase
+						.from("events")
+						.select("transport_rental_cost, status, client_name")
+						.eq("transport_share_group", event.transport_share_group)
+						.neq("id", event.id)
+						.is("deleted_at", null)
+				: Promise.resolve({ data: [] }),
+		]);
 
 	const rekeningOf = new Map(
 		(users ?? []).map((u) => [
@@ -131,6 +130,7 @@ export async function loadDaftarTransfer(
 	return susunDaftarTransfer({
 		crew: input.crew,
 		sekalian: input.sekalian,
+		gabung: input.gabung,
 		uangJalanSisa: input.uangJalanSisa,
 		byCrew: input.byCrew,
 		partner: input.partner,

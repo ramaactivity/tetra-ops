@@ -2435,3 +2435,12 @@ Penyebab: pratinjau event yang belum di-settle memakai `reimbursement_amount` (m
 (reimbursement.ts) dan dipakai juga oleh `pratinjauBayarFee` → baris itu kini Rp217.000 dengan
 "Reimburse Rp67.000". Pemegang uang jalan tetap lewat potongan sisa uang jalan (talangannya sudah
 mengurangi sisa), jadi tidak dihitung dua kali. Pembayaran saat settle tidak berubah (selalu dihitung ulang).
+
+## DR-108 revisi 5: Transfer sekalian satu langkah (Rama 15 Des 2026)
+
+Keluhan: kotak "Transfer sekalian" sudah dinyalakan tapi total tetap Rp452.500 — tombol baris acara lain
+bertulisan "Tidak" terbaca sebagai status, bukan tombol; kartu "Yang perlu ditransfer" juga hanya
+menampilkan fee acara ini. Perbaikan: (1) menyalakan sakelar langsung mengikutkan semua acara di daftar
+(bisa dikeluarkan satu-satu); tombol baris jadi "✓ Ikut" / "+ Ikutkan". (2) kartu "Yang perlu ditransfer"
+menjumlah acara lain di grup fee_gabungan yang sama ("sekalian Sultan & Naadiyah Rp217.000") — satu
+transfer, satu angka.

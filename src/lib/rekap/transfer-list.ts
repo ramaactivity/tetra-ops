@@ -1,3 +1,4 @@
+import { formatRupiah } from "@/lib/format";
 import { transferFeeCrew } from "@/lib/rekap/uang-jalan";
 
 /** Satu baris kartu "Yang perlu ditransfer". */
@@ -72,6 +73,12 @@ export function susunDaftarTransfer(input: {
 	 * nama acara tempat transfernya.
 	 */
 	sekalian?: Record<string, string>;
+	/**
+	 * Acara lain yang ikut "Transfer sekalian" crew ini (grup fee_gabungan yang
+	 * sama, belum dibayar): satu transfer, jadi nominalnya dijumlah di sini.
+	 * assignment_id → [{ nama acara, nominal bersih }].
+	 */
+	gabung?: Record<string, Array<{ nama: string; bersih: number }>>;
 	isSettled: boolean;
 }): TransferRow[] {
 	const rows: TransferRow[] = [];
@@ -100,6 +107,7 @@ export function susunDaftarTransfer(input: {
 			});
 			continue;
 		}
+		const ikut = r.is_paid ? [] : (input.gabung?.[r.assignment_id] ?? []);
 		rows.push({
 			key: `crew:${r.assignment_id}`,
 			name: r.user_nickname || r.user_full_name,
@@ -107,13 +115,16 @@ export function susunDaftarTransfer(input: {
 				ganti > 0 || r.reimbursement_amount > 0
 					? "Fee + ganti biaya lapangan"
 					: "Fee crew",
+				ikut.length > 0
+					? `sekalian ${ikut.map((g) => `${g.nama} ${formatRupiah(g.bersih)}`).join(", ")}`
+					: null,
 				// Hanya kalau SISA uang jalan ikut dipotong (bukan sekadar biaya
 				// lapangan yang memang dibayar pakai uang jalan).
 				uj && uj.dariUj > ganti ? "sudah dipotong sisa uang jalan" : null,
 			]
 				.filter(Boolean)
 				.join(" · "),
-			amount,
+			amount: amount + ikut.reduce((t, g) => t + g.bersih, 0),
 			rekening: r.user_id ? input.rekeningOf(r.user_id) : null,
 			paid: r.is_paid,
 		});

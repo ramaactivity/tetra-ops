@@ -162,3 +162,15 @@ test("hutang ke owner sudah dilunasi di halaman Hutang → tetap tampil Sudah", 
 	assert.equal(f?.amount, 82_000);
 	assert.equal(rows.find((r) => r.key === "owner:o2")?.paid, false);
 });
+
+test("transfer sekalian ke acara lain → nominal dijumlah jadi satu transfer", () => {
+	// Kasus Mou: Filbert & Yuli 452.500 + Sultan & Naadiyah 217.000.
+	const [r] = susunDaftarTransfer({
+		...base,
+		crew: [crew({ fee_amount: 300_000, reimbursement_amount: 152_500 })],
+		gabung: { a1: [{ nama: "Sultan & Naadiyah", bersih: 217_000 }] },
+	});
+	assert.equal(r.amount, 669_500);
+	assert.equal(r.paid, false);
+	assert.match(r.what, /sekalian Sultan & Naadiyah/);
+});

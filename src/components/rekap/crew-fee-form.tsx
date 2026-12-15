@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	Check,
 	CheckCircle2,
 	CreditCard,
 	ExternalLink,
@@ -1053,9 +1054,18 @@ export function CrewFeeForm({
 										items={lainEvent(row)}
 										on={gabOn[row.assignment_id] ?? false}
 										terhubung={Boolean(row.fee_gabungan)}
-										onChange={(v) =>
-											setGabOn((g) => ({ ...g, [row.assignment_id]: v }))
-										}
+										onChange={(v) => {
+											setGabOn((g) => ({ ...g, [row.assignment_id]: v }));
+											// Menyalakan sakelar = mau transfer sekalian: semua
+											// acara di daftar langsung ikut (bisa dikeluarkan satu-satu).
+											if (v && (gab[row.assignment_id] ?? []).length === 0)
+												setGab((g) => ({
+													...g,
+													[row.assignment_id]: lainEvent(row).map(
+														(x) => x.assignmentId,
+													),
+												}));
+										}}
 									/>
 									{gabOn[row.assignment_id] &&
 										(() => {
@@ -1717,10 +1727,20 @@ function DaftarGabungan({
 											"h-7 rounded-full border px-2.5 text-[12px] font-medium transition-colors",
 											on
 												? "border-[#059669] bg-[#059669] text-white"
-												: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+												: "border-[#059669] bg-card text-[#059669] hover:bg-[#059669]/10",
 										)}
 									>
-										{on ? "Ikut" : "Tidak"}
+										{on ? (
+											<span className="inline-flex items-center gap-1">
+												<Check className="size-3.5" aria-hidden />
+												Ikut
+											</span>
+										) : (
+											<span className="inline-flex items-center gap-1">
+												<Plus className="size-3.5" aria-hidden />
+												Ikutkan
+											</span>
+										)}
 									</button>
 								)}
 							</div>
