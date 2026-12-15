@@ -33,6 +33,7 @@ export type EditCrewDrawerProps = {
 		full_name: string;
 		nickname: string | null;
 		phone_wa: string | null;
+		bank_account: string | null;
 		role: Role;
 		default_fee_override: number | null;
 		notes: string | null;
@@ -167,6 +168,19 @@ export function EditCrewDrawer({ user, disabled }: EditCrewDrawerProps) {
 										defaultValue={user.phone_wa ?? ""}
 										maxLength={40}
 										placeholder="+628..."
+										className="border-border-default bg-background focus-visible:ring-ring tabular h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+									/>
+								</Field>
+								<Field
+									label="No. rekening"
+									hint="Muncul di kartu Yang perlu ditransfer, tinggal salin"
+								>
+									<input
+										name="bank_account"
+										type="text"
+										defaultValue={user.bank_account ?? ""}
+										maxLength={120}
+										placeholder="BCA 1234567890 a.n. Nama"
 										className="border-border-default bg-background focus-visible:ring-ring tabular h-10 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
 									/>
 								</Field>

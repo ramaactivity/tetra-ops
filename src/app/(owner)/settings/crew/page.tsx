@@ -45,6 +45,7 @@ type UserRow = {
 	full_name: string;
 	nickname: string | null;
 	phone_wa: string | null;
+	bank_account: string | null;
 	role: Role;
 	tier: "senior" | "junior" | null;
 	default_fee_override: number | null;
@@ -82,7 +83,7 @@ export default async function MasterCrewPage() {
 			supabase
 				.from("users")
 				.select(
-					"id, email, full_name, nickname, phone_wa, role, tier, default_fee_override, notes, is_active, joined_date, share_pct, capital_contributed, capital_contributed_at",
+					"id, email, full_name, nickname, phone_wa, bank_account, role, tier, default_fee_override, notes, is_active, joined_date, share_pct, capital_contributed, capital_contributed_at",
 				)
 				.is("deleted_at", null)
 				.order("role", { ascending: true })
@@ -358,6 +359,7 @@ export default async function MasterCrewPage() {
 														full_name: u.full_name,
 														nickname: u.nickname,
 														phone_wa: u.phone_wa,
+														bank_account: u.bank_account,
 														role: u.role,
 														default_fee_override: u.default_fee_override,
 														notes: u.notes,

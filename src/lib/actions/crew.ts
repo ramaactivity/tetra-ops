@@ -63,7 +63,7 @@ export async function updateUserRole(
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Edit profile fields (full_name, nickname, phone_wa, fee_override, notes)
+// Edit profile fields (full_name, nickname, phone_wa, bank_account, fee_override, notes)
 // ─────────────────────────────────────────────────────────────────────────
 
 const ProfileEditSchema = z.object({
@@ -79,6 +79,13 @@ const ProfileEditSchema = z.object({
 		.string()
 		.trim()
 		.max(40)
+		.optional()
+		.transform((v) => (v ? v : null)),
+	/** "BCA 1234567890 a.n. Nama" — dipakai kartu "Yang perlu ditransfer". */
+	bank_account: z
+		.string()
+		.trim()
+		.max(120)
 		.optional()
 		.transform((v) => (v ? v : null)),
 	default_fee_override: z
@@ -106,6 +113,7 @@ export async function updateCrewProfile(
 			full_name: String(formData.get("full_name") ?? ""),
 			nickname: String(formData.get("nickname") ?? ""),
 			phone_wa: String(formData.get("phone_wa") ?? ""),
+			bank_account: String(formData.get("bank_account") ?? ""),
 			default_fee_override: String(formData.get("default_fee_override") ?? ""),
 			notes: String(formData.get("notes") ?? ""),
 		});
