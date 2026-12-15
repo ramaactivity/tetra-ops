@@ -87,14 +87,14 @@ test("uang jalan mengikuti biaya: tidak ada acara yang kurang", () => {
 		[A, B],
 		{ parking: B },
 	);
-	// Terpakai A 100rb, B 200rb → sisa 200rb dibagi rata → A 200rb, B 300rb.
+	// Terpakai A 100rb, B 200rb → sisa 200rb utuh ke acara pertama → A 300rb, B 200rb.
 	assert.deepEqual(
 		r.map((x) => x.uj_terima),
-		[200_000, 300_000],
+		[300_000, 200_000],
 	);
 	assert.deepEqual(
 		r.map((x) => jumlah(x.uj_rincian.map((u) => u.amount))),
-		[200_000, 300_000],
+		[300_000, 200_000],
 	);
 	assert.equal(r[0].uj_rincian[0].owner_id, RAMA);
 });
@@ -125,9 +125,10 @@ test("biaya yang dibayar owner tidak memakan uang jalan", () => {
 		}),
 		[A, B],
 	);
+	// Tidak ada yang terpakai → seluruh sisa di acara pertama (satu keputusan).
 	assert.deepEqual(
 		r.map((x) => x.uj_terima),
-		[50_000, 50_000],
+		[100_000, 0],
 	);
 });
 

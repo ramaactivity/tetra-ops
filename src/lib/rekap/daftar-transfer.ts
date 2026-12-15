@@ -3,12 +3,12 @@ import "server-only";
 import type { CrewAssignmentRow } from "@/components/rekap/crew-fee-form";
 import type { PartnerCommissionState } from "@/components/rekap/partner-commission-card";
 import type { SalesCommissionState } from "@/components/rekap/sales-commission-card";
+import type { QueuedEntry } from "@/lib/actions/settle-queue";
+import { isEmoneyCoa, paidFromAccountId } from "@/lib/finance/emoney";
 import {
 	susunDaftarTransfer,
 	type TransferRow,
 } from "@/lib/rekap/transfer-list";
-import type { QueuedEntry } from "@/lib/actions/settle-queue";
-import { isEmoneyCoa, paidFromAccountId } from "@/lib/finance/emoney";
 import type { TalanganOwnerSaldo } from "@/lib/rekap/uang-jalan-db";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -33,6 +33,7 @@ export async function loadDaftarTransfer(
 		event: {
 			id: string;
 			project_id: string;
+			client_name?: string | null;
 			transport_mode: string | null;
 			transport_vehicle: string | null;
 			transport_rental_cost: number | string | null;
@@ -59,9 +60,14 @@ export async function loadDaftarTransfer(
 				sisa: items.reduce((t, r) => t + r.sisa, 0),
 				// "Uang jalan Kuku — Febi dan Rifki" → "Uang jalan Kuku": nama acara
 				// sudah jelas di halaman ini.
-				items: items.map((r) =>
-					r.label.replace(/ — [^—]*$/, "").replace(/ \(belum settle\)$/, ""),
-				),
+				items: items.map((r) => {
+					const akhir = event.client_name ? ` — ${event.client_name}` : null;
+					const l =
+						akhir && r.label.includes(akhir)
+							? r.label.replace(akhir, "")
+							: r.label.replace(/ — [^—]*$/, "");
+					return l.replace(/ \(belum settle\)$/, "");
+				}),
 			};
 		})
 		.filter((o) => o.sisa > 0);

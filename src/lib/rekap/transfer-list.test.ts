@@ -45,6 +45,18 @@ test("crew: fee + talangan − sisa uang jalan (contoh modul uang jalan: transfe
 	assert.match(r.what, /dipotong sisa uang jalan/);
 });
 
+test("crew: uang jalan habis terpakai → tidak ada label potong sisa", () => {
+	// Rekap gabungan: sisa hari itu di acara pertama; acara ini sisanya 0.
+	const [r] = susunDaftarTransfer({
+		...base,
+		crew: [crew({})],
+		uangJalanSisa: { u1: 0 },
+		byCrew: { u1: 82_000 },
+	});
+	assert.equal(r.amount, 150_000);
+	assert.doesNotMatch(r.what, /dipotong sisa/);
+});
+
 test("crew tanpa uang jalan: fee + bonus + reimbursement apa adanya; nol dilewati", () => {
 	const rows = susunDaftarTransfer({
 		...base,

@@ -2392,3 +2392,14 @@ berlaku di form uang gabungan (semua form crew kecuali bagian produksi), dicek s
 "Untuk apa" min. 5 huruf: tombol Simpan mati + dicek di aksi `beriUangJalan`. Disimpan di kolom lama `uang_jalan.note`
 (tanpa migrasi), ikut ke keterangan jurnal, tampil di daftar catatan. Catatan otomatis dari laporan crew & "Terima sisa"
 tidak diwajibkan. Diuji headless 1230/390 px: kosong → mati, diisi → aktif (tidak disimpan), tanpa overflow.
+
+## DR-111: Rekap gabungan — sisa uang jalan satu tempat (Rama 15 Des 2026)
+**Masalah.** "Uang jalannya belum menyatu": Kuku pegang Febi dan Rifki + Primera Wedding (12 Des), uang jalan Fahmi
+Rp200.000, terpakai Rp198.500. `bagiUangHari` membagi rata sisa Rp1.500 → Rp750 di tiap acara, jadi tiap halaman rekap
+punya "Sisa uang jalan Rp750" + pilihan Potong/Bonus sendiri (Febi jadi bonus, Primera dipotong — tidak konsisten).
+**Keputusan.** Uang jalan tetap mengikuti biaya per acara, tapi **sisanya utuh ke acara pertama** (jam mulai paling awal);
+acara lain "Uang jalan habis terpakai". Satu sisa, satu keputusan. Data 12 Des dirapikan lewat jalur sinkron yang sama
+(`syncUangJalanDariLaporan`, jurnal lama dibalik): Febi 117.250→118.000, Primera 82.750→82.000 (total Fahmi tetap 200rb);
+bonus Rp750 Kuku di Febi dinolkan → sisa Rp1.500 bawaan "Potong dari fee" (transfer Kuku 148.500 + 150.000).
+Ikut dibetulkan di kartu "Yang perlu ditransfer": label "sudah dipotong sisa uang jalan" hanya kalau sisa benar dipotong;
+nama acara yang mengandung "—" dibuang utuh dari keterangan hutang owner.

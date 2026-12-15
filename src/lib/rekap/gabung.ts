@@ -9,8 +9,10 @@
  *   (`bagiRata`, sama dengan sewa mobil bareng DR-069). Biaya yang crew tandai
  *   "untuk satu acara" masuk utuh ke acara itu.
  * - Uang jalan mengikuti biayanya: tiap acara kebagian uang jalan sebesar biaya
- *   yang dibayar dari uang jalan di acara itu, sisanya dibagi rata — supaya
- *   tidak ada acara yang "kurang" sementara acara lain "sisa".
+ *   yang dibayar dari uang jalan di acara itu, sisanya utuh ke acara pertama —
+ *   supaya tidak ada acara yang "kurang" sementara acara lain "sisa", dan sisa
+ *   hari itu cukup diputuskan sekali (potong fee / bonus) di satu acara
+ *   (Rama 15 Des 2026: "uang jalannya belum menyatu").
  * - Uang jalan yang sudah dicatat owner manual di satu acara tetap di acara
  *   itu (laporan crew dicocokkan per acara; kalau dipindah, bukunya dobel).
  */
@@ -183,7 +185,7 @@ export function bagiUangHari(
 		const totalButuh = butuh.reduce((t, x) => t + x, 0);
 		const tambah =
 			rest >= totalButuh
-				? bagiRata(rest - totalButuh, n).map((x, i) => x + butuh[i])
+				? butuh.map((x, i) => x + (i === 0 ? rest - totalButuh : 0))
 				: sebanding(rest, butuh);
 		target = man.map((m, i) => m + tambah[i]);
 	}

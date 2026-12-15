@@ -75,7 +75,9 @@ export function susunDaftarTransfer(input: {
 				ganti > 0 || r.reimbursement_amount > 0
 					? "Fee + ganti biaya lapangan"
 					: "Fee crew",
-				uj && uj.dariUj > 0 ? "sudah dipotong sisa uang jalan" : null,
+				// Hanya kalau SISA uang jalan ikut dipotong (bukan sekadar biaya
+				// lapangan yang memang dibayar pakai uang jalan).
+				uj && uj.dariUj > ganti ? "sudah dipotong sisa uang jalan" : null,
 			]
 				.filter(Boolean)
 				.join(" · "),
