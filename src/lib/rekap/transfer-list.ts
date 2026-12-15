@@ -1,0 +1,118 @@
+import { transferFeeCrew } from "@/lib/rekap/uang-jalan";
+
+/** Satu baris kartu "Yang perlu ditransfer". */
+export type TransferRow = {
+	key: string;
+	name: string;
+	/** Untuk apa — satu baris pendek. */
+	what: string;
+	amount: number;
+	/** users.bank_account apa adanya ("BCA 123… a.n. …"), kalau tercatat. */
+	rekening: string | null;
+	paid: boolean;
+};
+
+type CrewRow = {
+	assignment_id: string;
+	user_id?: string | null;
+	user_full_name: string;
+	user_nickname?: string | null;
+	fee_amount: number;
+	bonus_amount: number;
+	reimbursement_amount: number;
+	is_paid: boolean;
+};
+
+type Commission = {
+	payeeName: string | null;
+	amount: number;
+	isPaid: boolean;
+	paidAmount: number;
+};
+
+/**
+ * Susun daftar transfer satu acara. Crew memakai transferFeeCrew (rumus yang
+ * sama dengan kartu Fee crew), komisi dari state kartu Komisi, sewa mobil
+ * hanya kalau dibayar dari rekening Tetra (dibayar owner = hutang ke owner,
+ * bukan transfer dari rekening).
+ */
+export function susunDaftarTransfer(input: {
+	crew: CrewRow[];
+	uangJalanSisa: Record<string, number>;
+	byCrew: Record<string, number> | undefined;
+	partner: (Commission & { kind: "vendor" | "relasi" }) | null;
+	partnerUserId: string | null;
+	sales: Commission & { userId: string | null };
+	rekeningOf: (userId: string) => string | null;
+	sewa: { vehicle: string; dari: string; total: number; acara: number } | null;
+	isSettled: boolean;
+}): TransferRow[] {
+	const rows: TransferRow[] = [];
+
+	for (const r of input.crew) {
+		const total = r.fee_amount + r.bonus_amount + r.reimbursement_amount;
+		const uj = r.user_id
+			? transferFeeCrew(
+					r,
+					input.uangJalanSisa[r.user_id],
+					input.byCrew?.[r.user_id],
+				)
+			: null;
+		const amount = uj?.transfer ?? total;
+		if (amount <= 0 && !r.is_paid) continue;
+		const ganti = r.user_id ? (input.byCrew?.[r.user_id] ?? 0) : 0;
+		rows.push({
+			key: `crew:${r.assignment_id}`,
+			name: r.user_nickname || r.user_full_name,
+			what: [
+				ganti > 0 || r.reimbursement_amount > 0
+					? "Fee + ganti biaya lapangan"
+					: "Fee crew",
+				uj && uj.dariUj > 0 ? "sudah dipotong sisa uang jalan" : null,
+			]
+				.filter(Boolean)
+				.join(" · "),
+			amount,
+			rekening: r.user_id ? input.rekeningOf(r.user_id) : null,
+			paid: r.is_paid,
+		});
+	}
+
+	const p = input.partner;
+	if (p && p.amount > 0)
+		rows.push({
+			key: "komisi:partner",
+			name: p.payeeName || (p.kind === "vendor" ? "Vendor" : "Relasi"),
+			what: p.kind === "vendor" ? "Komisi vendor" : "Komisi relasi",
+			amount: p.isPaid && p.paidAmount > 0 ? p.paidAmount : p.amount,
+			rekening: input.partnerUserId
+				? input.rekeningOf(input.partnerUserId)
+				: null,
+			paid: p.isPaid,
+		});
+
+	const s = input.sales;
+	if (s.userId && s.amount > 0)
+		rows.push({
+			key: "komisi:sales",
+			name: s.payeeName || "Sales",
+			what: "Komisi sales",
+			amount: s.isPaid && s.paidAmount > 0 ? s.paidAmount : s.amount,
+			rekening: input.rekeningOf(s.userId),
+			paid: s.isPaid,
+		});
+
+	const w = input.sewa;
+	if (w && w.total > 0)
+		rows.push({
+			key: "sewa",
+			name: w.vehicle,
+			what: `Sewa mobil dari rekening ${w.dari}${w.acara > 1 ? ` · total ${w.acara} acara` : ""}`,
+			amount: w.total,
+			rekening: null,
+			paid: input.isSettled,
+		});
+
+	// Belum dibayar dulu; urutan asli dipertahankan di dalam tiap kelompok.
+	return [...rows.filter((r) => !r.paid), ...rows.filter((r) => r.paid)];
+}

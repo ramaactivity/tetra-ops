@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { susunDaftarTransfer } from "./transfer-list";
+
+const crew = (
+	o: Partial<Parameters<typeof susunDaftarTransfer>[0]["crew"][0]>,
+) => ({
+	assignment_id: "a1",
+	user_id: "u1",
+	user_full_name: "Fahmi Kurniawan",
+	user_nickname: "Kuku",
+	fee_amount: 150_000,
+	bonus_amount: 0,
+	reimbursement_amount: 0,
+	is_paid: false,
+	...o,
+});
+const base = {
+	uangJalanSisa: {},
+	byCrew: undefined,
+	partner: null,
+	partnerUserId: null,
+	sales: {
+		userId: null,
+		payeeName: null,
+		amount: 0,
+		isPaid: false,
+		paidAmount: 0,
+	},
+	rekeningOf: () => null,
+	sewa: null,
+	isSettled: false,
+};
+
+test("crew: fee + talangan − sisa uang jalan (contoh modul uang jalan: transfer 100rb)", () => {
+	// uang jalan 200rb, terpakai 150rb (talangan di rekap) → sisa 50rb, fee 150rb.
+	const [r] = susunDaftarTransfer({
+		...base,
+		crew: [crew({})],
+		uangJalanSisa: { u1: 50_000 },
+		byCrew: { u1: 150_000 },
+	});
+	assert.equal(r.amount, 100_000);
+	assert.equal(r.name, "Kuku");
+	assert.match(r.what, /dipotong sisa uang jalan/);
+});
+
+test("crew tanpa uang jalan: fee + bonus + reimbursement apa adanya; nol dilewati", () => {
+	const rows = susunDaftarTransfer({
+		...base,
+		crew: [
+			crew({ bonus_amount: 20_000, reimbursement_amount: 30_000 }),
+			crew({ assignment_id: "a2", user_id: "u2", fee_amount: 0 }),
+		],
+	});
+	assert.equal(rows.length, 1);
+	assert.equal(rows[0].amount, 200_000);
+});
+
+test("sewa dari rekening = total semua acara; yang sudah dibayar di bawah", () => {
+	const rows = susunDaftarTransfer({
+		...base,
+		crew: [crew({ is_paid: true })],
+		sewa: { vehicle: "Mobil X", dari: "Bank BCA", total: 250_000, acara: 2 },
+	});
+	assert.deepEqual(
+		rows.map((r) => [r.key, r.amount, r.paid]),
+		[
+			["sewa", 250_000, false],
+			["crew:a1", 150_000, true],
+		],
+	);
+});

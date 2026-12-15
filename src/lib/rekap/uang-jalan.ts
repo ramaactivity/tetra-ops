@@ -288,3 +288,31 @@ export function rencanaKembali(
 		? { susunUlang: false, catat: null }
 		: { susunUlang: otomatis.length > 0, catat };
 }
+
+/**
+ * Yang ditransfer ke satu crew (fee + bonus + ganti biaya lapangan − uang
+ * jalan yang masih dia pegang). Satu rumus untuk kartu Fee crew dan kartu
+ * "Yang perlu ditransfer" — jangan dihitung ulang di tempat lain.
+ * null = tidak ada uang jalan yang diperhitungkan (sudah dibayar / tidak
+ * pegang uang jalan): transfernya fee + bonus + reimbursement apa adanya.
+ *
+ * @param sisa   sisa uang jalan crew ini (uangJalanSisa[user_id])
+ * @param byCrew talangan crew ini di rekap (fieldExpenseBreakdown.byCrew)
+ */
+export function transferFeeCrew(
+	row: {
+		user_id?: string | null;
+		is_paid: boolean;
+		fee_amount: number;
+		bonus_amount: number;
+		reimbursement_amount: number;
+	},
+	sisa: number | undefined,
+	byCrew: number | undefined,
+): { dariUj: number; transfer: number } | null {
+	if (!row.user_id || row.is_paid || sisa === undefined) return null;
+	const tagihan =
+		row.fee_amount + row.bonus_amount + (byCrew ?? row.reimbursement_amount);
+	const dariUj = Math.max(0, Math.min(sisa + (byCrew ?? 0), tagihan));
+	return { dariUj, transfer: tagihan - dariUj };
+}

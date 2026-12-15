@@ -35,6 +35,7 @@ import { RekapForm } from "@/components/rekap/rekap-form";
 import { RekapHeroCard } from "@/components/rekap/rekap-hero-card";
 import { RekapProofGallery } from "@/components/rekap/rekap-proof-gallery";
 import { RekapSummaryTab } from "@/components/rekap/rekap-summary-tab";
+import { DaftarTransferCard } from "@/components/rekap/daftar-transfer-card";
 import { RekapCard, SectionHeader } from "@/components/rekap/rekap-ui";
 import { RekapGabungCard } from "@/components/rekap/rekap-gabung-card";
 import { RekapReviewButtons } from "@/components/rekap/review-buttons";
@@ -66,6 +67,7 @@ import {
 } from "@/lib/finance/emoney";
 import { formatRupiah } from "@/lib/format";
 import { EXTEND_NAMES, extendAddonFor } from "@/lib/portal/core";
+import { loadDaftarTransfer } from "@/lib/rekap/daftar-transfer";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
 import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
@@ -729,6 +731,23 @@ export default async function EventRekapPage({
 		0,
 	);
 
+	// Kartu "Yang perlu ditransfer" — angka dari state kartu Fee crew/Komisi.
+	const daftarTransfer = rekap
+		? await loadDaftarTransfer(supabase, {
+				crew: crewFeeRows,
+				uangJalanSisa,
+				byCrew: fieldExpenseBreakdown?.byCrew,
+				partner: partnerCommission,
+				partnerUserId:
+					partnerCommission?.kind === "relasi"
+						? ((event.referrer_user_id as string | null) ?? null)
+						: null,
+				sales: salesCommissionState,
+				event: event as Parameters<typeof loadDaftarTransfer>[1]["event"],
+				isSettled,
+			})
+		: [];
+
 	const settleDisabledReason = !rekap
 		? "Rekap belum di-submit. Input data rekap dulu."
 		: !recapApproved
@@ -963,6 +982,10 @@ export default async function EventRekapPage({
 					acara={gabungAcara}
 					isSettled={isSettled}
 				/>
+			)}
+
+			{daftarTransfer.length > 0 && (
+				<DaftarTransferCard rows={daftarTransfer} />
 			)}
 
 			{/* === No rekap yet: owner can input manually === */}

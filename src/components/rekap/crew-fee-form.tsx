@@ -53,6 +53,7 @@ import {
 	proofParts,
 	toggleProofPart,
 } from "@/lib/rekap/proof-labels";
+import { transferFeeCrew } from "@/lib/rekap/uang-jalan";
 import { cn } from "@/lib/utils";
 
 export type CrewAssignmentRow = {
@@ -358,20 +359,12 @@ export function CrewFeeForm({
 	 * uang jalan dengan begitu tidak menambah uang keluar dari rekening.
 	 */
 	function rinciUangJalan(row: CrewAssignmentRow) {
-		if (!row.user_id || row.is_paid) return null;
-		const sisa = uangJalanSisa[row.user_id];
-		if (sisa === undefined) return null;
-		const reimb =
-			fieldExpenseBreakdown?.byCrew[row.user_id] ?? row.reimbursement_amount;
-		const tagihan = row.fee_amount + row.bonus_amount + reimb;
-		const dariUj = Math.max(
-			0,
-			Math.min(
-				sisa + (fieldExpenseBreakdown?.byCrew[row.user_id] ?? 0),
-				tagihan,
-			),
+		if (!row.user_id) return null;
+		return transferFeeCrew(
+			row,
+			uangJalanSisa[row.user_id],
+			fieldExpenseBreakdown?.byCrew[row.user_id],
 		);
-		return { dariUj, transfer: tagihan - dariUj };
 	}
 	/**
 	 * Pemegang uang jalan: biaya lapangan yang dia bayar sudah tertutup uang

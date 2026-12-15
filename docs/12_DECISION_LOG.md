@@ -2336,3 +2336,21 @@ dipilih — tidak tercatat di buku". Label rekap crew/owner: "Rekening Bank BCA"
 **Diuji** `tsc` + `next build` + `next start` + Chrome headless 1230 px & 390 px di rekap PRJ-20261212-1533: chip
 muncul, terpilih → teks "Dibayar langsung dari rekening Bank BCA…"; tidak disimpan (data event asli).
 `paid_from_account_coa('acct:<BCA>')` = 1-110. Simpan ke DB belum diuji di event nyata.
+
+## DR-108: Kartu "Yang perlu ditransfer" di rekap owner (Rama 15 Des 2026)
+
+**Masalah.** Uang yang harus ditransfer satu acara tersebar di beberapa kartu (Fee crew, Komisi rekanan, Komisi
+sales, transport) — owner bingung dan lambat. Rama: "rekapan siapa aja dan berapa aja gua harus transfer… card yang
+simple, rapih dan straight forward".
+
+**Keputusan.** Satu kartu di bawah kartu judul rekap (`#transfer`): total belum dibayar + satu baris per penerima
+(nama panggilan, untuk apa, nominal, Sudah/Belum; belum di atas). Ketuk nominal = salin angka; nomor rekening
+(`users.bank_account`, baru 1 dari 15 crew terisi) ketuk = salin digitnya. Isi: fee crew (rumus `transferFeeCrew` di
+`uang-jalan.ts` — kini dipakai juga kartu Fee crew, satu sumber), komisi vendor/relasi & sales (state kartu
+Komisi), sewa mobil yang dibayar dari rekening Tetra (DR-107; total semua acara grup, Sudah = acara ini settle).
+Kartu ini hanya rangkuman — bayarnya tetap lewat kartu masing-masing. Tidak termasuk: hutang ke owner (talangan
+owner:<id>, dilunasi lewat Hutang-piutang owner) dan "Pemasukan / pengeluaran lain".
+
+**Diuji** `tsc`, test `transfer-list` (3) + `uang-jalan` (14), `next build`, `next start` + Chrome headless 1230 px &
+390 px di Febi dan Rifki / Filbert & Yuli / Shella (sudah settle): angka Kuku Rp149.250 = "Transfer ke Kuku" di kartu
+Fee crew, salin nominal → `149250`, tanpa elemen keluar layar.
