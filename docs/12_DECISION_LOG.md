@@ -2444,3 +2444,11 @@ menampilkan fee acara ini. Perbaikan: (1) menyalakan sakelar langsung mengikutka
 (bisa dikeluarkan satu-satu); tombol baris jadi "✓ Ikut" / "+ Ikutkan". (2) kartu "Yang perlu ditransfer"
 menjumlah acara lain di grup fee_gabungan yang sama ("sekalian Sultan & Naadiyah Rp217.000") — satu
 transfer, satu angka.
+
+## DR-108 revisi 6: Fee terkunci tidak memblokir simpanan crew lain (Rama 15 Des 2026)
+
+Kasus Sultan & Naadiyah: Mou sudah ditransfer sekalian di Filbert & Yuli. Form mengisi otomatis
+reimbursement Mou dari rekap (67.000 vs tersimpan 0) → saveCrewFees menolak SELURUH simpanan, jadi
+bukti transfer Marsha ikut "Belum tersimpan". Kini baris terkunci memakai fee/bonus/admin yang tersimpan
+(reimbursement boleh ikut — settle tetap menyamakannya dengan rekap), crew lain tersimpan normal. Teks
+rencana bayar memisahkan transfer baru dari yang "sudah ditransfer sekalian … tidak ditransfer lagi".

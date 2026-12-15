@@ -287,6 +287,13 @@ export function CrewFeeForm({
 				r.fee_amount + r.bonus_amount + r.reimbursement_amount),
 		0,
 	);
+	// Sudah ditransfer sekalian di acara lain: dicatat saat settle, bukan
+	// transfer baru (feeSudahSekalian).
+	const sudahSekalian = unpaidRows.filter((r) => terkunci?.[r.assignment_id]);
+	const sudahSekalianTotal = sudahSekalian.reduce(
+		(s, r) => s + r.fee_amount + r.bonus_amount + r.reimbursement_amount,
+		0,
+	);
 	// Total ongkos transfer = jumlah biaya admin tiap crew yang akan ditransfer
 	// (bukan satu angka dikali jumlah crew — tiap bank tujuan beda ongkosnya).
 	const planAdminTotal = unpaidRows.reduce(
@@ -1205,13 +1212,29 @@ export function CrewFeeForm({
 									</span>
 								) : (
 									<>
-										{unpaidRows.length} transfer · fee{" "}
-										{formatRupiah(unpaidTotal)}
+										{unpaidRows.length - sudahSekalian.length} transfer · fee{" "}
+										{formatRupiah(unpaidTotal - sudahSekalianTotal)}
 										{planAdminTotal > 0
 											? ` + admin ${formatRupiah(planAdminTotal)} (dijumlah dari tiap crew)`
 											: ""}{" "}
-										· total {formatRupiah(unpaidTotal + planAdminTotal)} keluar
-										saat settle.
+										· total{" "}
+										{formatRupiah(
+											unpaidTotal - sudahSekalianTotal + planAdminTotal,
+										)}{" "}
+										keluar saat settle.
+										{sudahSekalian.map((r) => (
+											<span key={r.assignment_id} className="block">
+												{r.user_nickname || r.user_full_name}{" "}
+												{formatRupiah(
+													r.fee_amount +
+														r.bonus_amount +
+														r.reimbursement_amount,
+												)}{" "}
+												sudah ditransfer sekalian di{" "}
+												{terkunci?.[r.assignment_id]} — dicatat lunas saat
+												settle, tidak ditransfer lagi.
+											</span>
+										))}
 									</>
 								)}
 							</p>

@@ -100,23 +100,17 @@ export async function saveCrewFees(
 	}
 
 	// Fee yang sudah ditransfer sekalian di acara lain dikunci (angkanya harus
-	// sama dengan yang ditransfer; bukunya menyusul saat settle).
+	// sama dengan yang ditransfer; bukunya menyusul saat settle). Baris itu
+	// memakai angka yang tersimpan — TIDAK menolak seluruh simpanan, supaya
+	// crew lain di kartu yang sama tetap bisa disimpan. Reimbursement boleh
+	// ikut (diisi dari rekap; settle tetap menyamakannya dengan rekap).
 	const kunci = await feeSudahSekalian(supabase, eventId, existing ?? []);
 	for (const row of parsed.data.rows) {
-		const di = kunci[row.assignment_id];
 		const lama = (existing ?? []).find((e) => e.id === row.assignment_id);
-		if (!di || !lama) continue;
-		const sama = (a: unknown, b: unknown) => Number(a ?? 0) === Number(b ?? 0);
-		if (
-			!sama(row.fee_amount, lama.fee_amount) ||
-			!sama(row.bonus_amount, lama.bonus_amount) ||
-			!sama(row.reimbursement_amount, lama.reimbursement_amount) ||
-			!sama(row.payment_admin_fee, lama.payment_admin_fee)
-		)
-			return {
-				ok: false,
-				error: `Fee ini sudah ditransfer sekalian di ${di} — tidak bisa diubah. Batalkan dulu pembayarannya di acara itu kalau memang salah.`,
-			};
+		if (!kunci[row.assignment_id] || !lama) continue;
+		row.fee_amount = Number(lama.fee_amount ?? 0);
+		row.bonus_amount = Number(lama.bonus_amount ?? 0);
+		row.payment_admin_fee = Number(lama.payment_admin_fee ?? 0);
 	}
 
 	// Each row updates a distinct crew_assignment, so run the updates
