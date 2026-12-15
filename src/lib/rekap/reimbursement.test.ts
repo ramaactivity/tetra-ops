@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	pemegangUangJalan,
+	rencanaReimbursement,
 	syncCrewReimbursement,
 	talanganPerCrew,
 } from "./reimbursement";
@@ -117,4 +118,46 @@ test("pembayar 'owner:<id>' = dibayar owner tertentu, bukan talangan crew; kartu
 		"fahmi",
 	);
 	assert.deepEqual(r.byUser, { fahmi: 50_500 });
+});
+
+test("rencana reimbursement = yang akan diisi settle (pratinjau transfer sekalian)", () => {
+	// Kasus Sultan & Naadiyah: tanpa uang jalan, transport online dibayar Mou.
+	const sultan = {
+		transport_cost: 67_000,
+		bensin_cost: 0,
+		toll_cost: 0,
+		parking_cost: 0,
+		konsumsi_cost: 0,
+		lainnya_items: [],
+		expense_paid_by: { transport: "mou" },
+		submitted_by: "mou",
+		uj_terima: 0,
+	};
+	const crew = [
+		{
+			id: "a1",
+			user_id: "mou",
+			role_in_event: "lead",
+			reimbursement_amount: 0,
+			is_paid: false,
+		},
+		{
+			id: "a2",
+			user_id: "ana",
+			role_in_event: "asisten",
+			reimbursement_amount: 0,
+			is_paid: false,
+		},
+	];
+	const r = rencanaReimbursement(sultan, [], crew);
+	assert.equal(r.want.get("a1"), 67_000);
+	assert.equal(r.want.get("a2"), 0);
+	// Biaya tanpa penalang & tanpa uang jalan jatuh ke pengisi rekap.
+	const r2 = rencanaReimbursement(
+		{ ...sultan, expense_paid_by: { transport: "crew" }, submitted_by: "ana" },
+		[],
+		crew,
+	);
+	assert.equal(r2.want.get("a2"), 67_000);
+	assert.equal(r2.want.get("a1"), 0);
 });

@@ -195,6 +195,8 @@ export async function loadUangJalanPanel(
 		terpakaiRekap,
 		antre,
 		report,
+		/** Baris crew_rekap mentah (null = belum ada rekap). */
+		rekap: rekap ?? null,
 	};
 }
 

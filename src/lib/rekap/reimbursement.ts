@@ -125,6 +125,54 @@ export function talanganPerCrew(
 	return { byUser, tanpaPenalang };
 }
 
+export type AssignmentReimb = {
+	id: string;
+	user_id: string;
+	role_in_event: string;
+	reimbursement_amount: number | string | null;
+	is_paid: boolean | null;
+};
+
+/**
+ * Reimbursement yang AKAN diisi settle per assignment (crew_assignments.id) —
+ * satu rumus untuk syncCrewReimbursement dan pratinjau transfer sekalian.
+ * Crew belum dibayar dapat talangannya sendiri; sisa (tanpa penalang /
+ * penalang tidak ter-assign / sudah dibayar) ke yang mengisi rekap, lalu lead,
+ * lalu assignment pertama, supaya totalnya pas.
+ */
+export function rencanaReimbursement(
+	rekap: RekapExpenseSource & {
+		submitted_by?: string | null;
+		uj_terima?: number | string | null;
+		uj_holder?: string | null;
+	},
+	penerima: string[],
+	assignments: AssignmentReimb[],
+) {
+	const expected = crewFrontedExpenses(rekap);
+	const { byUser } = talanganPerCrew(rekap, pemegangUangJalan(rekap, penerima));
+	const before = assignments.reduce(
+		(s, a) => s + num(a.reimbursement_amount),
+		0,
+	);
+	const unpaid = assignments.filter((a) => !a.is_paid);
+	const paidSum =
+		before - unpaid.reduce((s, a) => s + num(a.reimbursement_amount), 0);
+	const want = new Map(unpaid.map((a) => [a.id, num(byUser[a.user_id])]));
+	const target =
+		unpaid.find((a) => a.user_id === rekap.submitted_by) ??
+		unpaid.find((a) => a.role_in_event === "lead") ??
+		unpaid[0];
+	if (target) {
+		const assigned = [...want.values()].reduce((s, v) => s + v, 0);
+		want.set(
+			target.id,
+			Math.max(0, (want.get(target.id) ?? 0) + expected - paidSum - assigned),
+		);
+	}
+	return { expected, before, paidSum, unpaid, want };
+}
+
 type SupabaseLike = {
 	from: (table: string) => {
 		// biome-ignore lint/suspicious/noExplicitAny: rantai builder PostgREST
@@ -194,32 +242,19 @@ export async function syncCrewReimbursement(
 				.map((b) => b.user_id),
 		),
 	];
-	const expected = crewFrontedExpenses(src);
-	const { byUser } = talanganPerCrew(src, pemegangUangJalan(src, penerima));
-
 	const { data: rows } = await supabase
 		.from("crew_assignments")
 		.select("id, user_id, role_in_event, reimbursement_amount, is_paid")
 		.eq("event_id", eventId);
-	const assignments = (rows ?? []) as Array<{
-		id: string;
-		user_id: string;
-		role_in_event: string;
-		reimbursement_amount: number | string | null;
-		is_paid: boolean | null;
-	}>;
+	const assignments = (rows ?? []) as AssignmentReimb[];
 	if (assignments.length === 0) return null;
 
-	const before = assignments.reduce(
-		(s, a) => s + num(a.reimbursement_amount),
-		0,
+	const { expected, before, paidSum, unpaid, want } = rencanaReimbursement(
+		src,
+		penerima,
+		assignments,
 	);
-	const unpaid = assignments.filter((a) => !a.is_paid);
-	const target =
-		unpaid.find((a) => a.user_id === src.submitted_by) ??
-		unpaid.find((a) => a.role_in_event === "lead") ??
-		unpaid[0];
-	if (!target) {
+	if (unpaid.length === 0) {
 		return before === expected
 			? { expected, before, after: before }
 			: {
@@ -230,18 +265,6 @@ export async function syncCrewReimbursement(
 						"semua fee crew sudah dibayar — talangan tidak bisa disesuaikan lagi",
 				};
 	}
-
-	// Bagian tiap crew yang belum dibayar; sisanya (tanpa penalang, penalang
-	// tidak ter-assign / sudah dibayar) ke target supaya totalnya tetap pas.
-	const paidSum = assignments
-		.filter((a) => a.is_paid)
-		.reduce((s, a) => s + num(a.reimbursement_amount), 0);
-	const want = new Map(unpaid.map((a) => [a.id, num(byUser[a.user_id])]));
-	const assigned = [...want.values()].reduce((s, v) => s + v, 0);
-	want.set(
-		target.id,
-		Math.max(0, (want.get(target.id) ?? 0) + expected - paidSum - assigned),
-	);
 
 	let after = paidSum;
 	for (const a of unpaid) {

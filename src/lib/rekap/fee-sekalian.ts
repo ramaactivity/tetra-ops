@@ -2,6 +2,10 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayWIB } from "@/lib/dates";
+import {
+	type AssignmentReimb,
+	rencanaReimbursement,
+} from "@/lib/rekap/reimbursement";
 import { potongFee, potongPraSettle } from "@/lib/rekap/uang-jalan";
 import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
@@ -42,7 +46,9 @@ export async function feeSudahSekalian(
 	);
 	return Object.fromEntries(
 		rows
-			.filter((r) => !r.is_paid && r.fee_gabungan && lunasDi.has(r.fee_gabungan))
+			.filter(
+				(r) => !r.is_paid && r.fee_gabungan && lunasDi.has(r.fee_gabungan),
+			)
 			.map((r) => [r.id, lunasDi.get(r.fee_gabungan as string) as string]),
 	);
 }
@@ -216,9 +222,13 @@ export async function loadFeeSekalian(
 			bonus_amount: a.bonus_amount,
 			reimbursement_amount: a.reimbursement_amount,
 		};
-		const { total, potong, sisaUj } =
+		const { total, potong, sisaUj, reimburse } =
 			e.status === "completed"
-				? { ...(await hitungBayarFee(db, src)), sisaUj: null }
+				? {
+						...(await hitungBayarFee(db, src)),
+						sisaUj: null,
+						reimburse: Number(a.reimbursement_amount ?? 0),
+					}
 				: await pratinjauBayarFee(db, src);
 		if (total <= 0) continue;
 		const u = a.user_id as string;
@@ -231,7 +241,7 @@ export async function loadFeeSekalian(
 			hariSama: e.event_date === eventDate,
 			fee: Number(a.fee_amount ?? 0),
 			bonus: Number(a.bonus_amount ?? 0),
-			reimburse: Number(a.reimbursement_amount ?? 0),
+			reimburse,
 			admin: Number(a.payment_admin_fee ?? 0),
 			gabungan: (a.fee_gabungan as string | null) ?? null,
 			sisaUj,
@@ -266,21 +276,40 @@ export async function pratinjauBayarFee(
 	db: SupabaseClient,
 	a: Parameters<typeof hitungBayarFee>[1],
 ) {
-	const total =
-		Number(a.fee_amount ?? 0) +
-		Number(a.bonus_amount ?? 0) +
-		Number(a.reimbursement_amount ?? 0);
-	const [uj, { data: rk }] = await Promise.all([
+	const [uj, { data: rk }, { data: rows }] = await Promise.all([
 		loadUangJalanPanel(db, a.event_id, { tanpaKas: true }),
 		db
 			.from("crew_rekap")
 			.select("uj_sisa")
 			.eq("event_id", a.event_id)
 			.maybeSingle(),
+		db
+			.from("crew_assignments")
+			.select("id, user_id, role_in_event, reimbursement_amount, is_paid")
+			.eq("event_id", a.event_id),
 	]);
+	// Talangan crew di rekap baru jadi reimbursement saat settle — pratinjau
+	// pakai angka yang AKAN diisi settle (rencanaReimbursement). Pemegang uang
+	// jalan tidak: talangannya sudah mengurangi sisa uang jalan (terpakaiRekap).
+	let reimburse = Number(a.reimbursement_amount ?? 0);
+	if (uj.rekap && !uj.penerima.includes(a.user_id)) {
+		const list = (rows ?? []) as AssignmentReimb[];
+		const mine = list.find((x) => x.user_id === a.user_id && !x.is_paid);
+		const rencana = mine
+			? rencanaReimbursement(
+					uj.rekap as unknown as Parameters<typeof rencanaReimbursement>[0],
+					uj.penerima,
+					list,
+				).want.get(mine.id)
+			: undefined;
+		if (rencana !== undefined) reimburse = rencana;
+	}
+	const total =
+		Number(a.fee_amount ?? 0) + Number(a.bonus_amount ?? 0) + reimburse;
 	const mode = rk?.uj_sisa ?? null;
 	return {
 		total,
+		reimburse,
 		potong: potongPraSettle(uj.sisaUangJalan(a.user_id), total, mode),
 		// Crew mengembalikan sisa → tidak ada yang dipotong dari fee.
 		sisaUj:

@@ -2425,3 +2425,13 @@ ke browser tiap ada perubahan + tepat sebelum kirim (`BookingFormDraft`, kunci `
 dengan draf rekap crew); dibuka lagi → "Isian terakhir dipulihkan · Mulai dari awal"; terhapus setelah berhasil simpan.
 Halaman edit event tidak ikut (draf lama bisa menimpa data yang lebih baru). Diuji headless: isi → reload → pulih;
 simulasi respons `x-nextjs-action-not-found` → layar baru → Muat ulang → isian tetap ada.
+
+## DR-108 revisi 4: Transfer sekalian menghitung talangan crew di acara lain (Rama 15 Des 2026)
+
+Keluhan: di rekap Filbert & Yuli, baris Sultan & Naadiyah di "Transfer sekalian" Mou hanya Rp150.000 —
+transport online Rp67.000 yang dia talangi di Sultan tidak ikut, jadi owner harus buka dua rekap.
+Penyebab: pratinjau event yang belum di-settle memakai `reimbursement_amount` (masih 0 — baru diisi
+`syncCrewReimbursement` saat settle). Perbaikan: rumus settle dipisah jadi `rencanaReimbursement`
+(reimbursement.ts) dan dipakai juga oleh `pratinjauBayarFee` → baris itu kini Rp217.000 dengan
+"Reimburse Rp67.000". Pemegang uang jalan tetap lewat potongan sisa uang jalan (talangannya sudah
+mengurangi sisa), jadi tidak dihitung dua kali. Pembayaran saat settle tidak berubah (selalu dihitung ulang).
