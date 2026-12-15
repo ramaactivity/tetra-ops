@@ -2403,3 +2403,8 @@ acara lain "Uang jalan habis terpakai". Satu sisa, satu keputusan. Data 12 Des d
 bonus Rp750 Kuku di Febi dinolkan → sisa Rp1.500 bawaan "Potong dari fee" (transfer Kuku 148.500 + 150.000).
 Ikut dibetulkan di kartu "Yang perlu ditransfer": label "sudah dipotong sisa uang jalan" hanya kalau sisa benar dipotong;
 nama acara yang mengandung "—" dibuang utuh dari keterangan hutang owner.
+**DR-108 revisi 2 (Rama 15 Des, "padahal udah sekalian bayar").** Kartu "Yang perlu ditransfer" sekarang tahu transfer
+gabungan: fee crew yang `fee_gabungan`-nya sudah dibayar di acara lain tampil **Sudah** ("Sudah ditransfer sekalian di
+<acara> · tercatat saat settle"), dan sewa mobil bareng (DR-069) tampil **Sudah** kalau acara lain di grup mobilnya sudah
+di-settle (kartu acara itu sudah menulis total semua acara). Sebelumnya Primera Wedding menampilkan Kuku 200rb, Fikri
+150rb, dan sewa 250rb sebagai "Belum" padahal sudah ditransfer bersama Febi dan Rifki → risiko transfer dobel.

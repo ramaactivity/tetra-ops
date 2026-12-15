@@ -108,3 +108,30 @@ test("hutang ke owner & pengeluaran lain ikut dicantumkan; sisa nol dilewati", (
 		],
 	);
 });
+
+test("crew sudah ikut transfer sekalian di acara lain → Sudah, tidak dihitung belum dibayar", () => {
+	const [r] = susunDaftarTransfer({
+		...base,
+		crew: [crew({})],
+		sekalian: { a1: "Febi dan Rifki" },
+	});
+	assert.equal(r.paid, true);
+	assert.match(r.what, /sekalian di Febi dan Rifki/);
+});
+
+test("sewa mobil bareng: acara lain sudah settle → Sudah di sini, tidak ditransfer lagi", () => {
+	const rows = susunDaftarTransfer({
+		...base,
+		crew: [],
+		sewa: {
+			vehicle: "Mobil",
+			dari: "Bank BCA",
+			total: 250_000,
+			acara: 2,
+			lunasDi: "Febi dan Rifki",
+		},
+	});
+	const s = rows.find((r) => r.key === "sewa");
+	assert.equal(s?.paid, true);
+	assert.match(s?.what ?? "", /sudah dibayar di Febi dan Rifki/);
+});

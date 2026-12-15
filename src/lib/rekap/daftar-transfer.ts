@@ -81,29 +81,65 @@ export async function loadDaftarTransfer(
 			].filter((x): x is string => !!x),
 		),
 	];
-	const [{ data: users }, { data: rekening }, { data: shared }] =
-		await Promise.all([
-			userIds.length
-				? supabase.from("users").select("id, bank_account").in("id", userIds)
-				: Promise.resolve({ data: [] }),
-			acctId
-				? supabase
-						.from("bank_accounts")
-						.select("account_name")
-						.eq("id", acctId)
-						.eq("account_kind", "bank")
-						.maybeSingle()
-				: Promise.resolve({ data: null }),
-			// Satu mobil beberapa acara (DR-069): transfernya sekali, total sewa.
-			acctId && event.transport_share_group
-				? supabase
-						.from("events")
-						.select("transport_rental_cost")
-						.eq("transport_share_group", event.transport_share_group)
-						.neq("id", event.id)
-						.is("deleted_at", null)
-				: Promise.resolve({ data: [] }),
-		]);
+	const gabIds = [
+		...new Set(
+			input.crew
+				.filter((r) => !r.is_paid && r.fee_gabungan)
+				.map((r) => r.fee_gabungan as string),
+		),
+	];
+	const [
+		{ data: users },
+		{ data: rekening },
+		{ data: shared },
+		{ data: gabLunas },
+	] = await Promise.all([
+		userIds.length
+			? supabase.from("users").select("id, bank_account").in("id", userIds)
+			: Promise.resolve({ data: [] }),
+		acctId
+			? supabase
+					.from("bank_accounts")
+					.select("account_name")
+					.eq("id", acctId)
+					.eq("account_kind", "bank")
+					.maybeSingle()
+			: Promise.resolve({ data: null }),
+		// Satu mobil beberapa acara (DR-069): transfernya sekali, total sewa.
+		acctId && event.transport_share_group
+			? supabase
+					.from("events")
+					.select("transport_rental_cost, status, client_name")
+					.eq("transport_share_group", event.transport_share_group)
+					.neq("id", event.id)
+					.is("deleted_at", null)
+			: Promise.resolve({ data: [] }),
+		// Transfer sekalian (DR-072) yang sudah dibayar di acara lain.
+		gabIds.length
+			? supabase
+					.from("crew_assignments")
+					.select("fee_gabungan, events!inner(client_name)")
+					.in("fee_gabungan", gabIds)
+					.eq("is_paid", true)
+					.neq("event_id", event.id)
+			: Promise.resolve({ data: [] }),
+	]);
+	const lunasDi = new Map(
+		(gabLunas ?? []).map((g) => {
+			const ev = g.events as unknown as { client_name: string | null };
+			return [g.fee_gabungan as string, ev?.client_name ?? "acara lain"];
+		}),
+	);
+	const sekalian = Object.fromEntries(
+		input.crew
+			.filter(
+				(r) => !r.is_paid && r.fee_gabungan && lunasDi.has(r.fee_gabungan),
+			)
+			.map((r) => [
+				r.assignment_id,
+				lunasDi.get(r.fee_gabungan as string) as string,
+			]),
+	);
 
 	const rekeningOf = new Map(
 		(users ?? []).map((u) => [
@@ -117,6 +153,7 @@ export async function loadDaftarTransfer(
 
 	return susunDaftarTransfer({
 		crew: input.crew,
+		sekalian,
 		uangJalanSisa: input.uangJalanSisa,
 		byCrew: input.byCrew,
 		partner: input.partner,
@@ -131,6 +168,9 @@ export async function loadDaftarTransfer(
 						Number(event.transport_rental_cost ?? 0) +
 						sewaLain.reduce((a, b) => a + b, 0),
 					acara: sewaLain.length + 1,
+					lunasDi:
+						((shared ?? []).find((e) => e.status === "completed")
+							?.client_name as string | undefined) ?? null,
 				}
 			: null,
 		owners,

@@ -44,7 +44,14 @@ export function susunDaftarTransfer(input: {
 	partnerUserId: string | null;
 	sales: Commission & { userId: string | null };
 	rekeningOf: (userId: string) => string | null;
-	sewa: { vehicle: string; dari: string; total: number; acara: number } | null;
+	sewa: {
+		vehicle: string;
+		dari: string;
+		total: number;
+		acara: number;
+		/** Acara lain di grup mobil yang sama yang sudah di-settle (transfernya di sana). */
+		lunasDi?: string | null;
+	} | null;
 	/**
 	 * Hutang Tetra ke owner yang BELUM lunas dari acara ini (sisa per item dari
 	 * kartu Hutang-piutang owner — pelunasan menutup item paling lama dulu).
@@ -52,6 +59,12 @@ export function susunDaftarTransfer(input: {
 	owners?: Array<{ id: string; name: string; sisa: number; items: string[] }>;
 	/** Pengeluaran lain yang antre dibayar dari kas/bank Tetra saat settle. */
 	lain?: Array<{ id: string; name: string; amount: number }>;
+	/**
+	 * Fee yang sudah ikut "Transfer sekalian" (DR-072) dari acara lain: uangnya
+	 * sudah keluar, bukunya menyusul saat acara ini di-settle. assignment_id →
+	 * nama acara tempat transfernya.
+	 */
+	sekalian?: Record<string, string>;
 	isSettled: boolean;
 }): TransferRow[] {
 	const rows: TransferRow[] = [];
@@ -68,6 +81,18 @@ export function susunDaftarTransfer(input: {
 		const amount = uj?.transfer ?? total;
 		if (amount <= 0 && !r.is_paid) continue;
 		const ganti = r.user_id ? (input.byCrew?.[r.user_id] ?? 0) : 0;
+		const sekalian = r.is_paid ? undefined : input.sekalian?.[r.assignment_id];
+		if (sekalian) {
+			rows.push({
+				key: `crew:${r.assignment_id}`,
+				name: r.user_nickname || r.user_full_name,
+				what: `Sudah ditransfer sekalian di ${sekalian} · tercatat saat settle`,
+				amount,
+				rekening: r.user_id ? input.rekeningOf(r.user_id) : null,
+				paid: true,
+			});
+			continue;
+		}
 		rows.push({
 			key: `crew:${r.assignment_id}`,
 			name: r.user_nickname || r.user_full_name,
@@ -116,10 +141,10 @@ export function susunDaftarTransfer(input: {
 		rows.push({
 			key: "sewa",
 			name: w.vehicle,
-			what: `Sewa mobil dari rekening ${w.dari}${w.acara > 1 ? ` · total ${w.acara} acara` : ""}`,
+			what: `Sewa mobil dari rekening ${w.dari}${w.acara > 1 ? ` · total ${w.acara} acara` : ""}${!input.isSettled && w.lunasDi ? ` · sudah dibayar di ${w.lunasDi}` : ""}`,
 			amount: w.total,
 			rekening: null,
-			paid: input.isSettled,
+			paid: input.isSettled || Boolean(w.lunasDi),
 		});
 
 	for (const o of input.owners ?? [])
