@@ -45,6 +45,13 @@ export function susunDaftarTransfer(input: {
 	sales: Commission & { userId: string | null };
 	rekeningOf: (userId: string) => string | null;
 	sewa: { vehicle: string; dari: string; total: number; acara: number } | null;
+	/**
+	 * Hutang Tetra ke owner yang BELUM lunas dari acara ini (sisa per item dari
+	 * kartu Hutang-piutang owner — pelunasan menutup item paling lama dulu).
+	 */
+	owners?: Array<{ id: string; name: string; sisa: number; items: string[] }>;
+	/** Pengeluaran lain yang antre dibayar dari kas/bank Tetra saat settle. */
+	lain?: Array<{ id: string; name: string; amount: number }>;
 	isSettled: boolean;
 }): TransferRow[] {
 	const rows: TransferRow[] = [];
@@ -112,6 +119,28 @@ export function susunDaftarTransfer(input: {
 			rekening: null,
 			paid: input.isSettled,
 		});
+
+	for (const o of input.owners ?? [])
+		if (o.sisa > 0)
+			rows.push({
+				key: `owner:${o.id}`,
+				name: o.name,
+				what: `Hutang ke owner · ${o.items.join(", ")}`,
+				amount: o.sisa,
+				rekening: input.rekeningOf(o.id),
+				paid: false,
+			});
+
+	for (const l of input.lain ?? [])
+		if (l.amount > 0)
+			rows.push({
+				key: `lain:${l.id}`,
+				name: l.name,
+				what: "Pengeluaran lain · dibayar saat settle",
+				amount: l.amount,
+				rekening: null,
+				paid: false,
+			});
 
 	// Belum dibayar dulu; urutan asli dipertahankan di dalam tiap kelompok.
 	return [...rows.filter((r) => !r.paid), ...rows.filter((r) => r.paid)];

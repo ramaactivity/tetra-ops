@@ -3,11 +3,13 @@ import "server-only";
 import type { CrewAssignmentRow } from "@/components/rekap/crew-fee-form";
 import type { PartnerCommissionState } from "@/components/rekap/partner-commission-card";
 import type { SalesCommissionState } from "@/components/rekap/sales-commission-card";
-import { paidFromAccountId } from "@/lib/finance/emoney";
 import {
 	susunDaftarTransfer,
 	type TransferRow,
 } from "@/lib/rekap/transfer-list";
+import type { QueuedEntry } from "@/lib/actions/settle-queue";
+import { isEmoneyCoa, paidFromAccountId } from "@/lib/finance/emoney";
+import type { TalanganOwnerSaldo } from "@/lib/rekap/uang-jalan-db";
 import type { createClient } from "@/lib/supabase/server";
 
 /**
@@ -24,8 +26,13 @@ export async function loadDaftarTransfer(
 		partner: PartnerCommissionState | null;
 		partnerUserId: string | null;
 		sales: SalesCommissionState;
+		/** Hutang-piutang owner (loadTalanganOwner) — semua acara. */
+		talangan: TalanganOwnerSaldo[];
+		/** Antrean settle acara ini yang belum diposting (loadUangJalanPanel). */
+		queued: QueuedEntry[];
 		event: {
 			id: string;
+			project_id: string;
 			transport_mode: string | null;
 			transport_vehicle: string | null;
 			transport_rental_cost: number | string | null;
@@ -40,9 +47,28 @@ export async function loadDaftarTransfer(
 		event.transport_mode === "rental"
 			? paidFromAccountId(event.transport_paid_by)
 			: null;
+	// Hutang ke owner dari acara ini yang belum lunas. Owner yang saldonya
+	// minus (dia yang berutang ke Tetra) tidak ditransfer apa-apa.
+	const owners = input.talangan
+		.filter((o) => o.saldo > 0)
+		.map((o) => {
+			const items = o.rincian.filter((r) => r.projectId === event.project_id);
+			return {
+				id: o.id,
+				name: o.name,
+				sisa: items.reduce((t, r) => t + r.sisa, 0),
+				// "Uang jalan Kuku — Febi dan Rifki" → "Uang jalan Kuku": nama acara
+				// sudah jelas di halaman ini.
+				items: items.map((r) =>
+					r.label.replace(/ — [^—]*$/, "").replace(/ \(belum settle\)$/, ""),
+				),
+			};
+		})
+		.filter((o) => o.sisa > 0);
 	const userIds = [
 		...new Set(
 			[
+				...owners.map((o) => o.id),
 				...input.crew.map((r) => r.user_id),
 				input.partnerUserId,
 				input.sales.userId,
@@ -101,6 +127,24 @@ export async function loadDaftarTransfer(
 					acara: sewaLain.length + 1,
 				}
 			: null,
+		owners,
+		// Uang keluar dari kas/bank Tetra (1-1xx, bukan kartu e-toll) yang baru
+		// dibayar saat settle. Talangan owner sudah di `owners`; uang jalan
+		// (uj:) & kartu bukan transfer.
+		lain: input.queued
+			.filter(
+				(q) =>
+					q.kind === "expense" &&
+					q.direction === "keluar" &&
+					!q.ownerId &&
+					/^1-1\d{2}$/.test(q.accountCode) &&
+					!isEmoneyCoa(q.accountCode),
+			)
+			.map((q) => ({
+				id: q.id,
+				name: q.note?.trim() || "Pengeluaran lain",
+				amount: q.amount + q.adminFee,
+			})),
 		isSettled: input.isSettled,
 	});
 }

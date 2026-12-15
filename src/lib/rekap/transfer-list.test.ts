@@ -71,3 +71,28 @@ test("sewa dari rekening = total semua acara; yang sudah dibayar di bawah", () =
 		],
 	);
 });
+
+test("hutang ke owner & pengeluaran lain ikut dicantumkan; sisa nol dilewati", () => {
+	const rows = susunDaftarTransfer({
+		...base,
+		crew: [],
+		owners: [
+			{
+				id: "o1",
+				name: "Adit",
+				sisa: 250_000,
+				items: ["Uang jalan Kuku", "Gojek"],
+			},
+			{ id: "o2", name: "Fahmi", sisa: 0, items: [] },
+		],
+		lain: [{ id: "q1", name: "Cetak banner", amount: 400_000 }],
+		rekeningOf: (id) => (id === "o1" ? "BCA 111 a.n. Adit" : null),
+	});
+	assert.deepEqual(
+		rows.map((r) => [r.key, r.amount, r.rekening]),
+		[
+			["owner:o1", 250_000, "BCA 111 a.n. Adit"],
+			["lain:q1", 400_000, null],
+		],
+	);
+});

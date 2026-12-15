@@ -743,6 +743,8 @@ export default async function EventRekapPage({
 						? ((event.referrer_user_id as string | null) ?? null)
 						: null,
 				sales: salesCommissionState,
+				talangan: talanganOwner,
+				queued: queuedEntries,
 				event: event as Parameters<typeof loadDaftarTransfer>[1]["event"],
 				isSettled,
 			})

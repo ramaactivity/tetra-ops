@@ -2354,3 +2354,11 @@ owner:<id>, dilunasi lewat Hutang-piutang owner) dan "Pemasukan / pengeluaran la
 **Diuji** `tsc`, test `transfer-list` (3) + `uang-jalan` (14), `next build`, `next start` + Chrome headless 1230 px &
 390 px di Febi dan Rifki / Filbert & Yuli / Shella (sudah settle): angka Kuku Rp149.250 = "Transfer ke Kuku" di kartu
 Fee crew, salin nominal → `149250`, tanpa elemen keluar layar.
+
+**Revisi DR-108 (Rama 15 Des: "semua orang yang perlu gua transfer dan nominalnya pokoknya dicantumkan").** Kartu kini
+juga memuat (1) **hutang ke owner** dari acara ini yang belum lunas — sisa per item dari `loadTalanganOwner` (data
+kartu Hutang-piutang owner, pelunasan menutup item paling lama dulu; owner bersaldo minus tidak ditampilkan), dengan
+nama talangannya ("Uang jalan Kuku", "Gojek backdrop"); (2) **pengeluaran lain** yang antre dibayar dari kas/bank
+Tetra saat settle (bukan uang jalan, kartu e-toll, atau talangan owner). Diuji: Febi dan Rifki → Adit Rp63.000 +
+Fahmi Rp117.250 (= uang jalan dari uang pribadi Fahmi di DB); National Sales Conference → Adit Rp400.000 (uang
+jalan 200rb + top up gopay 200rb). Baris pengeluaran lain baru diuji lewat unit test (belum ada antrean nyata).
