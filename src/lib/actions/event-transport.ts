@@ -33,6 +33,12 @@ const Schema = z.object({
 	 */
 	paid_from_titipan: z.boolean().nullish(),
 	/**
+	 * Sewa dibayar langsung dari rekening bank Tetra ini (bank_accounts.id,
+	 * account_kind 'bank') — saldo rekening berkurang saat settle, tanpa
+	 * hutang ke siapa pun (owner 15 Des 2026).
+	 */
+	paid_from_account_id: z.string().uuid().nullish(),
+	/**
 	 * Diganti langsung saat settle dari rekening Tetra ini (kode 1-1xx) —
 	 * tanpa hutang. Kosong = jadi hutang dulu ke owner.
 	 */
@@ -89,6 +95,17 @@ export async function saveEventTransport(
 		if (!v?.saldo_coa)
 			return { ok: false, error: "Mobil ini tidak punya saldo titipan" };
 		paidBy = encodePaidFromAccount(v.id as string);
+	}
+	if (rental && d.paid_from_account_id) {
+		const { data: acct } = await supabase
+			.from("bank_accounts")
+			.select("id")
+			.eq("id", d.paid_from_account_id)
+			.eq("account_kind", "bank")
+			.eq("is_active", true)
+			.maybeSingle();
+		if (!acct) return { ok: false, error: "Pilih rekening Tetra yang aktif" };
+		paidBy = encodePaidFromAccount(acct.id as string);
 	}
 	let reimburse: string | null = null;
 	if (paidBy?.startsWith(OWNER_PAYER_PREFIX) && d.reimburse_account) {

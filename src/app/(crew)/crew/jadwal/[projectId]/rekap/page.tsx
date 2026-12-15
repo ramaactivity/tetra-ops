@@ -154,7 +154,7 @@ export default async function CrewRekapPage({
 			cardIds.length
 				? admin
 						.from("bank_accounts")
-						.select("id, account_name")
+						.select("id, account_name, account_kind")
 						.in("id", cardIds)
 				: Promise.resolve({ data: [] }),
 			// Sewa yang dipotong dari saldo titipan pemilik mobil (acct:<id mobil>).
@@ -170,7 +170,11 @@ export default async function CrewRekapPage({
 	);
 	const kartuOf = new Map([
 		...(payerCards ?? []).map(
-			(c) => [c.id as string, `Kartu ${c.account_name}`] as const,
+			(c) =>
+				[
+					c.id as string,
+					`${c.account_kind === "emoney" ? "Kartu" : "Rekening"} ${c.account_name}`,
+				] as const,
 		),
 		...(payerCars ?? []).map(
 			(v) => [v.id as string, `Saldo titipan ${v.name}`] as const,

@@ -2320,3 +2320,19 @@ sitemap sudah 69 URL. Bing (sumber ChatGPT Search & Copilot) tidak dipantau sama
   halaman sitemap; ok bila ≥80%. Env `BING_WEBMASTER_KEY` (sama dengan website) dipasang ke Vercel lewat API.
 - Tidak mengirim ulang URL ke Bing/IndexNow tiap hari: website sudah mengabari IndexNow saat artikel terbit, dan
   kiriman berulang untuk URL yang tidak berubah tidak dianjurkan Bing.
+
+## DR-107: Sewa mobil bisa "Dibayar oleh" rekening Tetra langsung (Rama 15 Des 2026)
+
+**Masalah.** Pilihan "Dibayar oleh" di Transport & sewa mobil cuma nama owner (+ saldo titipan). Kosong = rekap
+mencatat `owner` (belum jelas siapa) → settle tidak membukukan sewa sama sekali (hanya info `owner_paid_total`),
+jadi sewa yang dibayar dari BCA Tetra hilang dari buku kecuali dicatat manual.
+
+**Keputusan.** Tambah chip per rekening bank aktif (`bank_accounts.account_kind='bank'`, kini "Rekening Bank BCA").
+Nilainya `acct:<bank_accounts.id>` di `events.transport_paid_by` + `crew_rekap.expense_paid_by.transport` — jalur
+yang sama dengan kartu e-toll: `paid_from_account_coa` → settle mengkredit 1-110 + penjaga saldo rekening, tanpa
+hutang ke owner/crew. Kas tunai & kartu e-toll sengaja tidak ditawarkan. Teks saat kosong kini menyebut "belum
+dipilih — tidak tercatat di buku". Label rekap crew/owner: "Rekening Bank BCA" (bukan "Kartu …").
+
+**Diuji** `tsc` + `next build` + `next start` + Chrome headless 1230 px & 390 px di rekap PRJ-20261212-1533: chip
+muncul, terpilih → teks "Dibayar langsung dari rekening Bank BCA…"; tidak disimpan (data event asli).
+`paid_from_account_coa('acct:<BCA>')` = 1-110. Simpan ke DB belum diuji di event nyata.

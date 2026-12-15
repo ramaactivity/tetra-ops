@@ -35,6 +35,7 @@ export async function loadTransportPlanProps(
 		{ data: lastRentals },
 		{ data: sameDay },
 		titipan,
+		{ data: rekening },
 	] = await Promise.all([
 		supabase
 			.from("transport_vehicles")
@@ -69,7 +70,16 @@ export async function loadTransportPlanProps(
 			.order("start_time"),
 		// Saldo titipan di pemilik mobil — pilihan "potong dari saldo titipan".
 		loadTitipanMobil(supabase, event.id),
+		// Rekening bank Tetra — pilihan "dibayar langsung dari rekening".
+		supabase
+			.from("bank_accounts")
+			.select("id, account_name")
+			.eq("account_kind", "bank")
+			.eq("is_active", true)
+			.order("coa_code"),
 	]);
+	const acctId = paidFromAccountId(event.transport_paid_by);
+	const rekeningIds = new Set((rekening ?? []).map((r) => r.id as string));
 
 	return {
 		eventId: event.id,
@@ -83,7 +93,8 @@ export async function loadTransportPlanProps(
 					: Number(event.transport_rental_cost),
 			notaUrl: event.transport_nota_url ?? null,
 			paidByOwnerId: ownerIdOfPayer(event.transport_paid_by),
-			paidFromTitipan: paidFromAccountId(event.transport_paid_by) !== null,
+			paidFromTitipan: acctId !== null && !rekeningIds.has(acctId),
+			paidFromAccountId: acctId && rekeningIds.has(acctId) ? acctId : null,
 			shareGroup: event.transport_share_group ?? null,
 		},
 		owners: (owners ?? []).map((o) => ({
@@ -92,6 +103,10 @@ export async function loadTransportPlanProps(
 		})),
 		vehicles: (vehicles ?? []).map((v) => v.name as string),
 		titipan,
+		rekening: (rekening ?? []).map((r) => ({
+			id: r.id as string,
+			name: r.account_name as string,
+		})),
 		lastPrices: (lastRentals ?? []).map((r) => ({
 			vehicle: (r.transport_vehicle as string | null) ?? null,
 			cost: Number(r.transport_rental_cost),

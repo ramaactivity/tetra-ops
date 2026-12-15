@@ -797,12 +797,22 @@ export default async function EventRekapPage({
 	// tampil di atas, lengkap dengan biaya lapangan sebelum rekap disetujui.
 	// Nama saldo Tetra yang membayar: kartu e-toll (bank_accounts) atau saldo
 	// titipan di pemilik mobil sewa (transport_vehicles, DR-092).
-	const { data: titipanCars } = await supabase
-		.from("transport_vehicles")
-		.select("id, name")
-		.not("saldo_coa", "is", null);
+	const [{ data: titipanCars }, { data: rekeningTetra }] = await Promise.all([
+		supabase
+			.from("transport_vehicles")
+			.select("id, name")
+			.not("saldo_coa", "is", null),
+		// Sewa mobil dibayar langsung dari rekening bank Tetra.
+		supabase
+			.from("bank_accounts")
+			.select("id, account_name")
+			.eq("account_kind", "bank"),
+	]);
 	const saldoName = new Map<string, string>([
 		...context.cards.map((c) => [c.id, `Kartu ${c.name}`] as const),
+		...(rekeningTetra ?? []).map(
+			(r) => [r.id as string, `Rekening ${r.account_name}`] as const,
+		),
 		...(titipanCars ?? []).map(
 			(v) => [v.id as string, `Saldo titipan ${v.name}`] as const,
 		),

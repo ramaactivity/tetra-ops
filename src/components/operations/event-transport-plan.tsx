@@ -10,6 +10,7 @@ import { MoneyInput } from "@/components/ui/form-fields";
 import { toast } from "@/components/ui/toaster";
 import { saveEventTransport } from "@/lib/actions/event-transport";
 import type { TitipanMobil } from "@/lib/events/titipan-sewa";
+import { encodePaidFromAccount, paidFromAccountId } from "@/lib/finance/emoney";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export function EventTransportPlan({
 	initial,
 	vehicles,
 	titipan = [],
+	rekening = [],
 	owners = [],
 	lastPrices = [],
 	locked = false,
@@ -50,12 +52,16 @@ export function EventTransportPlan({
 		paidByOwnerId?: string | null;
 		/** Sewa dipotong dari saldo titipan di pemilik mobil. */
 		paidFromTitipan?: boolean;
+		/** Sewa dibayar langsung dari rekening bank Tetra (bank_accounts.id). */
+		paidFromAccountId?: string | null;
 		/** Grup berbagi mobil (events.transport_share_group). */
 		shareGroup?: string | null;
 	};
 	vehicles: string[];
 	/** Mobil yang punya saldo titipan Tetra (mis. talangan servis). */
 	titipan?: TitipanMobil[];
+	/** Rekening bank Tetra aktif — pilihan "dibayar langsung dari rekening". */
+	rekening?: Array<{ id: string; name: string }>;
 	/** Owner aktif — pilihan "Dibayar oleh". */
 	owners?: Array<{ id: string; name: string }>;
 	/** Harga sewa acara-acara sebelumnya, terbaru dulu — dasar saran harga. */
@@ -96,9 +102,12 @@ export function EventTransportPlan({
 		);
 	const perEvent = Math.ceil(cost / (shareIds.length + 1));
 	const [nota, setNota] = useState<string | null>(initial.notaUrl);
+	// Nilai pilihan: TITIPAN | "acct:<rekening>" | users.id owner.
 	const paidInit = initial.paidFromTitipan
 		? TITIPAN
-		: (initial.paidByOwnerId ?? null);
+		: initial.paidFromAccountId
+			? encodePaidFromAccount(initial.paidFromAccountId)
+			: (initial.paidByOwnerId ?? null);
 	const [paidByRaw, setPaidBy] = useState<string | null>(paidInit);
 	const titipanMobil = titipan.find(
 		(t) => t.vehicle.toLowerCase() === vehicle.trim().toLowerCase(),
@@ -107,8 +116,12 @@ export function EventTransportPlan({
 	const paidBy = paidByRaw === TITIPAN && !titipanMobil ? null : paidByRaw;
 	const pakaiTitipan = paidBy === TITIPAN && titipanMobil !== undefined;
 	const sisaTitipan = titipanMobil ? titipanMobil.saldo - cost : 0;
+	const rekeningId = paidFromAccountId(paidBy);
 	const ownerName = (id: string | null | undefined) =>
 		owners.find((o) => o.id === id)?.name;
+	const rekeningName = (id: string | null | undefined) =>
+		rekening.find((r) => r.id === id)?.name;
+	const rekeningInit = rekeningName(initial.paidFromAccountId);
 	// Saran harga: harga terakhir mobil yang sama, kalau belum pernah →
 	// harga sewa terakhir apa pun. Tetap bisa diubah.
 	const saranHarga = (v: string) =>
@@ -143,8 +156,9 @@ export function EventTransportPlan({
 				vehicle,
 				rental_cost: cost > 0 ? cost : null,
 				nota_url: nota,
-				paid_by_owner_id: pakaiTitipan ? null : paidBy,
+				paid_by_owner_id: pakaiTitipan || rekeningId ? null : paidBy,
 				paid_from_titipan: pakaiTitipan,
+				paid_from_account_id: rekeningId,
 				// Dibayar owner = selalu jadi hutang Tetra ke owner itu (owner
 				// 15 Nov: pilihan "diganti langsung saat settle" bikin bingung).
 				reimburse_account: null,
@@ -180,6 +194,8 @@ export function EventTransportPlan({
 				) : null}
 				{initial.mode === "rental" && initial.paidFromTitipan ? (
 					<span>· dipotong dari saldo titipan</span>
+				) : initial.mode === "rental" && rekeningInit ? (
+					<span>· dibayar dari rekening {rekeningInit}</span>
 				) : initial.mode === "rental" && ownerName(initial.paidByOwnerId) ? (
 					<span>· dibayar {ownerName(initial.paidByOwnerId)}</span>
 				) : null}
@@ -207,9 +223,11 @@ export function EventTransportPlan({
 							: null,
 						initial.paidFromTitipan
 							? "dipotong dari saldo titipan"
-							: ownerName(initial.paidByOwnerId)
-								? `dibayar ${ownerName(initial.paidByOwnerId)}`
-								: "pembayar belum dipilih",
+							: rekeningInit
+								? `dibayar dari rekening ${rekeningInit}`
+								: ownerName(initial.paidByOwnerId)
+									? `dibayar ${ownerName(initial.paidByOwnerId)}`
+									: "pembayar belum dipilih",
 						initial.notaUrl ? "ada nota" : null,
 					]
 						.filter(Boolean)
@@ -380,7 +398,7 @@ export function EventTransportPlan({
 						value={nota}
 						onChange={setNota}
 					/>
-					{(owners.length > 0 || titipanMobil) && (
+					{(owners.length > 0 || rekening.length > 0 || titipanMobil) && (
 						<div className="space-y-1">
 							<span className="block text-[12px] font-medium text-muted-foreground">
 								Dibayar oleh
@@ -404,6 +422,25 @@ export function EventTransportPlan({
 										</span>
 									</button>
 								) : null}
+								{rekening.map((r) => {
+									const v = encodePaidFromAccount(r.id);
+									return (
+										<button
+											key={r.id}
+											type="button"
+											aria-pressed={paidBy === v}
+											onClick={() => setPaidBy(paidBy === v ? null : v)}
+											className={cn(
+												"h-8 rounded-full border px-3 text-[13px] font-medium transition-colors",
+												paidBy === v
+													? "border-[#059669] bg-[#059669] text-white"
+													: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+											)}
+										>
+											Rekening {r.name}
+										</button>
+									);
+								})}
 								{owners.map((o) => (
 									<button
 										key={o.id}
@@ -459,8 +496,10 @@ export function EventTransportPlan({
 									. Tidak ada hutang ke owner.
 								</>
 							)
+						) : rekeningId ? (
+							`Dibayar langsung dari rekening ${rekeningName(rekeningId) ?? "Tetra"} — saldonya berkurang saat event di-settle. Tidak ada hutang ke owner.`
 						) : !paidBy ? (
-							"Dibayar owner — pilih siapa supaya otomatis jadi hutang ke owner itu."
+							"Belum dipilih — tidak tercatat di buku. Pilih rekening Tetra kalau dibayar langsung dari rekening, atau owner yang bayar supaya jadi hutang ke owner itu."
 						) : (
 							`${ownerName(paidBy)} bayar dulu ke pemilik mobil — jadi hutang Tetra ke ${ownerName(paidBy)}, langsung muncul di kartu Hutang-piutang owner & bisa dilunasi kapan saja.`
 						)}{" "}
