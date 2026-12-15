@@ -2362,3 +2362,14 @@ nama talangannya ("Uang jalan Kuku", "Gojek backdrop"); (2) **pengeluaran lain**
 Tetra saat settle (bukan uang jalan, kartu e-toll, atau talangan owner). Diuji: Febi dan Rifki → Adit Rp63.000 +
 Fahmi Rp117.250 (= uang jalan dari uang pribadi Fahmi di DB); National Sales Conference → Adit Rp400.000 (uang
 jalan 200rb + top up gopay 200rb). Baris pengeluaran lain baru diuji lewat unit test (belum ada antrean nyata).
+
+## DR-109: "Untuk apa" wajib di Pemasukan / pengeluaran lain (Rama 15 Des 2026)
+
+**Masalah.** National Sales Conference: Adit mencatat "top up gopay kukuh" Rp200.000 (talangan owner, transport
+online) di kartu Pemasukan/pengeluaran lain, padahal top up itu sudah dilaporkan Kuku sebagai uang jalan (bukti
+screenshot GoPay Top Up Rp200.000 via BCA VA yang sama) → hutang ke Adit & biaya transport tercatat dua kali.
+
+**Keputusan.** Kolom keterangan jadi **"Untuk apa"** dan wajib (min. 5 huruf) di form dan di server
+(`queueEventExpense` zod); di bawahnya pengingat "Uang jalan / top up GoPay ke crew dicatat di kartu Uang jalan
+crew, bukan di sini". "Catat semua" biaya rekap tidak terpengaruh (keterangan terisi otomatis). Diuji Chrome headless
+390 px: kosong / 3 huruf → tombol Catat transaksi mati; "Gojek kirim backdrop" → aktif (tidak disimpan).

@@ -56,7 +56,13 @@ const ExpenseSchema = z.object({
 	direction: z.enum(["masuk", "keluar"]),
 	category_id: z.string().trim().min(1).max(40),
 	amount: z.coerce.number().int().positive().max(500_000_000),
-	note: z.string().trim().max(300).nullish(),
+	// Wajib (Rama 15 Des 2026): "top up gopay kukuh" tanpa konteks ternyata
+	// uang jalan yang sudah dicatat → dobel. Harus jelas untuk apa.
+	note: z
+		.string({ error: "Isi keterangan untuk apa" })
+		.trim()
+		.min(5, "Isi keterangan untuk apa (minimal 5 huruf)")
+		.max(300),
 	// Kode akun (1-101) ATAU sumber "uj:<uuid>" / "owner:<uuid>" (39–42 karakter).
 	account_code: z.string().trim().min(2).max(60),
 	proof_url: z.string().trim().max(2000).nullish(),
@@ -210,7 +216,7 @@ export async function queueEventExpense(input: {
 		kind: "expense",
 		direction: parsed.data.direction,
 		category_id: parsed.data.category_id,
-		note: parsed.data.note ?? null,
+		note: parsed.data.note,
 		amount: parsed.data.amount,
 		account_code: uj.account_code,
 		proof_url: parsed.data.proof_url ?? null,

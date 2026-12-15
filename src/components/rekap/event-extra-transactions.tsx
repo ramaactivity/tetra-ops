@@ -289,6 +289,10 @@ export function EventExtraTransactions({
 			toast.error("Pilih rekening dulu");
 			return;
 		}
+		if (note.trim().length < 5) {
+			toast.error("Isi keterangan untuk apa dulu");
+			return;
+		}
 		startTransition(async () => {
 			const res = await queueEventExpense({
 				event_id: eventId,
@@ -296,7 +300,7 @@ export function EventExtraTransactions({
 				direction: direction === "masuk" ? "masuk" : "keluar",
 				category_id: categoryId,
 				amount,
-				note: note.trim() || null,
+				note: note.trim(),
 				account_code: account,
 				proof_url: proofUrl,
 			});
@@ -702,15 +706,24 @@ export function EventExtraTransactions({
 						</div>
 						<div className="space-y-1">
 							<span className="block text-xs font-medium text-muted-foreground">
-								Keterangan (opsional)
+								Untuk apa <span className="text-destructive">*</span>
 							</span>
 							<input
 								type="text"
 								value={note}
 								onChange={(e) => setNote(e.target.value)}
+								required
+								minLength={5}
+								maxLength={300}
 								placeholder="Mis. ganti frame klien yang pecah"
 								className="h-9 w-full rounded-[10px] border border-border-default bg-card px-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 							/>
+							{direction === "keluar" && (
+								<p className="text-[11.5px] leading-snug text-muted-foreground">
+									Uang jalan / top up GoPay ke crew dicatat di kartu Uang jalan
+									crew, bukan di sini — biar tidak dobel.
+								</p>
+							)}
 						</div>
 						<div className="space-y-1">
 							<span className="block text-xs font-medium text-muted-foreground">
@@ -770,7 +783,9 @@ export function EventExtraTransactions({
 						<Button
 							type="button"
 							onClick={handleSave}
-							disabled={pending || amount <= 0 || insufficient}
+							disabled={
+								pending || amount <= 0 || insufficient || note.trim().length < 5
+							}
 							className="gap-2"
 						>
 							{pending ? (
