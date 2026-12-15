@@ -28,6 +28,8 @@ export async function loadDaftarTransfer(
 		sales: SalesCommissionState;
 		/** Hutang-piutang owner (loadTalanganOwner) — semua acara. */
 		talangan: TalanganOwnerSaldo[];
+		/** feeSudahSekalian — fee yang sudah ditransfer sekalian di acara lain. */
+		sekalian: Record<string, string>;
 		/** Antrean settle acara ini yang belum diposting (loadUangJalanPanel). */
 		queued: QueuedEntry[];
 		event: {
@@ -48,19 +50,27 @@ export async function loadDaftarTransfer(
 		event.transport_mode === "rental"
 			? paidFromAccountId(event.transport_paid_by)
 			: null;
-	// Hutang ke owner dari acara ini yang belum lunas. Owner yang saldonya
-	// minus (dia yang berutang ke Tetra) tidak ditransfer apa-apa.
+	// Hutang ke owner dari acara ini. Sisa dari rincian terbuka (pelunasan
+	// menutup yang paling lama dulu); sudah lunas → tetap tampil "Sudah". Owner
+	// yang saldonya minus (dia yang berutang ke Tetra) tidak ditransfer apa-apa.
 	const owners = input.talangan
-		.filter((o) => o.saldo > 0)
 		.map((o) => {
-			const items = o.rincian.filter((r) => r.projectId === event.project_id);
+			const semua = (o.hutang ?? []).filter(
+				(r) => r.projectId === event.project_id,
+			);
+			const terbuka =
+				o.saldo > 0
+					? o.rincian.filter((r) => r.projectId === event.project_id)
+					: [];
+			const sisa = terbuka.reduce((t, r) => t + r.sisa, 0);
 			return {
 				id: o.id,
 				name: o.name,
-				sisa: items.reduce((t, r) => t + r.sisa, 0),
+				sisa,
+				total: semua.reduce((t, r) => t + r.amount, 0),
 				// "Uang jalan Kuku — Febi dan Rifki" → "Uang jalan Kuku": nama acara
 				// sudah jelas di halaman ini.
-				items: items.map((r) => {
+				items: (sisa > 0 ? terbuka : semua).map((r) => {
 					const akhir = event.client_name ? ` — ${event.client_name}` : null;
 					const l =
 						akhir && r.label.includes(akhir)
@@ -70,7 +80,7 @@ export async function loadDaftarTransfer(
 				}),
 			};
 		})
-		.filter((o) => o.sisa > 0);
+		.filter((o) => o.sisa > 0 || o.total > 0);
 	const userIds = [
 		...new Set(
 			[
@@ -81,18 +91,10 @@ export async function loadDaftarTransfer(
 			].filter((x): x is string => !!x),
 		),
 	];
-	const gabIds = [
-		...new Set(
-			input.crew
-				.filter((r) => !r.is_paid && r.fee_gabungan)
-				.map((r) => r.fee_gabungan as string),
-		),
-	];
 	const [
 		{ data: users },
 		{ data: rekening },
 		{ data: shared },
-		{ data: gabLunas },
 	] = await Promise.all([
 		userIds.length
 			? supabase.from("users").select("id, bank_account").in("id", userIds)
@@ -114,32 +116,7 @@ export async function loadDaftarTransfer(
 					.neq("id", event.id)
 					.is("deleted_at", null)
 			: Promise.resolve({ data: [] }),
-		// Transfer sekalian (DR-072) yang sudah dibayar di acara lain.
-		gabIds.length
-			? supabase
-					.from("crew_assignments")
-					.select("fee_gabungan, events!inner(client_name)")
-					.in("fee_gabungan", gabIds)
-					.eq("is_paid", true)
-					.neq("event_id", event.id)
-			: Promise.resolve({ data: [] }),
 	]);
-	const lunasDi = new Map(
-		(gabLunas ?? []).map((g) => {
-			const ev = g.events as unknown as { client_name: string | null };
-			return [g.fee_gabungan as string, ev?.client_name ?? "acara lain"];
-		}),
-	);
-	const sekalian = Object.fromEntries(
-		input.crew
-			.filter(
-				(r) => !r.is_paid && r.fee_gabungan && lunasDi.has(r.fee_gabungan),
-			)
-			.map((r) => [
-				r.assignment_id,
-				lunasDi.get(r.fee_gabungan as string) as string,
-			]),
-	);
 
 	const rekeningOf = new Map(
 		(users ?? []).map((u) => [
@@ -153,7 +130,7 @@ export async function loadDaftarTransfer(
 
 	return susunDaftarTransfer({
 		crew: input.crew,
-		sekalian,
+		sekalian: input.sekalian,
 		uangJalanSisa: input.uangJalanSisa,
 		byCrew: input.byCrew,
 		partner: input.partner,

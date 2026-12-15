@@ -69,7 +69,7 @@ import { formatRupiah } from "@/lib/format";
 import { EXTEND_NAMES, extendAddonFor } from "@/lib/portal/core";
 import { loadDaftarTransfer } from "@/lib/rekap/daftar-transfer";
 import { catatPrefill, rekapExpenseItems } from "@/lib/rekap/expense-items";
-import { loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
+import { feeSudahSekalian, loadFeeSekalian } from "@/lib/rekap/fee-sekalian";
 import { cekKesiapan } from "@/lib/rekap/kesiapan";
 import {
 	potongFee,
@@ -349,6 +349,7 @@ export default async function EventRekapPage({
 		ledger: ujLedger,
 		owners: ujOwnerOptions,
 		talangan: talanganOwner,
+		talanganSemua,
 		penerima: ujPenerima,
 		pemegang: ujPemegang,
 		sudahPotong: ujSudahPotong,
@@ -731,10 +732,21 @@ export default async function EventRekapPage({
 		0,
 	);
 
+	// Fee yang sudah ikut transfer sekalian di acara lain → dikunci & "Sudah".
+	const feeLunasSekalian = await feeSudahSekalian(
+		supabase,
+		event.id as string,
+		crewFeeRows.map((r) => ({
+			id: r.assignment_id,
+			fee_gabungan: r.fee_gabungan,
+			is_paid: r.is_paid,
+		})),
+	);
 	// Kartu "Yang perlu ditransfer" — angka dari state kartu Fee crew/Komisi.
 	const daftarTransfer = rekap
 		? await loadDaftarTransfer(supabase, {
 				crew: crewFeeRows,
+				sekalian: feeLunasSekalian,
 				uangJalanSisa,
 				byCrew: fieldExpenseBreakdown?.byCrew,
 				partner: partnerCommission,
@@ -743,7 +755,7 @@ export default async function EventRekapPage({
 						? ((event.referrer_user_id as string | null) ?? null)
 						: null,
 				sales: salesCommissionState,
-				talangan: talanganOwner,
+				talangan: talanganSemua,
 				queued: queuedEntries,
 				event: event as Parameters<typeof loadDaftarTransfer>[1]["event"],
 				isSettled,
@@ -1190,6 +1202,7 @@ export default async function EventRekapPage({
 						eventId={event.id as string}
 						projectId={projectId}
 						rows={crewFeeRows}
+						terkunci={feeLunasSekalian}
 						fieldExpenseBreakdown={fieldExpenseBreakdown}
 						uangJalanDiberi={uangJalanDiberi}
 						uangJalanSisa={uangJalanSisa}

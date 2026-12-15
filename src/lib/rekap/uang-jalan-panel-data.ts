@@ -12,7 +12,7 @@ import {
 	talanganPerCrew,
 } from "@/lib/rekap/reimbursement";
 import { pegangRekeningTetra, saldoUangJalan } from "@/lib/rekap/uang-jalan";
-import { loadTalanganOwner } from "@/lib/rekap/uang-jalan-db";
+import { loadTalanganOwner, talanganAktif } from "@/lib/rekap/uang-jalan-db";
 
 /**
  * Data uang lapangan acara — panel "Uang jalan crew" (DR-049) + "Pemasukan /
@@ -28,7 +28,7 @@ export async function loadUangJalanPanel(
 		cashAccounts,
 		{ data: ujRows },
 		{ data: ujOwners },
-		talangan,
+		talanganSemua,
 		{ data: bankHolders },
 		{ data: queueRows },
 		{ data: rekap },
@@ -49,7 +49,7 @@ export async function loadUangJalanPanel(
 			.eq("role", "owner")
 			.eq("is_active", true)
 			.order("full_name"),
-		loadTalanganOwner(db),
+		loadTalanganOwner(db, { semua: true }),
 		// Pemegang rekening bank Tetra → bawaan "Rek. Tetra"; owner lain → uang
 		// pribadi (aturan owner 14 Nov 2026).
 		db
@@ -169,11 +169,14 @@ export async function loadUangJalanPanel(
 					kembaliBukti: rekap.uj_kembali_bukti_url as string | null,
 				}
 			: null;
+	const talangan = talanganSemua.filter(talanganAktif);
 	return {
 		cashAccounts,
 		ledger,
 		owners,
 		talangan,
+		/** Termasuk owner yang hutangnya sudah lunas (kartu "Yang perlu ditransfer"). */
+		talanganSemua,
 		queued,
 		queuedEntries,
 		extraTxnRows,

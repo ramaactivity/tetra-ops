@@ -8,6 +8,7 @@ import { bagiRata } from "@/lib/events/transport-share";
 import { insufficientBalanceError } from "@/lib/finance/balance-guard";
 import {
 	alasanBelumBisaBayar,
+	feeSudahSekalian,
 	hitungBayarFee,
 	labelTanggal,
 	teksGabungan,
@@ -84,7 +85,9 @@ export async function saveCrewFees(
 	const ids = parsed.data.rows.map((r) => r.assignment_id);
 	const { data: existing, error: fetchErr } = await supabase
 		.from("crew_assignments")
-		.select("id, event_id, payment_proof_urls")
+		.select(
+			"id, event_id, payment_proof_urls, fee_gabungan, is_paid, fee_amount, bonus_amount, reimbursement_amount, payment_admin_fee",
+		)
 		.in("id", ids);
 	if (fetchErr) return { ok: false, error: fetchErr.message };
 
@@ -94,6 +97,26 @@ export async function saveCrewFees(
 			ok: false,
 			error: "Salah satu crew_assignment tidak match event_id",
 		};
+	}
+
+	// Fee yang sudah ditransfer sekalian di acara lain dikunci (angkanya harus
+	// sama dengan yang ditransfer; bukunya menyusul saat settle).
+	const kunci = await feeSudahSekalian(supabase, eventId, existing ?? []);
+	for (const row of parsed.data.rows) {
+		const di = kunci[row.assignment_id];
+		const lama = (existing ?? []).find((e) => e.id === row.assignment_id);
+		if (!di || !lama) continue;
+		const sama = (a: unknown, b: unknown) => Number(a ?? 0) === Number(b ?? 0);
+		if (
+			!sama(row.fee_amount, lama.fee_amount) ||
+			!sama(row.bonus_amount, lama.bonus_amount) ||
+			!sama(row.reimbursement_amount, lama.reimbursement_amount) ||
+			!sama(row.payment_admin_fee, lama.payment_admin_fee)
+		)
+			return {
+				ok: false,
+				error: `Fee ini sudah ditransfer sekalian di ${di} — tidak bisa diubah. Batalkan dulu pembayarannya di acara itu kalau memang salah.`,
+			};
 	}
 
 	// Each row updates a distinct crew_assignment, so run the updates

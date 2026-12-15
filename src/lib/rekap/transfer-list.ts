@@ -56,7 +56,14 @@ export function susunDaftarTransfer(input: {
 	 * Hutang Tetra ke owner yang BELUM lunas dari acara ini (sisa per item dari
 	 * kartu Hutang-piutang owner — pelunasan menutup item paling lama dulu).
 	 */
-	owners?: Array<{ id: string; name: string; sisa: number; items: string[] }>;
+	owners?: Array<{
+		id: string;
+		name: string;
+		sisa: number;
+		/** Total hutang acara ini (termasuk yang sudah dilunasi). */
+		total?: number;
+		items: string[];
+	}>;
 	/** Pengeluaran lain yang antre dibayar dari kas/bank Tetra saat settle. */
 	lain?: Array<{ id: string; name: string; amount: number }>;
 	/**
@@ -148,14 +155,14 @@ export function susunDaftarTransfer(input: {
 		});
 
 	for (const o of input.owners ?? [])
-		if (o.sisa > 0)
+		if (o.sisa > 0 || (o.total ?? 0) > 0)
 			rows.push({
 				key: `owner:${o.id}`,
 				name: o.name,
 				what: `Hutang ke owner · ${o.items.join(", ")}`,
-				amount: o.sisa,
+				amount: o.sisa > 0 ? o.sisa : (o.total ?? 0),
 				rekening: input.rekeningOf(o.id),
-				paid: false,
+				paid: o.sisa <= 0,
 			});
 
 	for (const l of input.lain ?? [])

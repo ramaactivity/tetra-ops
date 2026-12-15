@@ -2408,3 +2408,9 @@ gabungan: fee crew yang `fee_gabungan`-nya sudah dibayar di acara lain tampil **
 <acara> · tercatat saat settle"), dan sewa mobil bareng (DR-069) tampil **Sudah** kalau acara lain di grup mobilnya sudah
 di-settle (kartu acara itu sudah menulis total semua acara). Sebelumnya Primera Wedding menampilkan Kuku 200rb, Fikri
 150rb, dan sewa 250rb sebagai "Belum" padahal sudah ditransfer bersama Febi dan Rifki → risiko transfer dobel.
+**DR-108 revisi 3 (Rama 15 Des).** (a) Hutang ke owner acara ini yang sudah dilunasi di halaman Hutang tetap tampil
+**Sudah** (dulu barisnya hilang): `loadTalanganOwner(db, { semua: true })` + field `hutang` (semua item, termasuk
+lunas); kartu Hutang-piutang tetap memakai filter `talanganAktif`. (b) "ini masih bisa di edit harusnya ke lock" — fee
+crew yang sudah ikut Transfer sekalian dan dibayar di acara lain (`feeSudahSekalian`, satu sumber untuk kartu transfer,
+form Fee crew, dan `saveCrewFees`) **dikunci**: field fee/bonus/reimburse/catatan/bukti/admin baca-saja + keterangan
+"Sudah ditransfer sekalian di <acara>"; server menolak perubahan angka. Batal bayar di acara itu → kunci lepas sendiri.

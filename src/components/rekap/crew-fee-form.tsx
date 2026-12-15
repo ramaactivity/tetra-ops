@@ -133,6 +133,12 @@ type Props = {
 	submittedByUserId?: string | null;
 	readOnly?: boolean;
 	/**
+	 * Fee yang sudah ikut "Transfer sekalian" di acara lain (feeSudahSekalian):
+	 * assignment_id → nama acara. Dikunci supaya tetap sama dengan yang
+	 * ditransfer; bukunya menyusul saat settle.
+	 */
+	terkunci?: Record<string, string>;
+	/**
 	 * Ada kartu e-toll/e-money terdaftar? Kalau belum, owner tidak punya cara
 	 * menandai "dibayar pakai kartu" dan biayanya terpaksa jatuh ke "dibayar
 	 * owner" — jadi di sinilah jalan keluarnya ditunjukkan.
@@ -180,6 +186,7 @@ export function CrewFeeForm({
 	fieldExpenseBreakdown,
 	submittedByUserId,
 	readOnly = false,
+	terkunci,
 	hasEmoneyCard = false,
 	payerOptions,
 	allowPayment = false,
@@ -637,7 +644,7 @@ export function CrewFeeForm({
 											</p>
 											{row &&
 												sisa > 0 &&
-												(readOnly ? (
+												(readOnly || terkunci?.[row.assignment_id] ? (
 													<p>
 														{bonusSel
 															? `Jadi bonus ${first}.`
@@ -827,6 +834,8 @@ export function CrewFeeForm({
 				{rows.map((row) => {
 					const total = rowTotal(row);
 					const holder = ujHolderOf(row.user_id);
+					const sekalianDi = terkunci?.[row.assignment_id];
+					const ro = readOnly || Boolean(sekalianDi);
 					return (
 						<div
 							key={row.assignment_id}
@@ -888,12 +897,19 @@ export function CrewFeeForm({
 								</div>
 							</div>
 
+							{sekalianDi && (
+								<p className="mb-3 rounded-xl bg-emerald-500/10 px-3 py-2 text-[12.5px] text-emerald-800 dark:text-emerald-300">
+									Sudah ditransfer sekalian di {sekalianDi}. Fee dikunci supaya
+									sama dengan yang ditransfer; tercatat lunas saat acara ini
+									di-settle.
+								</p>
+							)}
 							<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 								<FeeField
 									label="Base fee"
 									value={row.fee_amount}
 									onChange={(v) => update(row.assignment_id, { fee_amount: v })}
-									readOnly={readOnly}
+									readOnly={ro}
 								/>
 								<FeeField
 									label="Bonus"
@@ -901,7 +917,7 @@ export function CrewFeeForm({
 									onChange={(v) =>
 										update(row.assignment_id, { bonus_amount: v })
 									}
-									readOnly={readOnly}
+									readOnly={ro}
 								/>
 								<FeeField
 									label="Reimbursement"
@@ -909,7 +925,7 @@ export function CrewFeeForm({
 									onChange={(v) =>
 										update(row.assignment_id, { reimbursement_amount: v })
 									}
-									readOnly={readOnly || Boolean(holder)}
+									readOnly={ro || Boolean(holder)}
 								/>
 								{/* Settle selalu menyamakan reimbursement crew yang belum
 								    dibayar dengan talangannya di rekap — isi manual cuma
@@ -927,7 +943,7 @@ export function CrewFeeForm({
 										)}
 									</p>
 								)}
-								{!readOnly &&
+								{!ro &&
 									!holder &&
 									fieldExpenseBreakdown &&
 									row.user_id &&
@@ -971,7 +987,7 @@ export function CrewFeeForm({
 											})
 										}
 										placeholder="Mis. Transfer BCA 2026-05-20"
-										disabled={readOnly}
+										disabled={ro}
 									/>
 								</div>
 								<PaymentProofUpload
@@ -984,9 +1000,9 @@ export function CrewFeeForm({
 											payment_proof_labels: labels,
 										})
 									}
-									readOnly={readOnly}
+									readOnly={ro}
 								/>
-								{!readOnly && (
+								{!ro && (
 									<div className="md:col-span-2">
 										<span className="mb-1 block text-xs font-medium text-muted-foreground">
 											Biaya admin bank ke rekening {row.user_full_name}{" "}
@@ -1030,7 +1046,7 @@ export function CrewFeeForm({
 								)}
 							</div>
 
-							{!allowPayment && !readOnly && gab[row.assignment_id] && (
+							{!allowPayment && !ro && gab[row.assignment_id] && (
 								<div className="mt-3 space-y-2 rounded-xl border border-border-default bg-surface-1 p-3">
 									<PemberitahuanGabungan
 										crewName={row.user_full_name}

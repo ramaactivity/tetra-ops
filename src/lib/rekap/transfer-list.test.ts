@@ -135,3 +135,30 @@ test("sewa mobil bareng: acara lain sudah settle → Sudah di sini, tidak ditran
 	assert.equal(s?.paid, true);
 	assert.match(s?.what ?? "", /sudah dibayar di Febi dan Rifki/);
 });
+
+test("hutang ke owner sudah dilunasi di halaman Hutang → tetap tampil Sudah", () => {
+	const rows = susunDaftarTransfer({
+		...base,
+		crew: [],
+		owners: [
+			{
+				id: "o1",
+				name: "Fahmi",
+				sisa: 0,
+				total: 82_000,
+				items: ["Uang jalan Kuku"],
+			},
+			{
+				id: "o2",
+				name: "Adit",
+				sisa: 63_000,
+				total: 63_000,
+				items: ["Gojek backdrop"],
+			},
+		],
+	});
+	const f = rows.find((r) => r.key === "owner:o1");
+	assert.equal(f?.paid, true);
+	assert.equal(f?.amount, 82_000);
+	assert.equal(rows.find((r) => r.key === "owner:o2")?.paid, false);
+});

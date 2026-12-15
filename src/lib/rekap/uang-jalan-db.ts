@@ -38,6 +38,8 @@ export type TalanganOwnerSaldo = {
 	 * saldo < 0: piutang owner ke Tetra), paling lama dulu.
 	 */
 	rincian: Array<TalanganItem & { sisa: number }>;
+	/** Semua hutang Tetra ke owner ini (termasuk yang sudah lunas). */
+	hutang: TalanganItem[];
 	/** Pelunasan terakhir (bayar/terima, belum dibatalkan) — untuk tombol batal. */
 	riwayat: Array<{
 		id: string;
@@ -103,7 +105,19 @@ export async function loadAntreTalangan(db: Db) {
  * Owner yang saldonya nol tetap tampil 7 hari setelah pembayaran terakhir
  * supaya pelunasan yang salah masih bisa dibatalkan.
  */
-export async function loadTalanganOwner(db: Db): Promise<TalanganOwnerSaldo[]> {
+/** Owner yang tampil di kartu Hutang-piutang: masih ada saldo, atau baru bayar (7 hari). */
+export function talanganAktif(o: TalanganOwnerSaldo): boolean {
+	const recent = Date.now() - 7 * 86_400_000;
+	return (
+		o.saldo !== 0 || o.riwayat.some((r) => Date.parse(r.created_at) > recent)
+	);
+}
+
+export async function loadTalanganOwner(
+	db: Db,
+	/** semua: owner yang saldonya 0 tetap ikut (kartu transfer menandai "Sudah"). */
+	opts: { semua?: boolean } = {},
+): Promise<TalanganOwnerSaldo[]> {
 	const [uj, ledger, owners, antre] = await Promise.all([
 		db
 			.from("uang_jalan")
@@ -153,7 +167,6 @@ export async function loadTalanganOwner(db: Db): Promise<TalanganOwnerSaldo[]> {
 	);
 	const tgl = (iso: string, ev: EvRef) => ev?.event_date ?? iso.slice(0, 10);
 	const acara = (ev: EvRef) => (ev?.client_name ? ` — ${ev.client_name}` : "");
-	const recent = Date.now() - 7 * 86_400_000;
 	return [...saldo.entries()]
 		.map(([id, v]) => {
 			// H = Tetra berutang ke owner, P = owner berutang ke Tetra. Keduanya
@@ -219,6 +232,7 @@ export async function loadTalanganOwner(db: Db): Promise<TalanganOwnerSaldo[]> {
 				name: nameOf.get(id) ?? "Owner",
 				saldo: Math.round(v),
 				rincian,
+				hutang: H,
 				riwayat: pays.slice(0, 5).map((b) => ({
 					id: b.id,
 					direction: b.direction as "bayar" | "terima",
@@ -228,11 +242,7 @@ export async function loadTalanganOwner(db: Db): Promise<TalanganOwnerSaldo[]> {
 				})),
 			};
 		})
-		.filter(
-			(o) =>
-				o.saldo !== 0 ||
-				o.riwayat.some((r) => Date.parse(r.created_at) > recent),
-		)
+		.filter((o) => opts.semua || talanganAktif(o))
 		.sort((a, b) => b.saldo - a.saldo);
 }
 

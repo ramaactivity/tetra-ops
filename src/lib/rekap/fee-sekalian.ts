@@ -7,6 +7,47 @@ import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
 import { loadUangJalanPanel } from "@/lib/rekap/uang-jalan-panel-data";
 
 /**
+ * Fee yang sudah ikut "Transfer sekalian" (DR-072) dan transfernya sudah
+ * dibayar di acara lain: uangnya sudah keluar, bukunya menyusul saat acara ini
+ * di-settle — fee-nya dikunci supaya tetap sama dengan yang ditransfer.
+ * assignment_id → nama acara tempat transfernya. Batal bayar di acara itu →
+ * kunci lepas sendiri.
+ */
+export async function feeSudahSekalian(
+	db: SupabaseClient,
+	eventId: string,
+	rows: Array<{ id: string; fee_gabungan?: string | null; is_paid?: boolean }>,
+): Promise<Record<string, string>> {
+	const ids = [
+		...new Set(
+			rows
+				.filter((r) => !r.is_paid && r.fee_gabungan)
+				.map((r) => r.fee_gabungan as string),
+		),
+	];
+	if (!ids.length) return {};
+	const { data, error } = await db
+		.from("crew_assignments")
+		.select("fee_gabungan, events!inner(client_name)")
+		.in("fee_gabungan", ids)
+		.eq("is_paid", true)
+		.neq("event_id", eventId);
+	if (error) throw new Error(`fee sekalian: ${error.message}`);
+	const lunasDi = new Map(
+		(data ?? []).map((g) => [
+			g.fee_gabungan as string,
+			(g.events as unknown as { client_name: string | null })?.client_name ??
+				"acara lain",
+		]),
+	);
+	return Object.fromEntries(
+		rows
+			.filter((r) => !r.is_paid && r.fee_gabungan && lunasDi.has(r.fee_gabungan))
+			.map((r) => [r.id, lunasDi.get(r.fee_gabungan as string) as string]),
+	);
+}
+
+/**
  * Fee crew baru boleh dibayar kalau sudah ter-akrual ke 2-100 Hutang Crew:
  * event di-settle DI BUKU SEKARANG (punya settlement, closed_at ≥ finance
  * cutoff, belum di-reopen). Event lama pre-cutoff tidak punya akrual 2-100 —
