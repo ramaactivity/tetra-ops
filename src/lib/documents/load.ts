@@ -170,7 +170,7 @@ export async function buildPdfContext(
 	const payments =
 		event && doc.event_id ? await loadPaymentLines(supabase, doc.event_id) : [];
 
-	// Referensi dokumen turunan (kwitansi, nota, BAST) = invoice aktif event.
+	// Referensi dokumen turunan (kuitansi, nota, BAST) = invoice aktif event.
 	const invoiceNumber =
 		doc.event_id && doc.doc_type !== "invoice" && doc.doc_type !== "quotation"
 			? ((

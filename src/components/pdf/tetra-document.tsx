@@ -2,7 +2,7 @@
  * Satu komponen PDF untuk semua dokumen klien — gaya Swiss. Varian per
  * `docType`:
  *   quotation / invoice / nota_lunas → tabel harga + total + angka besar
- *   receipt                          → kwitansi satu pembayaran (terbilang)
+ *   receipt                          → kuitansi satu pembayaran (terbilang)
  *   bast                             → paragraf serah terima + tabel + 2 ttd
  *
  * Susunan tiap halaman (atas → bawah): letterhead + judul raksasa · meta row ·
@@ -51,7 +51,7 @@ const SWISS_TITLE: Record<DocType, string> = {
 	invoice: "Invoice",
 	quotation: "Quotation",
 	nota_lunas: "Nota",
-	receipt: "Kwitansi",
+	receipt: "Kuitansi",
 	bast: "BAST",
 };
 

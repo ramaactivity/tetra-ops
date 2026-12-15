@@ -38,7 +38,7 @@ export type PdfDocData = {
 	brand?: BrandKey;
 	docType: DocType;
 	docNumber: string;
-	/** Nomor invoice event — "Referensi" di kwitansi, nota lunas & BAST. */
+	/** Nomor invoice event — "Referensi" di kuitansi, nota lunas & BAST. */
 	refNumber: string | null;
 	issuedAt: string;
 	dueDate: string | null;
@@ -216,7 +216,7 @@ export function buildPdfData(
 		docNumber: doc.doc_number,
 		refNumber: doc.doc_type === "invoice" ? null : (ctx.invoiceNumber ?? null),
 		issuedAt: doc.issued_at,
-		// Kwitansi tidak menyimpan jatuh tempo sendiri → pakai tenggat event.
+		// Kuitansi tidak menyimpan jatuh tempo sendiri → pakai tenggat event.
 		dueDate: doc.due_date ?? ev?.due_date ?? null,
 		validUntil: doc.valid_until,
 		client: doc.client,
@@ -242,7 +242,7 @@ export function buildPdfData(
 				}
 			: null,
 		notes: doc.notes,
-		// Kwitansi & nota lunas tak punya S&K sendiri → pakai S&K invoice
+		// Kuitansi & nota lunas tak punya S&K sendiri → pakai S&K invoice
 		// (sama dengan referensi desain Swiss). BAST tetap tanpa ketentuan.
 		terms:
 			(doc.doc_type === "receipt" || doc.doc_type === "nota_lunas") &&
