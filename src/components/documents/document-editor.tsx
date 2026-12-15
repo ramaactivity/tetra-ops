@@ -1526,7 +1526,7 @@ export function DocumentEditor({
 							) : null}
 							{totals.grossUp > 0 ? (
 								<Row
-									k={`Gross-up PPh ${doc.gross_up_rate ?? grossupRate}%`}
+									k={`Gross-up PPh ${String(doc.gross_up_rate ?? grossupRate).replace(".", ",")}%`}
 									v={formatRupiah(totals.grossUp)}
 								/>
 							) : null}
@@ -1543,7 +1543,8 @@ export function DocumentEditor({
 							) : null}
 							{totals.grossUp > 0 ? (
 								<p className="pt-1 text-[12px] text-muted-foreground">
-									Setelah klien memotong {doc.gross_up_rate ?? grossupRate}%,
+									Setelah klien memotong{" "}
+									{String(doc.gross_up_rate ?? grossupRate).replace(".", ",")}%,
 									Tetra tetap menerima{" "}
 									<span className="tabular">{formatRupiah(totals.net)}</span>.
 								</p>

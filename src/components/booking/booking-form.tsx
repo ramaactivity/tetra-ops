@@ -4623,7 +4623,7 @@ export function BookingForm({
 								label="Gross-up PPh"
 								name="gross_up_pph_amount"
 								error={err("gross_up_pph_amount")}
-								hint={`Pajak PPh untuk klien kantor. Tombol Auto = ${grossupRate}%.`}
+								hint={`Pajak PPh untuk klien kantor. Tombol Auto = ${String(grossupRate).replace(".", ",")}%.`}
 							>
 								<div className="flex gap-2">
 									<RupiahInput
@@ -4646,7 +4646,7 @@ export function BookingForm({
 										title={`Hitung otomatis ${grossupRate}% gross-up dari base price (formula: base × ${grossupRate} / ${100 - grossupRate})`}
 										className="press-down inline-flex h-10 shrink-0 items-center rounded-md border border-border-default bg-surface-2 px-3 text-fluid-caption font-medium transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-40"
 									>
-										Auto {grossupRate}%
+										Auto {String(grossupRate).replace(".", ",")}%
 									</button>
 								</div>
 							</Field>

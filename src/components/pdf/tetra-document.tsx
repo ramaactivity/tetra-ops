@@ -87,7 +87,9 @@ function termLines(d: PdfDocData) {
 }
 
 function formatRate(r: number) {
-	return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/\.?0+$/, "");
+	return (
+		Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/\.?0+$/, "")
+	).replace(".", ",");
 }
 
 /** "Transfer BCA" / "Tunai" dari nama bank pembayaran. */
