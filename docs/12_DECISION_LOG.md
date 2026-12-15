@@ -2386,3 +2386,5 @@ struk pulang diunggah 2x.
 Kesiapan settle menampilkan link **Berangkat** / **Pulang**; yang kosong ditandai "tanpa nota berangkat/pulang" dan
 dihitung kurang nota. Diuji: NSC → Transport · Berangkat · Pulang. Kunci kirim di sisi crew belum diuji di browser
 (tak ada rekap crew terbuka yang aman untuk dicoba); halaman rekap gabungan (/crew/rekap-hari) belum ikut.
+**Revisi (Rama 15 Des, "ya wajib kan").** Rekap gabungan (/crew/rekap-hari) ikut: kunci "Upload bukti transport"
+berlaku di form uang gabungan (semua form crew kecuali bagian produksi), dicek sebelum blok per-acara.

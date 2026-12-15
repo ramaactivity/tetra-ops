@@ -1292,7 +1292,7 @@ export function RekapForm({
 	// Submit gate — surface the blocker BEFORE submit (in the sticky bar) instead
 	// of letting the server reject it. Cetak first (the core number), then proof.
 	const transportBuktiKurang =
-		!gabung &&
+		bagian !== "produksi" &&
 		isCrew &&
 		transportMethod === "online" &&
 		(Number(transportCost) || 0) > 0 &&
