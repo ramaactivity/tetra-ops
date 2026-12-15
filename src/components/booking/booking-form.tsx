@@ -46,6 +46,7 @@ import {
 	type FrameMode,
 	type TemplateOption,
 } from "@/lib/design/frame-form";
+import { clearDraft, saveDraft } from "@/lib/crew/recap-draft-storage";
 import { GROSS_UP_RATE_DEFAULT } from "@/lib/documents/types";
 import { bonusPerPcs } from "@/lib/events/addon-label";
 import { extraHoursOf } from "@/lib/events/extra-hours";
@@ -512,6 +513,8 @@ export function BookingForm({
 	sourceDoc,
 	frameTemplates = [],
 	frameDesign,
+	draftKey,
+	restoredValues,
 }: {
 	action: Action;
 	packages: PackageOption[];
@@ -543,12 +546,20 @@ export function BookingForm({
 	frameTemplates?: TemplateOption[];
 	/** Desain frame event (design_requests spot 1) / isian Booking Masuk. */
 	frameDesign?: FrameDesignDefaults | null;
+	/**
+	 * Simpan isian ke browser (localStorage) selama mengetik — supaya error /
+	 * muat ulang tidak menghapus isian. Dihapus setelah berhasil disimpan.
+	 */
+	draftKey?: string;
+	/** Isian draf yang dipulihkan (lihat BookingFormDraft). */
+	restoredValues?: Record<string, string> | null;
 }) {
 	const [state, formAction, pending] = useActionState(action, undefined);
 	const router = useRouter();
 
 	// Narrow union: success state has `ok`; failure state has `errors`/`values`.
-	const stateValues = state && "values" in state ? state.values : undefined;
+	const stateValues =
+		state && "values" in state ? state.values : (restoredValues ?? undefined);
 	const stateErrors = state && "errors" in state ? state.errors : undefined;
 	const stateOk = state && "ok" in state ? state : null;
 
@@ -622,6 +633,43 @@ export function BookingForm({
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state, pending]);
+
+	// Draf di browser: simpan tiap ada isian berubah (ketik/klik chip), dan
+	// tepat sebelum kirim — kalau simpan gagal (mis. versi app baru), isian aman.
+	const formRef = useRef<HTMLFormElement>(null);
+	useEffect(() => {
+		const form = formRef.current;
+		if (!draftKey || !form) return;
+		const simpan = () => {
+			const out: Record<string, string> = {};
+			for (const [k, v] of new FormData(form))
+				if (typeof v === "string" && !(k in out)) out[k] = v;
+			for (const el of form.querySelectorAll<HTMLInputElement>(
+				"input[type=checkbox][name]",
+			))
+				if (!(el.name in out)) out[el.name] = "";
+			saveDraft(draftKey, out);
+		};
+		let t: number | undefined;
+		const nanti = () => {
+			window.clearTimeout(t);
+			t = window.setTimeout(simpan, 800);
+		};
+		form.addEventListener("input", nanti);
+		form.addEventListener("change", nanti);
+		form.addEventListener("click", nanti);
+		form.addEventListener("submit", simpan, true);
+		return () => {
+			window.clearTimeout(t);
+			form.removeEventListener("input", nanti);
+			form.removeEventListener("change", nanti);
+			form.removeEventListener("click", nanti);
+			form.removeEventListener("submit", simpan, true);
+		};
+	}, [draftKey]);
+	useEffect(() => {
+		if (draftKey && stateOk) clearDraft(draftKey);
+	}, [draftKey, stateOk]);
 
 	// === Channel & Referrer
 	const [channel, setChannel] = useState(get("channel", "direct"));
@@ -1989,6 +2037,7 @@ export function BookingForm({
 			)}
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
 				<form
+					ref={formRef}
 					id="booking-form"
 					action={formAction}
 					className="space-y-8"

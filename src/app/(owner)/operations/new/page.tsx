@@ -1,12 +1,12 @@
-import {
-	type AddonOption,
-	type BackdropOption,
-	BookingForm,
-	type EventTypeOption,
-	type PackageOption,
-	type RelasiOption,
-	type VendorOption,
+import type {
+	AddonOption,
+	BackdropOption,
+	EventTypeOption,
+	PackageOption,
+	RelasiOption,
+	VendorOption,
 } from "@/components/booking/booking-form";
+import { BookingFormDraft } from "@/components/booking/booking-form-draft";
 import {
 	type SourceDocOption,
 	SourceDocPicker,
@@ -254,7 +254,8 @@ export default async function NewBookingPage({
 				<SourceDocPicker options={sourceOptions} />
 			)}
 			<div>
-				<BookingForm
+				<BookingFormDraft
+					draftKey={`booking-baru:${fromInvoice ?? fromQuotation ?? fromInbox ?? "kosong"}`}
 					action={createBooking}
 					defaults={sourceDefaults}
 					frameTemplates={frameTemplates}

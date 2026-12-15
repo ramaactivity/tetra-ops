@@ -2414,3 +2414,14 @@ lunas); kartu Hutang-piutang tetap memakai filter `talanganAktif`. (b) "ini masi
 crew yang sudah ikut Transfer sekalian dan dibayar di acara lain (`feeSudahSekalian`, satu sumber untuk kartu transfer,
 form Fee crew, dan `saveCrewFees`) **dikunci**: field fee/bonus/reimburse/catatan/bukti/admin baca-saja + keterangan
 "Sudah ditransfer sekalian di <acara>"; server menolak perubahan angka. Batal bayar di acara itu → kunci lepas sendiri.
+
+## DR-112: Form event baru tidak kehilangan isian + pesan "aplikasi baru diperbarui" (Rama 15 Des 2026)
+**Masalah.** "Ini error mulu pas gua simpan draft" di /operations/new?fromInvoice=… — log Vercel: `Failed to find Server
+Action … from an older or newer deployment` (409). Tab dibuka 13:51 WIB, deploy selesai 13:52 → tombol Simpan menunjuk
+kode versi lama. "Coba lagi" (reset) tidak menolong karena kodenya tetap versi lama; isian hilang, harus input ulang.
+**Keputusan.** (1) Error boundary owner & crew mengenali kasus ini (`unstable_isUnrecognizedActionError`): judul
+"Aplikasi baru saja diperbarui", tombol **Muat ulang** = `window.location.reload()`. (2) Form event baru menyimpan isian
+ke browser tiap ada perubahan + tepat sebelum kirim (`BookingFormDraft`, kunci `booking-baru:<sumber>`, penyimpanan sama
+dengan draf rekap crew); dibuka lagi → "Isian terakhir dipulihkan · Mulai dari awal"; terhapus setelah berhasil simpan.
+Halaman edit event tidak ikut (draf lama bisa menimpa data yang lebih baru). Diuji headless: isi → reload → pulih;
+simulasi respons `x-nextjs-action-not-found` → layar baru → Muat ulang → isian tetap ada.
