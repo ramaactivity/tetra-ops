@@ -2388,3 +2388,7 @@ dihitung kurang nota. Diuji: NSC → Transport · Berangkat · Pulang. Kunci kir
 (tak ada rekap crew terbuka yang aman untuk dicoba); halaman rekap gabungan (/crew/rekap-hari) belum ikut.
 **Revisi (Rama 15 Des, "ya wajib kan").** Rekap gabungan (/crew/rekap-hari) ikut: kunci "Upload bukti transport"
 berlaku di form uang gabungan (semua form crew kecuali bagian produksi), dicek sebelum blok per-acara.
+**Revisi (Rama 15 Des, DR-109 diperluas).** Form **Catat uang jalan** (kartu Uang jalan crew, owner memberi) juga wajib
+"Untuk apa" min. 5 huruf: tombol Simpan mati + dicek di aksi `beriUangJalan`. Disimpan di kolom lama `uang_jalan.note`
+(tanpa migrasi), ikut ke keterangan jurnal, tampil di daftar catatan. Catatan otomatis dari laporan crew & "Terima sisa"
+tidak diwajibkan. Diuji headless 1230/390 px: kosong → mati, diisi → aktif (tidak disimpan), tanpa overflow.

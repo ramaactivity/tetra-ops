@@ -38,7 +38,7 @@ export async function loadUangJalanPanel(
 		db
 			.from("uang_jalan")
 			.select(
-				"id, user_id, kind, amount, method, account_code, created_at, is_reversed, proof_url, owner_id, dari_laporan",
+				"id, user_id, kind, amount, method, account_code, created_at, is_reversed, proof_url, owner_id, dari_laporan, note",
 			)
 			.eq("event_id", eventId)
 			.order("created_at"),

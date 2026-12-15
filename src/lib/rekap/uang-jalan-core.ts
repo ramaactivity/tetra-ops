@@ -43,6 +43,8 @@ export const UangJalanInput = z.object({
 	/** Biaya admin transfer (hanya saat memberi lewat transfer) → 5-600. */
 	adminFee: z.coerce.number().int().min(0).max(100_000).optional(),
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+	/** Untuk apa (DR-109): wajib saat owner mencatat manual — dicek di aksi owner. */
+	note: z.string().trim().max(200).nullish(),
 });
 
 export async function postUangJalan(
@@ -67,6 +69,7 @@ export async function postUangJalan(
 		return { ok: false, error: "Pilih owner pemilik uangnya." };
 	const accountCode = pribadi ? TALANGAN_OWNER_COA : p.data.accountCode;
 	const proofUrl = p.data.proofUrl ?? null;
+	const note = p.data.note || null;
 	// Admin dari rekening pribadi owner ikut jadi hutang Tetra ke owner itu.
 	const admin =
 		kind === "beri" && method === "transfer" ? (p.data.adminFee ?? 0) : 0;
@@ -130,7 +133,8 @@ export async function postUangJalan(
 					: `Sisa uang jalan dari ${nama}`) +
 				(ownerName
 					? ` (${kind === "beri" ? "dari" : "ke"} ${ownerName}${pribadi ? ", uang pribadi" : ""})`
-					: ""),
+					: "") +
+				(note ? ` — ${note}` : ""),
 			source_type: kind === "beri" ? "uang_jalan" : "uang_jalan_kembali",
 			source_event_id: eventId,
 			total_amount: amount + admin,
@@ -203,6 +207,7 @@ export async function postUangJalan(
 		account_code: accountCode,
 		owner_id: ownerId,
 		admin_fee: admin,
+		note,
 		journal_id: entry.id,
 		dari_laporan: Boolean(opts.dariLaporan),
 		created_by: actorId,

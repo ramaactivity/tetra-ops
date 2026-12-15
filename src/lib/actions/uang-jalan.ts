@@ -30,6 +30,12 @@ async function owner() {
 async function post(kind: "beri" | "kembali", raw: unknown): Promise<Result> {
 	const me = await owner();
 	if (!me) return { ok: false, error: "Hanya owner." };
+	const note = (raw as { note?: unknown })?.note;
+	if (kind === "beri" && (typeof note !== "string" || note.trim().length < 5))
+		return {
+			ok: false,
+			error: "Isi keterangan untuk apa uang jalannya (minimal 5 huruf).",
+		};
 	const res = await postUangJalan(
 		await createClient(),
 		me.profile.id,

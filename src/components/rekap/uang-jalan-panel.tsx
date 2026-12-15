@@ -39,6 +39,8 @@ export type UangJalanLedgerRow = {
 	owner_id?: string | null;
 	/** Dicatat otomatis dari laporan crew di rekap. */
 	dari_laporan?: boolean;
+	/** Untuk apa (wajib saat owner mencatat manual). */
+	note?: string | null;
 };
 
 const KIND: Record<UangJalanLedgerRow["kind"], string> = {
@@ -228,6 +230,7 @@ export function UangJalanPanel({
 			),
 		);
 	const [proof, setProof] = useState<string | null>(null);
+	const [note, setNote] = useState("");
 	const [adminFee, setAdminFee] = useState("");
 	const [date, setDate] = useState(
 		new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10),
@@ -248,6 +251,7 @@ export function UangJalanPanel({
 					date,
 					proofUrl: r.proof ?? null,
 					adminFee: method === "transfer" ? r.admin : 0,
+					note: note.trim(),
 				});
 				if (!res.ok) {
 					toast.error(
@@ -265,6 +269,7 @@ export function UangJalanPanel({
 			setMode(null);
 			setRows([]);
 			setProof(null);
+			setNote("");
 			router.refresh();
 		});
 
@@ -572,6 +577,23 @@ export function UangJalanPanel({
 							/>
 						</div>
 						{mode === "beri" && (
+							<label className="block space-y-1.5 @lg:col-span-2">
+								<span className="text-[13px] font-medium">
+									Untuk apa <span className="text-destructive">*</span>
+								</span>
+								<input
+									type="text"
+									value={note}
+									onChange={(e) => setNote(e.target.value)}
+									required
+									minLength={5}
+									maxLength={200}
+									placeholder="Mis. bensin + tol ke venue, top up GoPay buat ojol"
+									className="h-10 w-full rounded-xl border border-border-default bg-card px-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+								/>
+							</label>
+						)}
+						{mode === "beri" && (
 							<div className="space-y-2 @lg:col-span-2">
 								<span className="text-[13px] font-medium">Dari siapa</span>
 								<div className="flex flex-wrap gap-1.5">
@@ -716,7 +738,8 @@ export function UangJalanPanel({
 								pending ||
 								!userId ||
 								(mode === "beri"
-									? rows.length === 0 ||
+									? note.trim().length < 5 ||
+										rows.length === 0 ||
 										rows.some((r) => !(Number(r.amount) > 0)) ||
 										(rows.some((r) => !r.pribadi) && !account)
 									: !(Number(amount) > 0) || (!pribadi && !account))
@@ -820,6 +843,7 @@ export function UangJalanPanel({
 										>
 											<span className="min-w-0">
 												{KIND[l.kind]}
+												{l.note ? ` · ${l.note}` : ""}
 												<span className="block text-[12px] text-muted-foreground">
 													{l.owner_id
 														? `${l.kind === "beri" ? "dari" : "ke"} ${ownerName(l.owner_id)}${
