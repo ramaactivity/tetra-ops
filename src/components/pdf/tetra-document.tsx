@@ -400,13 +400,30 @@ function Totals({
 
 function billingTotals(d: PdfDocData): TotalLine[] {
 	const t = d.totals;
-	const lines: TotalLine[] = [{ k: "Subtotal", v: n(t.subtotal) }];
-	if (t.grossUp > 0)
+	const view = d.grossUpView ?? "tambah";
+	// "lebur" tanpa diskon: subtotal = total → cukup satu baris Total.
+	const lines: TotalLine[] =
+		view === "lebur" && t.discount <= 0
+			? []
+			: [{ k: "Subtotal", v: n(t.subtotal) }];
+	if (view === "lebur") {
+		if (t.discount > 0) lines.push({ k: "Diskon", v: n(-t.discount) });
+	} else if (view === "potong") {
+		// Format potong (klien korporat, mis. PT Ruang Raya 18 Des 2026):
+		// harga sudah bruto, PPh dipotong klien, Total = yang ditransfer.
+		if (t.discount > 0) lines.push({ k: "Diskon", v: n(-t.discount) });
 		lines.push({
-			k: `Gross-up PPh ${formatRate(d.grossUpRate)}%`,
-			v: n(t.grossUp),
+			k: `PPh ${formatRate(d.grossUpRate)}% (dipotong klien)`,
+			v: `(${n(t.grossUp)})`,
 		});
-	if (t.discount > 0) lines.push({ k: "Diskon", v: n(-t.discount) });
+	} else {
+		if (t.grossUp > 0)
+			lines.push({
+				k: `Gross-up PPh ${formatRate(d.grossUpRate)}%`,
+				v: n(t.grossUp),
+			});
+		if (t.discount > 0) lines.push({ k: "Diskon", v: n(-t.discount) });
+	}
 	lines.push({ k: "Total", v: n(t.total), bold: true });
 	if (d.uangMuka)
 		lines.push({

@@ -15,13 +15,14 @@ import {
 	parseSegments,
 } from "@/lib/schedule/segments";
 import type { BrandKey } from "./brand";
-import { computeTotals, type DocTotals } from "./totals";
+import { computeTotals, type DocTotals, grossedItems } from "./totals";
 import type {
 	DocClient,
 	DocItem,
 	DocType,
 	DocumentRow,
 	DocumentSigner,
+	GrossUpView,
 } from "./types";
 import { defaultTerms } from "./types";
 
@@ -56,6 +57,12 @@ export type PdfDocData = {
 	items: DocItem[];
 	totals: DocTotals;
 	grossUpRate: number;
+	/**
+	 * Cara tampil gross-up. Selain "tambah", `items`/`totals.subtotal`/
+	 * `totals.discount` sudah bruto; "potong" → `totals.total` = netto (yang
+	 * ditransfer klien), "lebur" → `totals.total` = bruto.
+	 */
+	grossUpView?: GrossUpView;
 	/** Invoice & Nota Lunas: angka bayar live dari event. */
 	payment: {
 		totalPaid: number;
@@ -147,10 +154,24 @@ export function buildPdfData(
 	ctx: PdfBuildContext,
 ): PdfDocData {
 	const ev = ctx.event;
-	const totals = computeTotals(doc.items, doc.discount, {
+	const gross = computeTotals(doc.items, doc.discount, {
 		enabled: doc.gross_up_enabled,
 		ratePct: doc.gross_up_rate,
 	});
+	// Selain "tambah": harga ditulis bruto (lihat GROSS_UP_VIEWS).
+	const gView: GrossUpView =
+		gross.grossUp > 0 ? (doc.gross_up_view ?? "tambah") : "tambah";
+	const view = gView !== "tambah" ? grossedItems(doc.items, gross) : null;
+	const items = view ? view.items : doc.items;
+	const totals: DocTotals = view
+		? {
+				subtotal: gross.total + view.discount,
+				discount: view.discount,
+				net: gross.net,
+				grossUp: gross.grossUp,
+				total: gView === "potong" ? gross.net : gross.total,
+			}
+		: gross;
 
 	const eventBlock = ev
 		? {
@@ -223,9 +244,10 @@ export function buildPdfData(
 		validUntil: doc.valid_until,
 		client: doc.client,
 		event: eventBlock,
-		items: doc.items,
+		items,
 		totals,
 		grossUpRate: doc.gross_up_rate,
+		grossUpView: gView,
 		payment,
 		uangMuka:
 			doc.doc_type === "invoice" &&

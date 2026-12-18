@@ -120,6 +120,7 @@ export default async function DocumentPage({
 		gross_up_enabled: doc.gross_up_enabled,
 		gross_up_rate: Number(doc.gross_up_rate),
 		meterai_enabled: Boolean(doc.meterai_enabled),
+		gross_up_view: doc.gross_up_view ?? "tambah",
 		deal: doc.deal ?? null,
 		notes: doc.notes ?? "",
 		terms: doc.terms ?? "",

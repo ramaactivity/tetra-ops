@@ -6,6 +6,10 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-18 (2) — cara tampil gross-up (DR-114):** `documents.gross_up_view` tambah|potong|lebur (migrasi
+> 20261218b, sudah diterapkan) → pilihan "Tampil di dokumen" di editor. Bruto per baris = `grossedItems`. PENDING:
+> mode potong → klien transfer netto, PPh tersisa sebagai piutang di Billing (belum ada alur pencatatan PPh dipotong).
+
 > **Update 2026-12-18 — sakelar e-meterai (DR-113):** PDF dokumen kini versi 1.7 (portal e-meterai menolak 1.3).
 > `documents.meterai_enabled` (migrasi 20261218, sudah diterapkan) → ruang kosong di kiri tanda tangan
 > (`PdfBottom meterai`). Sakelar + peringatan > Rp5 juta: `MeteraiToggle` di editor invoice/quotation dan halaman

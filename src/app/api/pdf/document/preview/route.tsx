@@ -4,7 +4,12 @@ import { todayWIB } from "@/lib/dates";
 import { buildPdfContext } from "@/lib/documents/load";
 import { buildPdfData } from "@/lib/documents/pdf-data";
 import { renderTetraPdf } from "@/lib/documents/pdf-render";
-import { type DocumentRow, GROSS_UP_RATE_DEFAULT } from "@/lib/documents/types";
+import {
+	type DocumentRow,
+	GROSS_UP_RATE_DEFAULT,
+	GROSS_UP_VIEWS,
+	type GrossUpView,
+} from "@/lib/documents/types";
 
 /**
  * Preview draft dari editor: body = isi dokumen (belum tentu tersimpan).
@@ -40,6 +45,9 @@ export async function POST(request: Request) {
 		gross_up_enabled: Boolean(body.gross_up_enabled),
 		gross_up_rate: Number(body.gross_up_rate) || GROSS_UP_RATE_DEFAULT,
 		meterai_enabled: Boolean(body.meterai_enabled),
+		gross_up_view: GROSS_UP_VIEWS.includes(body.gross_up_view as GrossUpView)
+			? body.gross_up_view
+			: "tambah",
 		notes: body.notes ?? null,
 		terms: body.terms ?? null,
 		signer_id: body.signer_id ?? null,

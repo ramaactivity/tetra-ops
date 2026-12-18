@@ -39,6 +39,7 @@ import {
 	type DocClient,
 	defaultTerms,
 	GROSS_UP_RATE_DEFAULT,
+	GROSS_UP_VIEWS,
 } from "@/lib/documents/types";
 import { splitVenueRoom, venueWithRoom } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -114,6 +115,7 @@ const DraftSchema = z.object({
 		.max(99)
 		.default(GROSS_UP_RATE_DEFAULT),
 	meterai_enabled: z.boolean().default(false),
+	gross_up_view: z.enum(GROSS_UP_VIEWS).default("tambah"),
 	notes: nullishStr(2000),
 	terms: nullishStr(4000),
 	signer_id: z.string().uuid().nullish(),
@@ -220,6 +222,7 @@ export async function saveDocument(
 		gross_up_enabled: d.gross_up_enabled,
 		gross_up_rate: d.gross_up_rate,
 		meterai_enabled: d.meterai_enabled,
+		gross_up_view: d.gross_up_enabled ? d.gross_up_view : "tambah",
 		notes: d.notes,
 		terms: d.terms,
 		signer_id: d.signer_id ?? null,
@@ -583,6 +586,7 @@ export async function createInvoiceFromQuotation(
 				gross_up_enabled: q.gross_up_enabled,
 				gross_up_rate: q.gross_up_rate,
 				meterai_enabled: q.meterai_enabled ?? false,
+				gross_up_view: q.gross_up_view ?? "tambah",
 				deal: q.deal ?? null,
 				notes: q.notes,
 				terms: defaultTerms("invoice", q.gross_up_enabled),
@@ -652,6 +656,7 @@ export async function copyAsQuotation(sourceId: string): Promise<IssueResult> {
 				gross_up_enabled: src.gross_up_enabled,
 				gross_up_rate: src.gross_up_rate,
 				meterai_enabled: src.meterai_enabled ?? false,
+				gross_up_view: src.gross_up_view ?? "tambah",
 				deal: src.deal ?? null,
 				notes: src.notes,
 				terms: defaultTerms("quotation", src.gross_up_enabled),

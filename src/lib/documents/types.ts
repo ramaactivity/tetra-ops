@@ -160,6 +160,8 @@ export type DocumentRow = {
 	gross_up_rate: number;
 	/** Cetak ruang e-meterai di kiri tanda tangan (lihat METERAI_THRESHOLD). */
 	meterai_enabled?: boolean;
+	/** Cara tampil gross-up di PDF (GROSS_UP_VIEWS). Bawaan "tambah". */
+	gross_up_view?: GrossUpView;
 	notes: string | null;
 	terms: string | null;
 	signer_id: string | null;
@@ -190,6 +192,21 @@ export type DocumentRow = {
  * korporat). Di atas angka ini editor & halaman dokumen mengingatkan.
  */
 export const METERAI_THRESHOLD = 5_000_000;
+
+/**
+ * Cara tampil gross-up di dokumen (tagihan event tidak berubah):
+ *  - tambah : harga dasar + baris "Gross-up PPh r%", Total = bruto
+ *  - potong : harga ditulis bruto, "PPh r% (dipotong klien)" sebagai
+ *             potongan, Total = netto (yang ditransfer klien)
+ *  - lebur  : harga ditulis bruto tanpa rincian pajak, Total = bruto
+ */
+export const GROSS_UP_VIEWS = ["tambah", "potong", "lebur"] as const;
+export type GrossUpView = (typeof GROSS_UP_VIEWS)[number];
+export const GROSS_UP_VIEW_LABEL: Record<GrossUpView, string> = {
+	tambah: "Ditambahkan",
+	potong: "Dipotong klien",
+	lebur: "Termasuk harga",
+};
 
 /** Item harga-admin yang belum diisi → dokumen belum boleh dikirim. */
 export function pendingAdminItems(items: DocItem[]): string[] {

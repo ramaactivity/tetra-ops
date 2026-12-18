@@ -76,7 +76,7 @@ import {
 } from "@/lib/documents/banner-price";
 import { isDraftNumber } from "@/lib/documents/bot-invoice";
 import { teksDokumen } from "@/lib/documents/pesan-klien";
-import { computeTotals } from "@/lib/documents/totals";
+import { computeTotals, grossedItems } from "@/lib/documents/totals";
 import {
 	addDays,
 	BILL_TO_LABEL,
@@ -92,6 +92,8 @@ import {
 	DUE_PRESETS,
 	dealVendorCut,
 	defaultTerms,
+	GROSS_UP_VIEW_LABEL,
+	GROSS_UP_VIEWS,
 	includesForPackage,
 	pendingAdminItems,
 } from "@/lib/documents/types";
@@ -255,6 +257,21 @@ export function DocumentEditor({
 			grossupRate,
 		],
 	);
+
+	// Gross-up "potong"/"lebur": subtotal & diskon ditulis bruto, sama dengan
+	// PDF (grossedItems di pdf-data).
+	const gView = doc.gross_up_view ?? "tambah";
+	const brutoView = useMemo(
+		() =>
+			gView !== "tambah" && totals.grossUp > 0
+				? (() => {
+						const discount = grossedItems(doc.items, totals).discount;
+						return { subtotal: totals.total + discount, discount };
+					})()
+				: null,
+		[gView, doc.items, totals],
+	);
+	const potong = brutoView !== null && gView === "potong";
 
 	const patch = useCallback(
 		<K extends keyof EditorDoc>(k: K, v: EditorDoc[K]) => {
@@ -1505,10 +1522,40 @@ export function DocumentEditor({
 										</div>
 									) : null}
 								</div>
+								{doc.gross_up_enabled ? (
+									<div className="space-y-1.5 pt-1">
+										<span className="text-[12px] text-muted-foreground">
+											Tampil di dokumen
+										</span>
+										<div className="flex flex-wrap gap-1.5">
+											{GROSS_UP_VIEWS.map((v) => (
+												<Chip
+													key={v}
+													active={gView === v}
+													onClick={() => patch("gross_up_view", v)}
+												>
+													{GROSS_UP_VIEW_LABEL[v]}
+												</Chip>
+											))}
+										</div>
+										<p className="text-[12px] text-muted-foreground">
+											{gView === "potong"
+												? "Harga ditulis sudah termasuk gross-up, PPh jadi potongan, klien transfer nilai dasar."
+												: gView === "lebur"
+													? "Harga ditulis sudah termasuk gross-up, tanpa rincian pajak."
+													: "Baris gross-up ditambahkan di bawah subtotal."}
+										</p>
+									</div>
+								) : null}
 							</div>
 						</div>
 						<dl className="space-y-1 rounded-xl bg-secondary/60 px-4 py-3 text-[13px]">
-							<Row k="Subtotal" v={formatRupiah(totals.subtotal)} />
+							<Row
+								k="Subtotal"
+								v={formatRupiah(
+									brutoView ? brutoView.subtotal : totals.subtotal,
+								)}
+							/>
 							{!linkedEvent && vendorCut > 0 ? (
 								<>
 									{clientDiscount > 0 ? (
@@ -1523,18 +1570,28 @@ export function DocumentEditor({
 									/>
 								</>
 							) : totals.discount > 0 ? (
-								<Row k="Diskon" v={`- ${formatRupiah(totals.discount)}`} />
+								<Row
+									k="Diskon"
+									v={`- ${formatRupiah(brutoView ? brutoView.discount : totals.discount)}`}
+								/>
 							) : null}
-							{totals.grossUp > 0 ? (
+							{brutoView && gView === "lebur" ? null : potong ? (
+								<Row
+									k={`PPh ${String(doc.gross_up_rate ?? grossupRate).replace(".", ",")}% (dipotong klien)`}
+									v={`(${formatRupiah(totals.grossUp)})`}
+								/>
+							) : totals.grossUp > 0 ? (
 								<Row
 									k={`Gross-up PPh ${String(doc.gross_up_rate ?? grossupRate).replace(".", ",")}%`}
 									v={formatRupiah(totals.grossUp)}
 								/>
 							) : null}
 							<div className="flex items-center justify-between border-t border-border-default pt-2">
-								<dt className="font-semibold">Total</dt>
+								<dt className="font-semibold">
+									{potong ? "Ditransfer klien" : "Total"}
+								</dt>
 								<dd className="tabular text-[20px] font-semibold tracking-[-0.01em]">
-									{formatRupiah(totals.total)}
+									{formatRupiah(potong ? totals.net : totals.total)}
 								</dd>
 							</div>
 							{doc.doc_type === "invoice" &&

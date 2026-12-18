@@ -2468,3 +2468,15 @@ ketentuan mepet). Keputusan:
 5. Invoice dari quotation & salinan quotation mewarisi sakelar sumbernya.
 Catatan hukum: UU 10/2020 mewajibkan bea meterai untuk dokumen penerimaan uang > Rp5 juta (kuitansi);
 invoice/quotation tidak wajib, tapi sering diminta klien korporat — peringatan tetap tampil sesuai permintaan Rama.
+
+## DR-114: Cara tampil gross-up di dokumen — Ditambahkan / Dipotong klien / Termasuk harga (Rama 18 Des 2026)
+
+PT Ruang Raya minta invoice direvisi: "subtotal 6.153.846, PPh 2,5% (153.846), sisa tagihan 6.000.000" atau
+rincian dihapus sehingga hanya nilai gross-up. `documents.gross_up_view` (migrasi 20261218b):
+- `tambah` (bawaan): harga dasar + baris "Gross-up PPh r%", Total = bruto.
+- `potong`: harga ditulis bruto, "PPh r% (dipotong klien)" dalam kurung, Total & Sisa tagihan = netto.
+- `lebur`: harga ditulis bruto tanpa rincian pajak, Total = bruto.
+Harga bruto per baris = `grossedItems` (totals.ts, selisih pembulatan ke baris qty-1 terbesar; ada tes).
+Hanya tampilan dokumen — tagihan event (billable_total bruto) tidak berubah. Konsekuensi `potong`: klien
+mentransfer netto, sehingga di Billing tersisa PPh sebagai piutang sampai dicatat (belum ada alur
+"PPh dipotong klien"; menunggu keputusan Rama).
