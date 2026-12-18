@@ -5,11 +5,16 @@ import {
 	PaymentList,
 	type PaymentRow,
 } from "@/components/billing/payment-list";
+import { PphDialog } from "@/components/billing/pph-dialog";
 import { Container } from "@/components/layout/container";
 import { TopbarEntityPortal } from "@/components/layouts/topbar-entity-portal";
 import { MoneyAmount } from "@/components/ui/money-amount";
 import { todayWIB } from "@/lib/dates";
-import { formatRupiah, PAYMENT_STATUS_LABELS } from "@/lib/format";
+import {
+	formatDateID,
+	formatRupiah,
+	PAYMENT_STATUS_LABELS,
+} from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +39,7 @@ export default async function ManagePaymentsPage({
 	const { data: event } = await supabase
 		.from("events")
 		.select(
-			"id, project_id, client_name, grand_total, total_paid, remaining_balance, payment_status, due_date, vendor_commission_mode, vendor_commission_amount",
+			"id, project_id, client_name, grand_total, total_paid, remaining_balance, payment_status, due_date, vendor_commission_mode, vendor_commission_amount, gross_up_pph_amount, pph_dipotong, pph_dipotong_date",
 		)
 		.eq("project_id", projectId)
 		.maybeSingle();
@@ -115,6 +120,20 @@ export default async function ManagePaymentsPage({
 	const paidPct =
 		billable > 0 ? Math.min(100, Math.round((paid / billable) * 100)) : 0;
 	const canLog = remaining > 0;
+	// PPh dipotong klien (DR-115) — sudah termasuk di total_paid.
+	const pph = Number(event.pph_dipotong) || 0;
+	const pphDialog = (trigger: "button" | "link") => (
+		<PphDialog
+			projectId={event.project_id}
+			eventId={event.id as string}
+			current={pph}
+			currentDate={(event.pph_dipotong_date as string | null) ?? null}
+			suggested={Number(event.gross_up_pph_amount) || 0}
+			max={Math.max(0, remaining) + pph}
+			defaultDate={today}
+			trigger={trigger}
+		/>
+	);
 
 	return (
 		<Container size="xl" className="space-y-3 pb-4">
@@ -176,6 +195,19 @@ export default async function ManagePaymentsPage({
 						.
 					</p>
 				)}
+				{pph > 0 && (
+					<p className="border-t border-border-subtle px-5 py-2.5 text-[11.5px] leading-snug text-muted-foreground">
+						Termasuk PPh dipotong klien{" "}
+						<span className="tabular font-medium text-foreground">
+							{formatRupiah(pph)}
+						</span>
+						{event.pph_dipotong_date
+							? ` · ${formatDateID(event.pph_dipotong_date as string)}`
+							: ""}{" "}
+						— disetor klien ke kantor pajak, bukan uang masuk.{" "}
+						{pphDialog("link")}
+					</p>
+				)}
 				<div className="border-t border-border-subtle px-5 py-3.5">
 					<div className="flex items-center justify-between text-[12.5px] leading-none">
 						<span className="text-muted-foreground">Persentase terbayar</span>
@@ -216,16 +248,19 @@ export default async function ManagePaymentsPage({
 						)}
 					</div>
 					{canLog && (
-						<LogPaymentDialog
-							eventId={event.id as string}
-							projectId={event.project_id}
-							bankAccounts={(banks ?? []) as BankAccountOption[]}
-							defaultDate={today}
-							suggestedAmount={remaining}
-							grandTotal={billable}
-							totalPaid={paid}
-							defaultDpAmount={defaultDpAmount}
-						/>
+						<div className="flex flex-wrap items-center gap-2">
+							{pph === 0 && pphDialog("button")}
+							<LogPaymentDialog
+								eventId={event.id as string}
+								projectId={event.project_id}
+								bankAccounts={(banks ?? []) as BankAccountOption[]}
+								defaultDate={today}
+								suggestedAmount={remaining}
+								grandTotal={billable}
+								totalPaid={paid}
+								defaultDpAmount={defaultDpAmount}
+							/>
+						</div>
 					)}
 				</div>
 				<PaymentList projectId={event.project_id} payments={payments} />

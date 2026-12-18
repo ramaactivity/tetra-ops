@@ -120,7 +120,7 @@ export async function getMonthlyPnl(
 		supabase
 			.from("events")
 			.select(
-				`id, project_id, client_name, event_date, grand_total,
+				`id, project_id, client_name, event_date, grand_total, pph_dipotong,
 			 settlement:event_settlements(revenue_net, hpp_total, opex_total, komisi_vendor, komisi_relasi, komisi_sales_direct, net_profit, is_reopened)`,
 			)
 			.gte("event_date", start)
@@ -177,7 +177,8 @@ export async function getMonthlyPnl(
 				projectId: e.project_id as string,
 				name: e.client_name as string,
 				date: e.event_date as string,
-				grandTotal: Number(e.grand_total ?? 0),
+				// PPh dipotong klien bukan pendapatan (DR-115, kembar settle).
+				grandTotal: Number(e.grand_total ?? 0) - Number(e.pph_dipotong ?? 0),
 			});
 		}
 	}

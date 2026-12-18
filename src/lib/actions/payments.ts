@@ -3,12 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { syncDocClientsFromEvent } from "@/lib/documents/invoice";
+import { todayWIB } from "@/lib/dates";
+import {
+	issuePaidDocCore,
+	syncDocClientsFromEvent,
+} from "@/lib/documents/invoice";
 import {
 	type IssuedPaymentDoc,
 	logPaymentCore,
 	PAYMENT_TYPES,
 } from "@/lib/finance/payment-core";
+import { tagihanEvent } from "@/lib/finance/tagihan";
+import { formatRupiah } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyTelegramPaymentReversed } from "@/lib/telegram/notify";
 
@@ -269,5 +276,97 @@ export async function reversePayment(
 		return {
 			error: err instanceof Error ? err.message : String(err),
 		};
+	}
+}
+
+/**
+ * PPh yang dipotong klien (DR-115) — klien korporat menyetorkannya ke kantor
+ * pajak atas nama Tetra, jadi bagian tagihan itu lunas tanpa uang masuk.
+ * Tidak ada jurnal: kas memang tidak bertambah; settle menghitung pendapatan
+ * = grand_total − PPh. amount 0 = hapus catatan.
+ */
+export async function setPphDipotong(
+	projectId: string,
+	eventId: string,
+	amount: number,
+	date: string,
+): Promise<{ error?: string; notaLunas?: { id: string; docNumber: string } }> {
+	try {
+		const me = await requireOwnerLevel();
+		const nominal = Math.round(Number(amount));
+		if (!Number.isFinite(nominal) || nominal < 0)
+			return { error: "Nominal PPh tidak valid." };
+		if (nominal > 0 && !z.iso.date().safeParse(date).success)
+			return { error: "Pilih tanggal potong." };
+
+		const supabase = await createClient();
+		const [{ data: ev, error: evErr }, { data: settled }] = await Promise.all([
+			supabase
+				.from("events")
+				.select(
+					"grand_total, total_paid, pph_dipotong, vendor_commission_mode, vendor_commission_amount",
+				)
+				.eq("id", eventId)
+				.maybeSingle(),
+			supabase
+				.from("event_settlements")
+				.select("id")
+				.eq("event_id", eventId)
+				.eq("is_reopened", false)
+				.maybeSingle(),
+		]);
+		if (evErr) return { error: evErr.message };
+		if (!ev) return { error: "Event tidak ditemukan." };
+		if (settled)
+			return {
+				error:
+					"Event sudah di-settle — buka ulang settle dulu supaya untungnya ikut dihitung ulang.",
+			};
+
+		// Batas = sisa tagihan tanpa PPh lama (yang sedang diganti).
+		const lama = Number(ev.pph_dipotong) || 0;
+		const { sisa } = tagihanEvent({
+			...ev,
+			total_paid: (Number(ev.total_paid) || 0) - lama,
+		});
+		if (nominal > sisa)
+			return {
+				error: `PPh melebihi sisa tagihan (${formatRupiah(sisa)}).`,
+			};
+
+		const { error } = await supabase
+			.from("events")
+			.update({
+				pph_dipotong: nominal,
+				pph_dipotong_date: nominal > 0 ? date : null,
+			})
+			.eq("id", eventId);
+		if (error) return { error: error.message };
+		const { error: recalcErr } = await supabase.rpc(
+			"recalculate_event_payment_status",
+			{ p_event_id: eventId },
+		);
+		if (recalcErr) return { error: recalcErr.message };
+
+		// PPh menutup sisa → nota lunas terbit seperti pelunasan biasa.
+		let notaLunas: { id: string; docNumber: string } | undefined;
+		if (nominal > 0 && nominal === sisa && sisa < tagihanEvent(ev).billable) {
+			const r = await issuePaidDocCore(
+				createAdminClient(),
+				eventId,
+				"nota_lunas",
+				me.profile.id,
+				todayWIB(),
+			);
+			if (r.ok) notaLunas = { id: r.id, docNumber: r.docNumber };
+			else console.error("[setPphDipotong] nota lunas:", r.error);
+		}
+
+		revalidatePath(`/operations/${projectId}`);
+		revalidatePath(`/operations/${projectId}/payments`);
+		revalidatePath("/finance/dokumen");
+		return { notaLunas };
+	} catch (err) {
+		return { error: err instanceof Error ? err.message : "Gagal menyimpan" };
 	}
 }

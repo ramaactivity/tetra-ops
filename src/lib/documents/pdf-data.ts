@@ -193,7 +193,10 @@ export function buildPdfData(
 				city: doc.event_info.city ?? null,
 			};
 
-	const totalPaid = ev?.total_paid ?? 0;
+	// Tampilan "Dipotong klien" sudah mengurangkan PPh di Total → riwayat &
+	// "Sudah dibayar" cukup uang yang masuk, supaya tidak terhitung dua kali.
+	const pphInTotal = gView === "potong" ? (ev?.pph_dipotong ?? 0) : 0;
+	const totalPaid = (ev?.total_paid ?? 0) - pphInTotal;
 	const payment =
 		ev && (doc.doc_type === "invoice" || doc.doc_type === "nota_lunas")
 			? {
@@ -202,7 +205,9 @@ export function buildPdfData(
 					// dengan dirinya sendiri; editor memperingatkan bila total
 					// dokumen ≠ tagihan event.
 					remaining: Math.max(0, totals.total - totalPaid),
-					history: ctx.payments,
+					history: pphInTotal
+						? ctx.payments.filter((p) => p.type !== "pph")
+						: ctx.payments,
 				}
 			: null;
 
@@ -219,7 +224,13 @@ export function buildPdfData(
 					billable: ev?.billable_total ?? totals.total,
 					remainingAfter: Math.max(
 						0,
-						(ev?.billable_total ?? totals.total) - rp.paidThrough,
+						(ev?.billable_total ?? totals.total) -
+							rp.paidThrough -
+							// PPh dipotong klien (DR-115) yang tercatat s/d tanggal ini.
+							(ev?.pph_dipotong &&
+							(ev.pph_dipotong_date ?? "") <= rp.payment_date
+								? ev.pph_dipotong
+								: 0),
 					),
 					transferFrom: rp.sender ?? null,
 				}

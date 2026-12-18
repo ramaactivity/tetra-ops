@@ -2480,3 +2480,23 @@ Harga bruto per baris = `grossedItems` (totals.ts, selisih pembulatan ke baris q
 Hanya tampilan dokumen — tagihan event (billable_total bruto) tidak berubah. Konsekuensi `potong`: klien
 mentransfer netto, sehingga di Billing tersisa PPh sebagai piutang sampai dicatat (belum ada alur
 "PPh dipotong klien"; menunggu keputusan Rama).
+
+## DR-115: Catat PPh dipotong klien (Rama 18 Des 2026)
+
+Klien korporat (PT Ruang Raya) mentransfer tagihan dikurangi PPh 2,5% dan menyetor PPh itu ke kantor pajak
+atas nama Tetra. Tanpa pencatatan, event tertinggal "kurang bayar" Rp153.846 dan untung event terhitung dari
+grand total yang tidak pernah masuk kas. Keputusan (migrasi 20261218c):
+1. `events.pph_dipotong` (bigint, default 0) + `pph_dipotong_date`. Diisi owner lewat tombol
+   "Catat PPh dipotong" di halaman Pembayaran event (isi cepat = PPh gross-up / sisa tagihan; bisa diubah &
+   dihapus). Maksimal = sisa tagihan; terkunci kalau event sudah di-settle (buka ulang settle dulu).
+2. `recalculate_event_payment_status`: total_paid = pembayaran + PPh dipotong. Semua tempat yang membaca
+   total_paid / remaining_balance (Billing, hero event, portal klien, bot, digest, guard overpay) ikut benar
+   tanpa diubah satu per satu. PPh yang menutup sisa → Nota Lunas terbit seperti pelunasan biasa.
+3. Bukan baris `payments` dan tanpa jurnal: kas memang tidak bertambah, 4-100 tetap = uang yang masuk.
+4. Settle (`settle_event_impl`) + preview (`profit-preview.ts`) + laporan untung bulanan (event belum settle):
+   pendapatan event = grand_total − PPh dipotong (kontra-pendapatan) — untung & bagi hasil dari uang nyata.
+5. PDF invoice/nota lunas: baris riwayat "PPh dipotong klien · tanggal"; tampilan gross-up `potong` sudah
+   mengurangkan PPh di Total, jadi baris itu disembunyikan dan "Sudah dibayar" = uang masuk saja. Kuitansi:
+   sisa setelah pembayaran ikut dikurangi PPh yang tercatat s/d tanggal pembayaran.
+Belum: bukti potong (nomor/berkas) tidak disimpan — tambah kalau dibutuhkan untuk lapor pajak.
+

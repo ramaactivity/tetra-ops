@@ -59,8 +59,12 @@ export type EventForPdf = {
 	discount_amount: number;
 	gross_up_pph_amount: number;
 	grand_total: number;
+	/** Termasuk pph_dipotong (DR-115). */
 	total_paid: number;
 	remaining_balance: number;
+	/** PPh yang dipotong klien (DR-115); 0 = tidak ada. */
+	pph_dipotong: number;
+	pph_dipotong_date: string | null;
 	/** Sewa backdrop — sudah termasuk di addons_total, tapi bukan baris event_addons. */
 	backdrop_rental_total: number;
 	vendor_commission_mode: string | null;
@@ -125,7 +129,7 @@ export async function fetchEventForPdf(
 			venue_name, venue_room, venue_address, venue_city,
 			due_date,
 			base_price, addons_total, discount_amount, gross_up_pph_amount,
-			grand_total, total_paid, remaining_balance,
+			grand_total, total_paid, remaining_balance, pph_dipotong, pph_dipotong_date,
 			backdrop_rental_total, vendor_commission_mode, vendor_commission_amount,
 			legacy_invoice_number,
 			custom_package_name, custom_package_price,
@@ -254,6 +258,8 @@ export async function fetchEventForPdf(
 		grand_total: grandTotal,
 		total_paid: (ev.total_paid as number) ?? 0,
 		remaining_balance: (ev.remaining_balance as number) ?? 0,
+		pph_dipotong: (ev.pph_dipotong as number) ?? 0,
+		pph_dipotong_date: (ev.pph_dipotong_date as string | null) ?? null,
 		backdrop_rental_total: (ev.backdrop_rental_total as number) ?? 0,
 		vendor_commission_mode:
 			(ev.vendor_commission_mode as string | null) ?? null,

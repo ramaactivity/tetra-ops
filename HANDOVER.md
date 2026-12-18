@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-18 (3) — PPh dipotong klien (DR-115):** `events.pph_dipotong` + tanggal (migrasi 20261218c, sudah
+> diterapkan). Tombol "Catat PPh dipotong" di /operations/<id>/payments. total_paid = pembayaran + PPh (recalc SQL);
+> settle & profit-preview: revenue_net = grand − PPh. Tanpa jurnal/baris payments. PENDING Ruangguru PRJ-20261220-5589:
+> Rama catat pelunasan 6jt sendiri, lalu Catat PPh dipotong Rp153.846.
+
 > **Update 2026-12-18 (2) — cara tampil gross-up (DR-114):** `documents.gross_up_view` tambah|potong|lebur (migrasi
 > 20261218b, sudah diterapkan) → pilihan "Tampil di dokumen" di editor. Bruto per baris = `grossedItems`. PENDING:
 > mode potong → klien transfer netto, PPh tersisa sebagai piutang di Billing (belum ada alur pencatatan PPh dipotong).

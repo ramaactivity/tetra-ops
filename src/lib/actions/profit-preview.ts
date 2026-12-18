@@ -159,7 +159,7 @@ export async function getProfitPreview(
 		supabase
 			.from("events")
 			.select(
-				"base_price, custom_package_price, addons_total, discount_amount, grand_total, vendor_commission_amount, referrer_commission, direct_sales_commission, owner_pool_enabled",
+				"base_price, custom_package_price, addons_total, discount_amount, grand_total, pph_dipotong, vendor_commission_amount, referrer_commission, direct_sales_commission, owner_pool_enabled",
 			)
 			.eq("id", eventId)
 			.maybeSingle(),
@@ -176,7 +176,11 @@ export async function getProfitPreview(
 		Number(ev?.addons_total ?? 0);
 	const addon_revenue = Number(ev?.addons_total ?? 0);
 	const discount_total = Number(ev?.discount_amount ?? 0);
-	const revenue_net = Number(ev?.grand_total ?? revenue_gross - discount_total);
+	// Kembar settle_event_impl: PPh yang dipotong klien tidak pernah masuk kas
+	// (DR-115) → pendapatan event = yang benar-benar diterima.
+	const revenue_net =
+		Number(ev?.grand_total ?? revenue_gross - discount_total) -
+		Number(ev?.pph_dipotong ?? 0);
 
 	// 3) HPP + OpEx via RPC (only if recap exists)
 	let hpp: HppBreakdown = EMPTY_HPP;

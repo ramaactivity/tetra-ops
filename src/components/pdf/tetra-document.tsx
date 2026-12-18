@@ -70,7 +70,9 @@ function labelType(t: string) {
 			? "Cicilan"
 			: t === "pelunasan"
 				? "Pelunasan"
-				: t;
+				: t === "pph"
+					? "PPh dipotong klien"
+					: t;
 }
 
 function isPaid(d: PdfDocData) {

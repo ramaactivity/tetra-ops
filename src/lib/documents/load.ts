@@ -169,6 +169,16 @@ export async function buildPdfContext(
 
 	const payments =
 		event && doc.event_id ? await loadPaymentLines(supabase, doc.event_id) : [];
+	// PPh dipotong klien (DR-115) = baris riwayat sendiri, supaya jumlah baris
+	// = "Sudah dibayar" (total_paid sudah termasuk PPh).
+	if (event && event.pph_dipotong > 0)
+		payments.push({
+			date: event.pph_dipotong_date ?? "",
+			type: "pph",
+			amount: event.pph_dipotong,
+			ref: "",
+			bank: null,
+		});
 
 	// Referensi dokumen turunan (kuitansi, nota, BAST) = invoice aktif event.
 	const invoiceNumber =
