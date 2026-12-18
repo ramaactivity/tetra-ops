@@ -102,6 +102,7 @@ import { BannerSizer } from "./banner-sizer";
 import { ClientPicker } from "./client-picker";
 import { DocStatusBadge } from "./document-status-badge";
 import { IncludeList } from "./include-list";
+import { MeteraiToggle } from "./meterai-toggle";
 import { PdfPreview } from "./pdf-preview";
 import {
 	ApprovalBanner,
@@ -1708,6 +1709,11 @@ export function DocumentEditor({
 								</Button>
 							</div>
 						</div>
+						<MeteraiToggle
+							amount={totals.total}
+							checked={Boolean(doc.meterai_enabled)}
+							onChange={(v) => patch("meterai_enabled", v)}
+						/>
 						{signers.length === 0 ? (
 							<p className="text-[12px] text-muted-foreground">
 								Belum ada preset —{" "}

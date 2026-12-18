@@ -575,6 +575,7 @@ function BillingPage({
 			bank={d.bank}
 			terms={termLines(d)}
 			signer={d.signer}
+			meterai={d.meterai}
 			flow={flow}
 			compact={compact}
 		/>
@@ -660,6 +661,7 @@ function ReceiptPage({
 					bank={d.bank}
 					terms={termLines(d)}
 					signer={d.signer}
+					meterai={d.meterai}
 					flow={flow}
 				/>
 			}
@@ -846,7 +848,12 @@ export function TetraDocument({
 	// DR-067: merek dari data (API render Tetra Visual); bawaan Tetra Photobooth.
 	const brand = BRANDS[data.brand ?? "tetra_photobooth"];
 	return (
-		<Document title={title} author={brand.name} creator="Tetra Ops" pdfVersion="1.7">
+		<Document
+			title={title}
+			author={brand.name}
+			creator="Tetra Ops"
+			pdfVersion="1.7"
+		>
 			{data.docType === "receipt" ? (
 				<ReceiptPage d={data} variant={variant} flow={flow} />
 			) : data.docType === "bast" ? (

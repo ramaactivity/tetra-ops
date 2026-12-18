@@ -432,11 +432,14 @@ export function PdfSignature({
 	signer,
 	label = "Hormat kami",
 	rule = false,
+	meterai = false,
 	brand: COMPANY = DEFAULT_BRAND,
 }: {
 	signer: PdfSigner;
 	brand?: PdfBrand;
 	label?: string;
+	/** Tambah tinggi area tanda tangan untuk kotak e-meterai (lihat PdfBottom). */
+	meterai?: boolean;
 	/** BAST: garis di atas nama selebar kolom. */
 	rule?: boolean;
 }) {
@@ -455,11 +458,11 @@ export function PdfSignature({
 						marginRight: -4.5,
 						// Ruang e-meterai (±60pt persegi di portal Peruri/Skill Academy)
 						// di kiri tanda tangan, tanpa menimpa "Hormat kami" / nama.
-						marginVertical: 6,
+						marginVertical: meterai ? 6 : 0,
 					}}
 				/>
 			) : (
-				<View style={{ height: 72 }} />
+				<View style={{ height: meterai ? 72 : 60 }} />
 			)}
 			<View
 				style={
@@ -523,11 +526,14 @@ export function PdfBottom({
 	terms,
 	signer,
 	signLabel,
+	meterai = false,
 	flow,
 	compact = false,
 	brand: COMPANY = DEFAULT_BRAND,
 }: {
 	brand?: PdfBrand;
+	/** Dokumen akan dibubuhi e-meterai → sisakan ruang di kiri tanda tangan. */
+	meterai?: boolean;
 	flow?: boolean;
 	/** Versi ringkas: ketentuan lebih rapat supaya muat satu halaman. */
 	compact?: boolean;
@@ -587,7 +593,7 @@ export function PdfBottom({
 				{/* paddingRight: teks ketentuan berhenti lebih awal supaya e-meterai
 				    (±60pt) muat di kiri tanda tangan tanpa menimpa teks — 18 Des 2026,
 				    invoice PT Ruang Raya: kotak e-meterai menutup ketentuan & nama. */}
-				<Col span={3} style={{ paddingRight: 36 }}>
+				<Col span={3} style={meterai ? { paddingRight: 36 } : undefined}>
 					{terms.length > 0 ? (
 						<>
 							{termsLabel}
@@ -596,7 +602,12 @@ export function PdfBottom({
 					) : null}
 				</Col>
 				<Col span={1}>
-					<PdfSignature signer={signer} label={signLabel} brand={COMPANY} />
+					<PdfSignature
+						signer={signer}
+						label={signLabel}
+						meterai={meterai}
+						brand={COMPANY}
+					/>
 				</Col>
 			</Row>
 		</PinnedBottom>

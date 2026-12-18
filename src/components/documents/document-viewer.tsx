@@ -8,12 +8,12 @@ import {
 	X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import Link from "@/components/ui/intent-link";
 import { toast } from "@/components/ui/toaster";
-import { setDocumentStatus } from "@/lib/actions/documents";
+import { setDocumentMeterai, setDocumentStatus } from "@/lib/actions/documents";
 import { teksDokumen } from "@/lib/documents/pesan-klien";
 import {
 	DOC_TYPE_LABEL,
@@ -23,6 +23,7 @@ import {
 import { formatDateID } from "@/lib/format";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { DocStatusBadge } from "./document-status-badge";
+import { MeteraiToggle } from "./meterai-toggle";
 import {
 	ApprovalBanner,
 	DeliveredInfo,
@@ -38,9 +39,12 @@ export function DocumentViewer({
 	doc,
 	eventProjectId,
 	approval,
+	meteraiAmount = null,
 }: {
 	doc: DocumentRow;
 	eventProjectId: string | null;
+	/** Nilai di dokumen (kuitansi/nota lunas) → sakelar e-meterai; null = tanpa. */
+	meteraiAmount?: number | null;
 	/** Ada permintaan kirim yang menunggu persetujuan owner. */
 	approval?: { fromBot: boolean } | null;
 }) {
@@ -49,6 +53,22 @@ export function DocumentViewer({
 	const [pending, start] = useTransition();
 	const label = DOC_TYPE_LABEL[doc.doc_type];
 	const pdf = `/api/pdf/document/${doc.id}`;
+	const [meterai, setMeterai] = useState(Boolean(doc.meterai_enabled));
+
+	function toggleMeterai(next: boolean) {
+		setMeterai(next);
+		start(async () => {
+			const res = await setDocumentMeterai(doc.id, next);
+			if (!res.ok) {
+				setMeterai(!next);
+				toast.error(res.error);
+				return;
+			}
+			toast.success(
+				next ? "Ruang e-meterai ditambahkan" : "Ruang e-meterai dihapus",
+			);
+		});
+	}
 
 	function sendWa() {
 		const msg = teksDokumen({
@@ -148,8 +168,20 @@ export function DocumentViewer({
 					blockedBy={pendingAdminItems(doc.items)}
 				/>
 			) : null}
+			{meteraiAmount !== null && doc.status !== "void" ? (
+				<div className="rounded-2xl border border-border-subtle bg-card px-4 py-3 shadow-[var(--shadow-level-2)]">
+					<MeteraiToggle
+						amount={meteraiAmount}
+						checked={meterai}
+						onChange={toggleMeterai}
+						disabled={pending}
+					/>
+				</div>
+			) : null}
 			<div className="overflow-hidden rounded-2xl border border-border-subtle bg-[#5b5b57] shadow-[var(--shadow-level-2)]">
 				<iframe
+					// Muat ulang PDF setelah sakelar e-meterai berganti.
+					key={String(meterai)}
 					title={`${label} ${doc.doc_number}`}
 					src={`${pdf}#toolbar=0&navpanes=0&view=FitH`}
 					className="aspect-[210/297] w-full max-h-[85vh]"

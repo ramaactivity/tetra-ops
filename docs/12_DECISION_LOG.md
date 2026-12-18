@@ -2452,3 +2452,19 @@ reimbursement Mou dari rekap (67.000 vs tersimpan 0) → saveCrewFees menolak SE
 bukti transfer Marsha ikut "Belum tersimpan". Kini baris terkunci memakai fee/bonus/admin yang tersimpan
 (reimbursement boleh ikut — settle tetap menyamakannya dengan rekap), crew lain tersimpan normal. Teks
 rencana bayar memisahkan transfer baru dari yang "sudah ditransfer sekalian … tidak ditransfer lagi".
+
+## DR-113: Sakelar e-meterai di dokumen (Rama 18 Des 2026)
+
+Kasus invoice PT Ruang Raya (Rp6.153.846): portal e-meterai Skill Academy menolak PDF (react-pdf menulis
+versi 1.3, portal minta ≥1.7) dan kotak e-meterai (±60pt) tidak muat di kolom tanda tangan (77pt, teks
+ketentuan mepet). Keputusan:
+1. Semua PDF dokumen ditulis versi 1.7 (`pdfVersion` di `<Document>`).
+2. `documents.meterai_enabled` (migrasi 20261218, default mati). Nyala → teks Ketentuan berhenti 36pt
+   lebih awal + area tanda tangan +12pt → ruang kosong ±75×77pt di kiri tanda tangan. Mati = tata letak lama.
+3. Sakelar "Bubuhkan e-meterai" di editor invoice/quotation (bagian Tanggal & tanda tangan, ikut tersimpan
+   saat Simpan) dan di halaman kuitansi & nota lunas (langsung tersimpan). BAST tanpa sakelar (tanpa nominal).
+4. Nilai di dokumen > Rp5 juta (`METERAI_THRESHOLD`) dan sakelar mati → peringatan kuning + tombol
+   "Sisakan ruang meterai". Tidak menyala sendiri — owner yang memutuskan.
+5. Invoice dari quotation & salinan quotation mewarisi sakelar sumbernya.
+Catatan hukum: UU 10/2020 mewajibkan bea meterai untuk dokumen penerimaan uang > Rp5 juta (kuitansi);
+invoice/quotation tidak wajib, tapi sering diminta klien korporat — peringatan tetap tampil sesuai permintaan Rama.

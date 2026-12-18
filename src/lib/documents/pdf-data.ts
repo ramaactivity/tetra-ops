@@ -90,6 +90,8 @@ export type PdfDocData = {
 	notes: string | null;
 	terms: string | null;
 	signer: { name: string; position: string; signatureData: string | null };
+	/** Ruang e-meterai di kiri tanda tangan (documents.meterai_enabled). */
+	meterai?: boolean;
 	/** Dashboard klien (DR-091 P2 #12) — hanya dokumen tertaut event, selain quotation. */
 	portalUrl: string | null;
 };
@@ -254,6 +256,7 @@ export function buildPdfData(
 			position: doc.signer_position ?? ctx.signer?.position ?? "Owner",
 			signatureData: ctx.signer?.signature_data ?? null,
 		},
+		meterai: Boolean(doc.meterai_enabled),
 		// Hanya kalau penerima dokumen = nomor klien utama; WO/PIC login dapat dashboard kosong (DR-087).
 		portalUrl:
 			ev &&

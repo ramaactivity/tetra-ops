@@ -113,6 +113,7 @@ const DraftSchema = z.object({
 		.min(0)
 		.max(99)
 		.default(GROSS_UP_RATE_DEFAULT),
+	meterai_enabled: z.boolean().default(false),
 	notes: nullishStr(2000),
 	terms: nullishStr(4000),
 	signer_id: z.string().uuid().nullish(),
@@ -218,6 +219,7 @@ export async function saveDocument(
 		dp_amount: d.doc_type === "invoice" ? (d.dp_amount ?? null) : null,
 		gross_up_enabled: d.gross_up_enabled,
 		gross_up_rate: d.gross_up_rate,
+		meterai_enabled: d.meterai_enabled,
 		notes: d.notes,
 		terms: d.terms,
 		signer_id: d.signer_id ?? null,
@@ -416,6 +418,24 @@ export async function setDocumentStatus(
 	return { ok: true };
 }
 
+/** Kuitansi / nota lunas (tidak lewat editor): sakelar ruang e-meterai. */
+export async function setDocumentMeterai(
+	id: string,
+	enabled: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+	await requireOwnerLevel();
+	const supabase = await createClient();
+	const { data, error } = await supabase
+		.from("documents")
+		.update({ meterai_enabled: enabled })
+		.eq("id", id)
+		.select("event_id")
+		.single();
+	if (error) return { ok: false, error: error.message };
+	revalidateDocs(await projectIdOf(supabase, data.event_id as string | null));
+	return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Get-or-create per event / pembayaran
 // ---------------------------------------------------------------------------
@@ -562,6 +582,7 @@ export async function createInvoiceFromQuotation(
 				discount: q.discount,
 				gross_up_enabled: q.gross_up_enabled,
 				gross_up_rate: q.gross_up_rate,
+				meterai_enabled: q.meterai_enabled ?? false,
 				deal: q.deal ?? null,
 				notes: q.notes,
 				terms: defaultTerms("invoice", q.gross_up_enabled),
@@ -630,6 +651,7 @@ export async function copyAsQuotation(sourceId: string): Promise<IssueResult> {
 				discount: src.discount,
 				gross_up_enabled: src.gross_up_enabled,
 				gross_up_rate: src.gross_up_rate,
+				meterai_enabled: src.meterai_enabled ?? false,
 				deal: src.deal ?? null,
 				notes: src.notes,
 				terms: defaultTerms("quotation", src.gross_up_enabled),

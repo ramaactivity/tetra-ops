@@ -39,6 +39,7 @@ export async function POST(request: Request) {
 		dp_amount: Number(body.dp_amount) || null,
 		gross_up_enabled: Boolean(body.gross_up_enabled),
 		gross_up_rate: Number(body.gross_up_rate) || GROSS_UP_RATE_DEFAULT,
+		meterai_enabled: Boolean(body.meterai_enabled),
 		notes: body.notes ?? null,
 		terms: body.terms ?? null,
 		signer_id: body.signer_id ?? null,

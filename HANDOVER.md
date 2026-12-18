@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-18 — sakelar e-meterai (DR-113):** PDF dokumen kini versi 1.7 (portal e-meterai menolak 1.3).
+> `documents.meterai_enabled` (migrasi 20261218, sudah diterapkan) → ruang kosong di kiri tanda tangan
+> (`PdfBottom meterai`). Sakelar + peringatan > Rp5 juta: `MeteraiToggle` di editor invoice/quotation dan halaman
+> kuitansi/nota lunas (`setDocumentMeterai`). Invoice PT Ruang Raya INV-TP-08-14122026 sudah ditandai nyala.
+
 > **Update 2026-12-14 (2) — flashdisk jadi add-on + kenang-kenangan (DR-105):** booking baru: flashdisk = add-on
 > "Flashdisk + Box Custom" Rp150rb; keychain & photo magnet gratis per event (`events.souvenir_*_qty`, default 2);
 > pouch selalu gratis. `include_flashdisk_pouch` = "dapat flashdisk" (booking lama ATAU add-on, diset server).

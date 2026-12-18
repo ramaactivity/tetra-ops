@@ -158,6 +158,8 @@ export type DocumentRow = {
 	discount: number;
 	gross_up_enabled: boolean;
 	gross_up_rate: number;
+	/** Cetak ruang e-meterai di kiri tanda tangan (lihat METERAI_THRESHOLD). */
+	meterai_enabled?: boolean;
 	notes: string | null;
 	terms: string | null;
 	signer_id: string | null;
@@ -181,6 +183,13 @@ export type DocumentRow = {
 	created_at: string;
 	updated_at: string;
 };
+
+/**
+ * Bea meterai Rp10.000 untuk dokumen bernilai lebih dari Rp5 juta (UU 10/2020;
+ * wajib untuk kuitansi/tanda terima uang, invoice biasanya diminta klien
+ * korporat). Di atas angka ini editor & halaman dokumen mengingatkan.
+ */
+export const METERAI_THRESHOLD = 5_000_000;
 
 /** Item harga-admin yang belum diisi → dokumen belum boleh dikirim. */
 export function pendingAdminItems(items: DocItem[]): string[] {

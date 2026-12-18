@@ -16,6 +16,7 @@ import {
 	loadEventForPdfById,
 } from "@/lib/documents/load";
 import { loadPendingApprovals } from "@/lib/documents/pending-approval";
+import { computeTotals } from "@/lib/documents/totals";
 import type { BillToMode } from "@/lib/documents/types";
 import { formatPhoneLocal } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -43,6 +44,22 @@ export default async function DocumentPage({
 
 	// Kuitansi / Nota Lunas / BAST = potret saat terbit — tidak diedit.
 	if (doc.doc_type !== "quotation" && doc.doc_type !== "invoice") {
+		// Nilai yang tertulis di dokumen, untuk pengingat e-meterai. BAST tanpa
+		// nominal (dan tata letak tanda tangannya sendiri) → tanpa sakelar.
+		let meteraiAmount: number | null = null;
+		if (doc.doc_type === "receipt" && doc.payment_id) {
+			const { data: pay } = await supabase
+				.from("payments")
+				.select("amount")
+				.eq("id", doc.payment_id)
+				.maybeSingle();
+			meteraiAmount = Number(pay?.amount ?? 0);
+		} else if (doc.doc_type === "nota_lunas") {
+			meteraiAmount = computeTotals(doc.items, doc.discount, {
+				enabled: doc.gross_up_enabled,
+				ratePct: Number(doc.gross_up_rate),
+			}).total;
+		}
 		return (
 			<Container size="lg" className="space-y-3 pb-6">
 				<TopbarEntityPortal name={doc.doc_number} />
@@ -50,6 +67,7 @@ export default async function DocumentPage({
 					doc={doc}
 					eventProjectId={ev?.project_id ?? null}
 					approval={approval}
+					meteraiAmount={meteraiAmount}
 				/>
 			</Container>
 		);
@@ -101,6 +119,7 @@ export default async function DocumentPage({
 		discount: doc.discount,
 		gross_up_enabled: doc.gross_up_enabled,
 		gross_up_rate: Number(doc.gross_up_rate),
+		meterai_enabled: Boolean(doc.meterai_enabled),
 		deal: doc.deal ?? null,
 		notes: doc.notes ?? "",
 		terms: doc.terms ?? "",
