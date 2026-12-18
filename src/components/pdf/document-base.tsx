@@ -453,10 +453,13 @@ export function PdfSignature({
 						objectFit: "contain",
 						objectPosition: "right bottom",
 						marginRight: -4.5,
+						// Ruang e-meterai (±60pt persegi di portal Peruri/Skill Academy)
+						// di kiri tanda tangan, tanpa menimpa "Hormat kami" / nama.
+						marginVertical: 6,
 					}}
 				/>
 			) : (
-				<View style={{ height: 60 }} />
+				<View style={{ height: 72 }} />
 			)}
 			<View
 				style={
@@ -581,7 +584,10 @@ export function PdfBottom({
 				{/* Pembayaran 2 · Ketentuan 3 · tanda tangan 1 (dulu 2·2·2): poin
 				    ketentuan tak patah dua baris, blok bawah cukup pendek untuk muat
 				    satu halaman bersama rincian paket (owner: jangan 2 halaman). */}
-				<Col span={3}>
+				{/* paddingRight: teks ketentuan berhenti lebih awal supaya e-meterai
+				    (±60pt) muat di kiri tanda tangan tanpa menimpa teks — 18 Des 2026,
+				    invoice PT Ruang Raya: kotak e-meterai menutup ketentuan & nama. */}
+				<Col span={3} style={{ paddingRight: 36 }}>
 					{terms.length > 0 ? (
 						<>
 							{termsLabel}
