@@ -131,7 +131,7 @@ export function KatalogPdf({
 		.map((f) => [f, items.filter((i) => i.frame === f)] as const)
 		.filter(([, list]) => list.length);
 	return (
-		<Document title="Katalog desain frame Tetra Photobooth" author={brand.name}>
+		<Document title="Katalog desain frame Tetra Photobooth" author={brand.name} pdfVersion="1.7">
 			<Page size="A4" style={s.page}>
 				<Image src={brand.logoBlack} style={s.logo} />
 				<Text style={s.title}>Katalog desain frame</Text>

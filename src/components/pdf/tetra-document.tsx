@@ -846,7 +846,7 @@ export function TetraDocument({
 	// DR-067: merek dari data (API render Tetra Visual); bawaan Tetra Photobooth.
 	const brand = BRANDS[data.brand ?? "tetra_photobooth"];
 	return (
-		<Document title={title} author={brand.name} creator="Tetra Ops">
+		<Document title={title} author={brand.name} creator="Tetra Ops" pdfVersion="1.7">
 			{data.docType === "receipt" ? (
 				<ReceiptPage d={data} variant={variant} flow={flow} />
 			) : data.docType === "bast" ? (
