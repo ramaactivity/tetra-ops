@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (9) — uang makan & kopi 21 Des (data saja):** dua Catat "Konsumsi rapat" (5-280) dari BCA 1-110
+> tgl 21 Des + bukti di Arsip Nota: JE-20261221-5460C8CB uang makan 146.000 (transfer BCA → ShopeePay Iqbal) dan
+> JE-20261221-18563CEB kopi ShopeeFood 79.400 (ShopeePay = BCA, lihat memori). Hutang ke Fahmi 250rb sudah dibayar Rama
+> (JE-20261221-659FB48B).
+
 > **Update 2026-12-21 (8) — hutang ke Fahmi jadi 450rb (data saja):** laporan WA Fahmi dicocokkan: GoPay Kuku 150rb
 > (uang jalan Yeki) & isi etoll Fikri 50rb (= "Top up flazz" Ruang Raya) sudah tercatat. Baru dicatat (keputusan Rama):
 > uang jalan Iqbal (crew 68575f7d) Pacific Indomas 200rb dari uang pribadi Fahmi tgl 19 Des (postUangJalan via tsx
