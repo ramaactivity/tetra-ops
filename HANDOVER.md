@@ -6,6 +6,10 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (10) — beli barang Shopee 116.738 (data saja):** Catat "Beli alat/barang (bukan bahan jual)" 5-250 dari
+> BCA 1-110, 21 Des, JE-20261221-9EFE6546, bukti QRIS di Arsip Nota. Isi barang belum disebut Rama — kalau ternyata stok
+> (kertas/tinta), harus dibatalkan & lewat Warehouse › Pembelian (recordPurchaseBatch).
+
 > **Update 2026-12-21 (9) — uang makan & kopi 21 Des (data saja):** dua Catat "Konsumsi rapat" (5-280) — makan & kopi
 > saat owner rapat, tanpa event (sempat dipindah ke 5-240, Rama konfirmasi final = rapat; baris jurnal diubah di tempat) dari BCA 1-110
 > tgl 21 Des + bukti di Arsip Nota: JE-20261221-5460C8CB uang makan 146.000 (transfer BCA → ShopeePay Iqbal) dan
