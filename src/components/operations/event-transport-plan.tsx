@@ -40,6 +40,7 @@ export function EventTransportPlan({
 	lastPrices = [],
 	locked = false,
 	sameDay = [],
+	dariRekap = null,
 }: {
 	eventId: string;
 	projectId: string;
@@ -68,6 +69,17 @@ export function EventTransportPlan({
 	lastPrices?: Array<{ vehicle: string | null; cost: number }>;
 	/** Event sudah di-settle — tampil saja. */
 	locked?: boolean;
+	/**
+	 * Transport yang diisi crew di rekap (online / sewa sendiri): cara,
+	 * ongkos, pembayar, bukti. Diabaikan kalau owner mengatur sewa mobil
+	 * (sewa owner menimpa isian rekap).
+	 */
+	dariRekap?: {
+		method: "online" | "rental";
+		cost: number;
+		payer: string;
+		bukti: Array<{ label: string; url: string | null }>;
+	} | null;
 	/** Event lain di hari yang sama — pilihan "mobil ini juga dipakai di". */
 	sameDay?: Array<{
 		id: string;
@@ -119,6 +131,8 @@ export function EventTransportPlan({
 	const rekeningId = paidFromAccountId(paidBy);
 	const ownerName = (id: string | null | undefined) =>
 		owners.find((o) => o.id === id)?.name;
+	// Isian crew dipakai kalau owner memilih online atau belum mengatur.
+	const crew = initial.mode === "rental" ? null : dariRekap;
 	const rekeningName = (id: string | null | undefined) =>
 		rekening.find((r) => r.id === id)?.name;
 	const rekeningInit = rekeningName(initial.paidFromAccountId);
@@ -186,9 +200,20 @@ export function EventTransportPlan({
 				<Car className="size-4" aria-hidden />
 				{initial.mode === "rental"
 					? `Sewa ${initial.vehicle ?? "mobil"}`
-					: initial.mode === "online"
+					: (initial.mode ?? crew?.method) === "online"
 						? "Transport online"
-						: "Transport belum diatur"}
+						: crew
+							? "Sewa mobil (diisi crew)"
+							: "Transport belum diatur"}
+				{crew && crew.cost > 0 ? (
+					<span>
+						·{" "}
+						<span className="tabular" data-nominal>
+							{formatRupiah(crew.cost)}
+						</span>{" "}
+						· {crew.payer}
+					</span>
+				) : null}
 				{initial.mode === "rental" && initial.rentalCost ? (
 					<span className="tabular">· {formatRupiah(initial.rentalCost)}</span>
 				) : null}
@@ -213,7 +238,7 @@ export function EventTransportPlan({
 		setEditing(false);
 	}
 
-	if (!editing && initial.mode !== null) {
+	if (!editing && (initial.mode !== null || crew)) {
 		const meta =
 			initial.mode === "rental"
 				? [
@@ -232,7 +257,15 @@ export function EventTransportPlan({
 					]
 						.filter(Boolean)
 						.join(" · ")
-				: "Crew isi ongkos & buktinya di rekap";
+				: !crew || crew.cost <= 0
+					? "Crew belum isi ongkos & buktinya di rekap"
+					: [
+							crew.payer,
+							initial.mode === null ? "diisi crew di rekap" : null,
+							crew.bukti.some((b) => !b.url) ? "bukti belum lengkap" : null,
+						]
+							.filter(Boolean)
+							.join(" · ");
 		return (
 			<div className="mt-3 flex items-center gap-3 rounded-2xl border border-border-default px-3 py-2.5">
 				<Car className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -240,18 +273,44 @@ export function EventTransportPlan({
 					<p className="text-[13px] font-medium text-foreground">
 						{initial.mode === "rental"
 							? `Sewa ${initial.vehicle ?? "mobil"}`
-							: "Transport online (Gocar/Grab)"}
-						{initial.mode === "rental" && initial.rentalCost ? (
+							: (initial.mode ?? crew?.method) === "online"
+								? "Transport online (Gocar/Grab)"
+								: "Sewa mobil (diisi crew)"}
+						{(initial.mode === "rental" ? initial.rentalCost : crew?.cost) ? (
 							<span
 								className="tabular whitespace-nowrap font-normal"
 								data-nominal
 							>
 								{" "}
-								· {formatRupiah(initial.rentalCost)}
+								·{" "}
+								{formatRupiah(
+									(initial.mode === "rental"
+										? initial.rentalCost
+										: crew?.cost) ?? 0,
+								)}
 							</span>
 						) : null}
 					</p>
-					<p className="text-[12px] text-muted-foreground">{meta}</p>
+					<p className="text-[12px] text-muted-foreground">
+						{meta}
+						{crew && crew.cost > 0
+							? crew.bukti
+									.filter((b) => b.url)
+									.map((b) => (
+										<span key={b.label}>
+											{" · "}
+											<a
+												href={b.url as string}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-link hover:underline"
+											>
+												{b.label}
+											</a>
+										</span>
+									))
+							: null}
+					</p>
 				</div>
 				<button
 					type="button"
@@ -271,7 +330,7 @@ export function EventTransportPlan({
 					<Car className="size-4 text-muted-foreground" aria-hidden />
 					Transport
 				</p>
-				{initial.mode !== null && (
+				{(initial.mode !== null || crew) && (
 					<button
 						type="button"
 						onClick={tutup}
