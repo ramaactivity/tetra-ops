@@ -144,7 +144,7 @@ export const KELUAR_CATEGORIES: readonly CatatCategory[] = [
 	},
 	{
 		id: "sewa-alat",
-		label: "Sewa alat",
+		label: "Sewa alat (printer, TV, lampu)",
 		icon: Boxes,
 		coa: "5-220",
 		entryType: "expense",
@@ -593,7 +593,14 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
 		"paket data",
 	],
 	"bayar-kost": ["kost", "kos", "kosan", "sewa tempat"],
-	"sewa-alat": ["sewa alat", "sewa lampu", "sewa tv", "rental alat"],
+	"sewa-alat": [
+		"sewa alat",
+		"sewa printer",
+		"rental printer",
+		"sewa lampu",
+		"sewa tv",
+		"rental alat",
+	],
 	perawatan: [
 		"servis",
 		"service",

@@ -59,3 +59,9 @@ test("kategoriBiayaLain: item Lain-lain rekap ke akun bebannya (owner 6 Des)", (
 	assert.equal(coa("Teh pucuk"), "5-240");
 	assert.equal(coa("tolong beliin es"), "5-240");
 });
+
+test("Beli apa: sewa printer = Sewa alat, bukan beli aset (Rama 21 Des)", () => {
+	assert.equal(cat("sewa printer DNP"), "sewa-alat");
+	assert.equal(cat("rental printer"), "sewa-alat");
+	assert.equal(cat("printer DNP"), "beli-alat");
+});
