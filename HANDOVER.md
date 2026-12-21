@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (3) — Transfer sekalian konsisten + dua tab sinkron:** `pratinjauBayarFee` kini memberi
+> pemegang uang jalan yang belanja melebihi uang jalannya reimbursement = −sisa (sama dengan `reimbShown` kartu sendiri);
+> Kuku Yeki+Ruang Raya kini Rp843rb dari kedua sisi. Bonus event lain bisa diisi di kotak gabungan (`fee_lain.bonus`).
+> Kartu fee crew: BroadcastChannel "tetra-rekap" + refresh saat tab terlihat, isian disamakan hanya kalau tidak ada
+> yang belum tersimpan (`useAutoSave.adopt`). Diuji 2 tab di build lokal (bonus diubah lalu dikembalikan ke 0).
+
 > **Update 2026-12-21 (2) — pengeluaran lain dibagi rata ke beberapa event:** form "Pemasukan / pengeluaran lain" di
 > rekap punya chip event lain di hari yang sama (sumber: `transportPlan.sameDay`). `queueEventExpense` + `share_event_ids`
 > → `bagiRata` (sisa ke event ini), satu baris antrean per event, dicek aktif & tanggal sama. Kategori "Sewa alat" kini
