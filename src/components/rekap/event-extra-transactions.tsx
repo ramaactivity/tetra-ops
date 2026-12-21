@@ -403,15 +403,17 @@ export function EventExtraTransactions({
 		});
 	}
 
-	function handleDelete(row: ExtraTxnRow) {
+	async function handleDelete(row: ExtraTxnRow) {
+		// Dialog di luar startTransition: di dalam aksi async, React menahan
+		// render dialog sampai aksi selesai → menunggu dirinya sendiri (macet).
+		const ok = await confirm({
+			title: "Batalkan transaksi ini?",
+			description: `${row.description} · ${formatRupiah(row.amount)}. Jurnal pembalik akan dibuat — uangnya kembali ke rekening semula.`,
+			confirmLabel: "Batalkan transaksi",
+			variant: "destructive",
+		});
+		if (!ok) return;
 		startTransition(async () => {
-			const ok = await confirm({
-				title: "Batalkan transaksi ini?",
-				description: `${row.description} · ${formatRupiah(row.amount)}. Jurnal pembalik akan dibuat — uangnya kembali ke rekening semula.`,
-				confirmLabel: "Batalkan transaksi",
-				variant: "destructive",
-			});
-			if (!ok) return;
 			const res = await reverseJournalEntry(
 				row.id,
 				"Dibatalkan dari halaman rekap event",

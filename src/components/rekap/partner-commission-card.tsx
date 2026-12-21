@@ -16,6 +16,7 @@ import { RekapCard, SectionHeader } from "@/components/rekap/rekap-ui";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { toast } from "@/components/ui/toaster";
 import { payCommission, unpayCommission } from "@/lib/actions/commissions";
 import {
@@ -25,7 +26,6 @@ import {
 } from "@/lib/actions/settle-queue";
 import { todayWIB } from "@/lib/dates";
 import { formatRupiah } from "@/lib/format";
-import { RupiahInput } from "@/components/ui/rupiah-input";
 
 /**
  * Komisi mitra (vendor / relasi) yang menempel di event ini.
@@ -148,16 +148,18 @@ export function PartnerCommissionCard({
 		});
 	}
 
-	function handleUnpay() {
+	async function handleUnpay() {
+		// Dialog di luar startTransition: di dalam aksi async, React menahan
+		// render dialog sampai aksi selesai → menunggu dirinya sendiri (macet).
+		const ok = await confirm({
+			title: "Batalkan pembayaran komisi?",
+			description:
+				"Jurnal pembalik dibuat — uangnya kembali ke rekening & komisinya jadi belum dibayar lagi.",
+			confirmLabel: "Batalkan pembayaran",
+			variant: "destructive",
+		});
+		if (!ok) return;
 		startTransition(async () => {
-			const ok = await confirm({
-				title: "Batalkan pembayaran komisi?",
-				description:
-					"Jurnal pembalik dibuat — uangnya kembali ke rekening & komisinya jadi belum dibayar lagi.",
-				confirmLabel: "Batalkan pembayaran",
-				variant: "destructive",
-			});
-			if (!ok) return;
 			const res = await unpayCommission({
 				event_id: eventId,
 				project_id: projectId,

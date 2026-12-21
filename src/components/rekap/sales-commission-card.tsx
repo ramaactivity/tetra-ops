@@ -190,16 +190,18 @@ export function SalesCommissionCard({
 		});
 	}
 
-	function handleUnpay() {
+	async function handleUnpay() {
+		// Dialog di luar startTransition: di dalam aksi async, React menahan
+		// render dialog sampai aksi selesai → menunggu dirinya sendiri (macet).
+		const ok = await confirm({
+			title: "Batalkan pembayaran komisi?",
+			description:
+				"Jurnal pembalik dibuat — uangnya kembali ke rekening & komisinya jadi belum dibayar lagi.",
+			confirmLabel: "Batalkan pembayaran",
+			variant: "destructive",
+		});
+		if (!ok) return;
 		startTransition(async () => {
-			const ok = await confirm({
-				title: "Batalkan pembayaran komisi?",
-				description:
-					"Jurnal pembalik dibuat — uangnya kembali ke rekening & komisinya jadi belum dibayar lagi.",
-				confirmLabel: "Batalkan pembayaran",
-				variant: "destructive",
-			});
-			if (!ok) return;
 			const res = await unpayCommission({
 				event_id: eventId,
 				project_id: projectId,
