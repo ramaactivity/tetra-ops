@@ -292,7 +292,13 @@ export async function pratinjauBayarFee(
 	// pakai angka yang AKAN diisi settle (rencanaReimbursement). Pemegang uang
 	// jalan tidak: talangannya sudah mengurangi sisa uang jalan (terpakaiRekap).
 	let reimburse = Number(a.reimbursement_amount ?? 0);
-	if (uj.rekap && !uj.penerima.includes(a.user_id)) {
+	const sisa = uj.sisaUangJalan(a.user_id);
+	// Pemegang uang jalan yang belanja melebihi uang jalannya: kekurangannya
+	// uang pribadi crew → reimbursement. Rumus sama dengan kartu fee event itu
+	// sendiri (reimbShown di crew-fee-form) — Kuku Yeki 19 Des: kartu sendiri
+	// Rp43rb, kotak Transfer sekalian di event lain Rp0 → total transfer beda.
+	if (uj.penerima.includes(a.user_id) && sisa < 0) reimburse = -sisa;
+	else if (uj.rekap && !uj.penerima.includes(a.user_id)) {
 		const list = (rows ?? []) as AssignmentReimb[];
 		const mine = list.find((x) => x.user_id === a.user_id && !x.is_paid);
 		const rencana = mine
@@ -310,9 +316,8 @@ export async function pratinjauBayarFee(
 	return {
 		total,
 		reimburse,
-		potong: potongPraSettle(uj.sisaUangJalan(a.user_id), total, mode),
+		potong: potongPraSettle(sisa, total, mode),
 		// Crew mengembalikan sisa → tidak ada yang dipotong dari fee.
-		sisaUj:
-			mode === "kembalikan" ? 0 : Math.max(0, uj.sisaUangJalan(a.user_id)),
+		sisaUj: mode === "kembalikan" ? 0 : Math.max(0, sisa),
 	};
 }

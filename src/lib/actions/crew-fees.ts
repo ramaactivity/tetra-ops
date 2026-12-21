@@ -586,6 +586,13 @@ const GabunganSchema = z.object({
 			z.object({
 				id: z.string().uuid(),
 				fee: z.coerce.number().int().nonnegative().max(100_000_000),
+				// Bonus event lain juga bisa diatur dari kotak gabungan (Rama 21 Des).
+				bonus: z.coerce
+					.number()
+					.int()
+					.nonnegative()
+					.max(100_000_000)
+					.optional(),
 			}),
 		)
 		.max(10)
@@ -658,7 +665,11 @@ export async function aturFeeGabungan(
 				};
 			const { error } = await supabase
 				.from("crew_assignments")
-				.update({ fee_amount: f.fee, updated_at: new Date().toISOString() })
+				.update({
+					fee_amount: f.fee,
+					...(f.bonus === undefined ? {} : { bonus_amount: f.bonus }),
+					updated_at: new Date().toISOString(),
+				})
 				.eq("id", f.id);
 			if (error) return { ok: false, error: error.message };
 			revalidatePath(`/operations/${ev(t).project_id}/rekap`);

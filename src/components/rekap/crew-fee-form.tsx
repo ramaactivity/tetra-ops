@@ -236,14 +236,13 @@ export function CrewFeeForm({
 	// Fee event lain yang diisi manual di kotak gabungan (mis. event kedua
 	// paketnya lebih lama → fee lebih besar). Tersimpan otomatis.
 	const [feeLain, setFeeLain] = useState<Record<string, number>>({});
+	const [bonusLain, setBonusLain] = useState<Record<string, number>>({});
+	const feeOf = (x: FeeSekalian) => feeLain[x.assignmentId] ?? x.fee;
+	const bonusOf = (x: FeeSekalian) => bonusLain[x.assignmentId] ?? x.bonus;
 	const feeLainBerubah = (r: CrewAssignmentRow) =>
 		lainEvent(r)
-			.filter(
-				(x) =>
-					feeLain[x.assignmentId] !== undefined &&
-					feeLain[x.assignmentId] !== x.fee,
-			)
-			.map((x) => ({ id: x.assignmentId, fee: feeLain[x.assignmentId] }));
+			.filter((x) => feeOf(x) !== x.fee || bonusOf(x) !== x.bonus)
+			.map((x) => ({ id: x.assignmentId, fee: feeOf(x), bonus: bonusOf(x) }));
 	// Kotak gabungan tertutup dulu: owner menyalakan "Transfer sekalian" baru
 	// rinciannya muncul. Sudah tergabung (dari event mana pun) → menyala.
 	const [gabOn, setGabOn] = useState<Record<string, boolean>>(() =>
@@ -481,10 +480,17 @@ export function CrewFeeForm({
 		}
 
 		router.refresh();
+		kabariTabLain();
 		return null;
 	}
-	const autosave = useAutoSave({
-		sig: JSON.stringify([
+	const sigOf = (
+		rows: CrewAssignmentRow[],
+		gab: Record<string, string[]>,
+		gabOn: Record<string, boolean>,
+		feeLain: Record<string, number>,
+		bonusLain: Record<string, number>,
+	) =>
+		JSON.stringify([
 			rows.map((r) => [
 				r.assignment_id,
 				r.fee_amount,
@@ -500,7 +506,10 @@ export function CrewFeeForm({
 			gab,
 			gabOn,
 			feeLain,
-		]),
+			bonusLain,
+		]);
+	const autosave = useAutoSave({
+		sig: sigOf(rows, gab, gabOn, feeLain, bonusLain),
 		disabled: readOnly,
 		blocked:
 			planEnabled && planInsufficient
@@ -508,6 +517,52 @@ export function CrewFeeForm({
 				: null,
 		save: simpan,
 	});
+
+	// Dua rekap terbuka (Rama 21 Des: ubah fee di tab Ruang Raya, tab Yeki
+	// tidak ikut berubah). Tab yang menyimpan mengabari tab lain lewat
+	// BroadcastChannel; tab lain mengambil ulang data — tanpa polling server.
+	// Kembali ke tab ini juga mengambil ulang (perubahan dari perangkat lain).
+	// Ada isian yang belum tersimpan → tidak diambil ulang, supaya ketikan
+	// tidak tertimpa.
+	const sibuk = useRef(false);
+	sibuk.current = autosave.changed || autosave.saving;
+	useEffect(() => {
+		if (readOnly) return;
+		const segarkan = () => {
+			if (!sibuk.current) router.refresh();
+		};
+		const ch =
+			typeof BroadcastChannel === "undefined"
+				? null
+				: new BroadcastChannel(KANAL_REKAP);
+		const dariTabLain = (e: MessageEvent) => {
+			if (e.data !== TAB_INI) segarkan();
+		};
+		ch?.addEventListener("message", dariTabLain);
+		const saatTerlihat = () => {
+			if (document.visibilityState === "visible") segarkan();
+		};
+		document.addEventListener("visibilitychange", saatTerlihat);
+		return () => {
+			ch?.close();
+			document.removeEventListener("visibilitychange", saatTerlihat);
+		};
+	}, [readOnly, router]);
+	// Data server baru (refresh di atas / sesudah simpan) → samakan isian kalau
+	// tidak ada yang sedang diubah. adopt: hasil penyamaan bukan perubahan baru.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: hanya saat data server berubah.
+	useEffect(() => {
+		if (readOnly || sibuk.current) return;
+		const on = Object.fromEntries(
+			initialRows.map((r) => [r.assignment_id, Boolean(r.fee_gabungan)]),
+		);
+		autosave.adopt(sigOf(baseRows, gabAwal, on, {}, {}));
+		setRows(baseRows);
+		setGab(gabAwal);
+		setGabOn(on);
+		setFeeLain({});
+		setBonusLain({});
+	}, [initialRows, feeSekalian]);
 
 	if (rows.length === 0) {
 		return (
@@ -1082,14 +1137,13 @@ export function CrewFeeForm({
 												total - (uangJalanPotong[row.assignment_id] ?? 0),
 											);
 											const items = lainEvent(row);
-											const feeOf = (x: FeeSekalian) =>
-												feeLain[x.assignmentId] ?? x.fee;
 											const totalTf =
 												awal +
 												items
 													.filter((x) => ikut.includes(x.assignmentId))
 													.reduce(
-														(t, x) => t + hitungLain(x, feeOf(x)).bersih,
+														(t, x) =>
+															t + hitungLain(x, feeOf(x), bonusOf(x)).bersih,
 														0,
 													);
 											return (
@@ -1109,8 +1163,12 @@ export function CrewFeeForm({
 														total={totalTf}
 														mode="rencana"
 														feeOf={feeOf}
+														bonusOf={bonusOf}
 														onFee={(id, n) =>
 															setFeeLain((f) => ({ ...f, [id]: n }))
+														}
+														onBonus={(id, n) =>
+															setBonusLain((f) => ({ ...f, [id]: n }))
 														}
 													/>
 													{ikut.length > 0 && (
@@ -1675,8 +1733,22 @@ function PemberitahuanGabungan({
  * belum di-settle): total & potongan uang jalan dihitung ulang dari sisa uang
  * jalannya — rumus sama dengan potongPraSettle.
  */
-function hitungLain(s: FeeSekalian, fee: number = s.fee) {
-	const total = fee + s.bonus + s.reimburse;
+const KANAL_REKAP = "tetra-rekap";
+/** Penanda tab ini — pesan dari tab sendiri diabaikan (refresh sudah jalan). */
+const TAB_INI = Math.random().toString(36).slice(2);
+function kabariTabLain() {
+	if (typeof BroadcastChannel === "undefined") return;
+	const ch = new BroadcastChannel(KANAL_REKAP);
+	ch.postMessage(TAB_INI);
+	ch.close();
+}
+
+function hitungLain(
+	s: FeeSekalian,
+	fee: number = s.fee,
+	bonus: number = s.bonus,
+) {
+	const total = fee + bonus + s.reimburse;
 	const potong =
 		s.sisaUj === null ? s.potong : Math.max(0, Math.min(s.sisaUj, total));
 	return { total, potong, bersih: Math.max(0, total - potong) };
@@ -1690,7 +1762,9 @@ function DaftarGabungan({
 	total,
 	mode,
 	feeOf,
+	bonusOf,
 	onFee,
+	onBonus,
 }: {
 	awal: number;
 	items: FeeSekalian[];
@@ -1702,6 +1776,8 @@ function DaftarGabungan({
 	feeOf?: (s: FeeSekalian) => number;
 	/** Ada = fee event lain (belum di-settle) bisa diisi manual. */
 	onFee?: (assignmentId: string, fee: number) => void;
+	bonusOf?: (s: FeeSekalian) => number;
+	onBonus?: (assignmentId: string, bonus: number) => void;
 }) {
 	return (
 		<ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-card">
@@ -1715,11 +1791,12 @@ function DaftarGabungan({
 				const on = ikut.includes(s.assignmentId);
 				const bisa = mode === "rencana" || !s.alasan;
 				const fee = feeOf ? feeOf(s) : s.fee;
-				const h = hitungLain(s, fee);
+				const bonus = bonusOf ? bonusOf(s) : s.bonus;
+				const h = hitungLain(s, fee, bonus);
 				const bisaUbah = Boolean(onFee) && s.sisaUj !== null;
 				const rincian = [
 					bisaUbah ? null : `Fee ${formatRupiah(fee)}`,
-					s.bonus > 0 ? `Bonus ${formatRupiah(s.bonus)}` : null,
+					!bisaUbah && bonus > 0 ? `Bonus ${formatRupiah(bonus)}` : null,
 					s.reimburse > 0 ? `Reimburse ${formatRupiah(s.reimburse)}` : null,
 					h.potong > 0 ? `dipotong uang jalan ${formatRupiah(h.potong)}` : null,
 				]
@@ -1786,6 +1863,19 @@ function DaftarGabungan({
 										prefixLabel={null}
 										aria-label={`Fee ${s.eventName}`}
 										wrapperClassName="w-28"
+										className="h-7 rounded-full px-2.5 text-right text-[12.5px] md:text-[12.5px]"
+									/>
+								</span>
+							)}
+							{bisaUbah && onBonus && (
+								<span className="inline-flex items-center gap-1.5">
+									Bonus
+									<RupiahInput
+										value={bonus}
+										onValueChange={(n) => onBonus(s.assignmentId, n)}
+										prefixLabel={null}
+										aria-label={`Bonus ${s.eventName}`}
+										wrapperClassName="w-24"
 										className="h-7 rounded-full px-2.5 text-right text-[12.5px] md:text-[12.5px]"
 									/>
 								</span>

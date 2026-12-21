@@ -83,6 +83,10 @@ export function useAutoSave({
 			failedSig.current = null;
 			setError(null);
 		},
+		/** Isi form baru saja disamakan dengan DB (mis. diubah di tab lain) — bukan perubahan untuk disimpan. */
+		adopt: (s: string) => {
+			savedSig.current = s;
+		},
 	};
 }
 
