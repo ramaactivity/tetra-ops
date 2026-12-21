@@ -6,6 +6,14 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (8) — hutang ke Fahmi jadi 450rb (data saja):** laporan WA Fahmi dicocokkan: GoPay Kuku 150rb
+> (uang jalan Yeki) & isi etoll Fikri 50rb (= "Top up flazz" Ruang Raya) sudah tercatat. Baru dicatat (keputusan Rama):
+> uang jalan Iqbal (crew 68575f7d) Pacific Indomas 200rb dari uang pribadi Fahmi tgl 19 Des (postUangJalan via tsx
+> `--conditions=react-server`, dynamic import) — Iqbal juga sudah di-reimburse Gocar 155rb, jadi sisa uang jalan 200rb
+> dipegang Iqbal dan **otomatis dipotong di bayar fee Iqbal berikutnya**; parkir Ciwaluya 40rb (5-214, JE-20261221-2DD14EE0)
+> & konsumsi tunai 10rb (5-240, JE-20261221-3B89B211) sebagai talangan Fahmi. Admin bank 1rb + 2,5rb sengaja tidak
+> dicatat (Rama hitung 450rb). Bukti transfer belum dilampirkan ke catatan.
+
 > **Update 2026-12-21 (7) — Ruang Raya: "Naik grab" 20rb dobel (data saja, tanpa kode):** crew isi rekap lainnya "Naik grab"
 > 20rb dibayar Adit, Adit sendiri catat "Gojek anter mobil singgih" 21rb (ada bukti) = perjalanan yang sama → dua-duanya jadi hutang
 > ke Adit. Jurnal JE-20261221-B74A552D dibalik (JE-20261221-0948E5CD, pola reverseJournalEntry, talangan ikut batal), item dibuang
