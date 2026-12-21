@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (6) — panel Transport baca isian rekap crew:** `loadTransportPlanProps` (halaman event + rekap)
+> kini membaca crew_rekap → prop `dariRekap` {method online/rental, cost, payer, bukti}. Panel menulis
+> "Transport online (Gocar/Grab) · Rp155.000 / dibayar Iqbal · Bukti berangkat · Bukti pulang". Owner belum atur tapi crew
+> sudah isi → panel tetap tampil (belum teruji di data asli — tidak ada event seperti itu). Sewa owner tetap menimpa rekap.
+>
 > **Update 2026-12-21 (5) — Iqbal dua akun (data saja, tanpa kode):** owner Iqbal daftar 2 email: akun owner 47a93ee7
 > dan akun crew 68575f7d (nickname "euybal" → diganti "Iqbal"). Pacific Indomas (PRJ-20261219-4695): transport 155rb
 > dipindah dari "dibayar Iqbal (owner)" → "Ditalangi Iqbal" (crew) lewat Koreksi pembayar + "Isi sekarang" →
