@@ -6,6 +6,13 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (7) — Ruang Raya: "Naik grab" 20rb dobel (data saja, tanpa kode):** crew isi rekap lainnya "Naik grab"
+> 20rb dibayar Adit, Adit sendiri catat "Gojek anter mobil singgih" 21rb (ada bukti) = perjalanan yang sama → dua-duanya jadi hutang
+> ke Adit. Jurnal JE-20261221-B74A552D dibalik (JE-20261221-0948E5CD, pola reverseJournalEntry, talangan ikut batal), item dibuang
+> dari crew_rekap.lainnya_items, baris antrean settle dihapus + Top up flazz di-rekey lainnya:2→lainnya:1 (rekap_key berbasis
+> indeks — wajib digeser kalau item rekap dihapus, kalau tidak settle ulang mengantre dobel). Catatan pelunasan 521rb diperbarui
+> (printer 500rb + Gojek 21rb penuh). Saldo Adit 0. Celah: anti-dobel syncOwnerPaidQueue hanya cocokkan keterangan persis.
+
 > **Update 2026-12-21 (6) — panel Transport baca isian rekap crew:** `loadTransportPlanProps` (halaman event + rekap)
 > kini membaca crew_rekap → prop `dariRekap` {method online/rental, cost, payer, bukti}. Panel menulis
 > "Transport online (Gocar/Grab) · Rp155.000 / dibayar Iqbal · Bukti berangkat · Bukti pulang". Owner belum atur tapi crew
