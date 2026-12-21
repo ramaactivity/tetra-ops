@@ -1354,9 +1354,16 @@ export default async function EventRekapPage({
 								netProfit={profitPreview.net_profit}
 								sinkingEstimate={profitPreview.sinking_estimate}
 								ownerPoolEstimate={profitPreview.owner_pool_estimate}
+								// Hanya yang belum dibayar (mis. sudah lewat Transfer sekalian,
+								// atau settle ulang) — server juga melewati yang is_paid.
 								crewTotal={crewFeeRows.reduce(
 									(s, r) =>
-										s + r.fee_amount + r.bonus_amount + r.reimbursement_amount,
+										r.is_paid
+											? s
+											: s +
+												r.fee_amount +
+												r.bonus_amount +
+												r.reimbursement_amount,
 									0,
 								)}
 								// Pengali biaya admin bank: tiap crew = satu transfer sendiri.

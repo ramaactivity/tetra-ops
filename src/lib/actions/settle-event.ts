@@ -205,10 +205,15 @@ export async function settleEvent(
 					)
 					.eq("id", eventId)
 					.maybeSingle(),
+				// Hanya antrean yang belum diposting: baris lama dari settle
+				// sebelumnya (reopen → settle ulang) jangan dianggap "sudah diatur",
+				// kalau tidak komisinya diam-diam tidak dibayar. Dobel bayar tetap
+				// dijaga paidSet (payout yang belum dibatalkan).
 				supabase
 					.from("event_settle_queue")
 					.select("kind")
-					.eq("event_id", eventId),
+					.eq("event_id", eventId)
+					.is("posted_at", null),
 				supabase
 					.from("commission_payouts")
 					.select("kind")
