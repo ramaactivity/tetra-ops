@@ -14,6 +14,9 @@
 > & konsumsi tunai 10rb (5-240, JE-20261221-3B89B211) sebagai talangan Fahmi. Admin bank 1rb + 2,5rb sengaja tidak
 > dicatat (Rama hitung 450rb). Bukti dari WA dilampirkan ke R2: GoPay Iqbal → uang_jalan.proof_url, etoll Fikri →
 > jurnal + antrean Top up flazz Ruang Raya, parkir → manual_notas (Arsip Nota) + jurnal. Konsumsi tunai 10rb tanpa bukti.
+> **Koreksi Rama:** Iqbal sudah transfer balik ke Fahmi (sisa topup + reimburse Gocar) → dicatat `kembali` 200rb
+> (postUangJalan, pribadi Fahmi, 21 Des: Dr 2-310 / Cr 1-320). Uang jalan Iqbal kini nol (fee Iqbal TIDAK dipotong);
+> hutang ke Fahmi **250rb**. Iqbal transfer 250rb ke Fahmi — selisih 50rb urusan pribadi mereka, tidak dibukukan.
 
 > **Update 2026-12-21 (7) — Ruang Raya: "Naik grab" 20rb dobel (data saja, tanpa kode):** crew isi rekap lainnya "Naik grab"
 > 20rb dibayar Adit, Adit sendiri catat "Gojek anter mobil singgih" 21rb (ada bukti) = perjalanan yang sama → dua-duanya jadi hutang
