@@ -6,6 +6,14 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (11) — bagi hasil + prive owner 2jt/orang (data saja):** tiap owner terima Rp2.000.000 dari BCA 1-110:
+> bagi hasil s.d. Nov 1.050.000 lewat `record_all_owner_withdrawals` (JE-20261221-004..007, admin 0, sesama BCA) +
+> **prive 950.000** (JE-20261221-008..011, Dr **3-300 Prive Owner** baru / Cr 1-110). Prive, bukan Laba Ditahan: untung buku
+> sejak cutoff 9,38jt sudah habis dibagi (bagi hasil 9,0jt + dana cadangan 9,77jt via 3-200). Bukti transfer Adit/Iqbal/Fahmi
+> di Arsip Nota (kategori "Bagi hasil owner") + proof_url kedua jurnal. **Bagian Rama tanpa bukti transfer** (lihat memori
+> owner pool) — saldo BCA riil bisa lebih besar 2jt dari buku. Sisa 2-300 = 3,0jt
+> (jatah Des 750rb × 4) = owner_earnings ✓. BCA buku 31.609.300.
+
 > **Update 2026-12-21 (10) — beli barang Shopee 116.738 (data saja):** Catat "Beli alat/barang (bukan bahan jual)" 5-250 dari
 > BCA 1-110, 21 Des, JE-20261221-9EFE6546, bukti QRIS di Arsip Nota. Barang = pouch tempat kabel (alat, bukan stok — Rama).
 
