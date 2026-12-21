@@ -6,6 +6,13 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 — Uang Masuk & Abaikan semua:** Konfirmasi bukti WA yang uangnya sudah dicatat manual (tagihan
+> habis + pembayaran event bernominal sama ±3 hari belum bertaut ke bukti) kini menautkan bukti ke pembayaran itu
+> (`pembayaranManualSama` di payment-drafts/server.ts), tidak mentok "melebihi sisa tagihan Rp0". Kasus Jamkrindo
+> (draft e6621a9f → PAY-20261220-7800) sudah tertaut. Dokumen › Perlu persetujuan punya tombol "Abaikan semua"
+> (`dismissAllSendApprovals`). Catat 21 Des: VPS Sumopod 90rb + Token AI 110rb (Des), konsumsi rapat 16 Des
+> 130.340, makan crew 19 Des 211.350 (5-240, tanpa nota) — semua dari BCA.
+
 > **Update 2026-12-18 (3) — PPh dipotong klien (DR-115):** `events.pph_dipotong` + tanggal (migrasi 20261218c, sudah
 > diterapkan). Tombol "Catat PPh dipotong" di /operations/<id>/payments. total_paid = pembayaran + PPh (recalc SQL);
 > settle & profit-preview: revenue_net = grand − PPh. Tanpa jurnal/baris payments. PENDING Ruangguru PRJ-20261220-5589:
