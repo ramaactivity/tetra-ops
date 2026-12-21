@@ -14,10 +14,10 @@
 > dari settle pertama sebagai "sudah diatur" → settle ulang diam-diam tidak bayar komisi (kini `.is("posted_at", null)`);
 > (c) dialog settle menjumlah fee crew yang sudah lunas (tertulis 793rb, yang keluar 100rb) — `crewTotal` kini lewati is_paid.
 > Fee crew Kuku/Anisah tidak tersentuh (tetap lunas). Ruang Raya juga komisi sales Rama 300rb (KOM-20261221-6113) — belum dikonfirmasi Rama.
-> **PENDING Ruang Raya (PRJ-20261220-5589):** klien bayar Rp6jt 18 Des ke BCA (gross-up PPh Rp153.846 dipotong klien).
-> Event sudah settle dengan revenue_net 6.153.846 dan belum ada pembayaran → perlu Reopen (diblok auto mode, tunggu izin
-> Rama) → catat PPh dipotong 153.846 tgl 18 Des DULU → baru pelunasan 6jt (BCA 491a488c, pelunasan) supaya tidak terbit
-> invoice sisa → setujui ulang rekap → settle ulang (fee crew & komisi RR sudah lunas, tidak dibayar ulang).
+> **DONE Ruang Raya (PRJ-20261220-5589):** klien bayar Rp6jt 18 Des ke BCA, PPh 23 Rp153.846 dipotong klien (gross-up).
+> Reopen (izin Rama) → pph_dipotong 153.846 tgl 18 Des → pelunasan PAY-20261218-8623 Rp6jt BCA (logPaymentCore via tsx;
+> kuitansi KWT-TP-17 + NOTA-TP-10 terbit; tawaran kirim ke klien via after() TIDAK jalan di luar request — sengaja tidak dikirim)
+> → setujui ulang → settle ulang: revenue_net 6.000.000, net 4.073.869 (turun persis 153.846). Urutan PPh dulu = tanpa invoice sisa.
 >
 > **Update 2026-12-21 (3) — Transfer sekalian konsisten + dua tab sinkron:** `pratinjauBayarFee` kini memberi
 > pemegang uang jalan yang belanja melebihi uang jalannya reimbursement = −sisa (sama dengan `reimbShown` kartu sendiri);
