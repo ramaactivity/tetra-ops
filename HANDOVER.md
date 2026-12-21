@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (5) — Iqbal dua akun (data saja, tanpa kode):** owner Iqbal daftar 2 email: akun owner 47a93ee7
+> dan akun crew 68575f7d (nickname "euybal" → diganti "Iqbal"). Pacific Indomas (PRJ-20261219-4695): transport 155rb
+> dipindah dari "dibayar Iqbal (owner)" → "Ditalangi Iqbal" (crew) lewat Koreksi pembayar + "Isi sekarang" →
+> Iqbal satu transfer Rp355rb (fee 200 + reimb 155), antrean hutang ke owner Iqbal terhapus otomatis.
+>
 > **Update 2026-12-21 (4) — koreksi komisi Yeki + settle ulang:** komisi sales Rama di Yeki (PRJ-20261219-3543)
 > salah input 300rb → 100rb. Jalur UI asli: Batalkan bayar komisi (KOM-20261221-8412 dibalik, JE-…DD9C3D15) → Reopen →
 > setujui ulang rekap → komisi 100rb → settle ulang dengan "Sekalian bayar" (KOM-20261221-1160, BCA, JE-…3DCDC7C5).
