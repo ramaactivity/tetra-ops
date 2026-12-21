@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (2) — pengeluaran lain dibagi rata ke beberapa event:** form "Pemasukan / pengeluaran lain" di
+> rekap punya chip event lain di hari yang sama (sumber: `transportPlan.sameDay`). `queueEventExpense` + `share_event_ids`
+> → `bagiRata` (sisa ke event ini), satu baris antrean per event, dicek aktif & tanggal sama. Kategori "Sewa alat" kini
+> "Sewa alat (printer, TV, lampu)" + tebakan "sewa printer". Data: sewa printer Sabtu 19 Des Rp500rb sudah diantre di
+> Yeki/Jamkrindo/Pacific Indomas (DP 250rb BCA + pelunasan 250rb Hutang ke Adit), dibukukan saat masing-masing settle.
+
 > **Update 2026-12-21 — Uang Masuk & Abaikan semua:** Konfirmasi bukti WA yang uangnya sudah dicatat manual (tagihan
 > habis + pembayaran event bernominal sama ±3 hari belum bertaut ke bukti) kini menautkan bukti ke pembayaran itu
 > (`pembayaranManualSama` di payment-drafts/server.ts), tidak mentok "melebihi sisa tagihan Rp0". Kasus Jamkrindo
