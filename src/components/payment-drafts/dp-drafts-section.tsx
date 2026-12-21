@@ -459,6 +459,14 @@ function KonfirmasiDialog({
 				res = await konfirmasiDraft(d.id, bank, true, kirim);
 			}
 			if (!res.ok) return void toast.error(res.error ?? res.warning);
+			if (res.sudahAda) {
+				toast.success(
+					`Sudah tercatat sebelumnya (${res.sudahAda}) — bukti ditautkan, tidak dicatat dobel`,
+				);
+				onClose();
+				router.refresh();
+				return;
+			}
 			if (res.kirimDoc) {
 				// Dialog kirim di host layout: baris ini pindah ke "Sudah diproses" begitu halaman refresh.
 				toast.success(`Masuk buku — periksa pesan ${dokumen} lalu Kirim`);

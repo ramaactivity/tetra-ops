@@ -32,6 +32,8 @@ type Result =
 			tercatat?: boolean;
 			/** "Konfirmasi & kirim": dokumen yang dibuka di dialog kirim. */
 			kirimDoc?: { docId: string; nomor: string | null };
+			/** Sudah dicatat manual sebelumnya — bukti hanya ditautkan. */
+			sudahAda?: string;
 	  }
 	| { ok: false; error: string; warning?: undefined }
 	| { ok: false; warning: string; error?: undefined };

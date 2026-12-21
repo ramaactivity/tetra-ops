@@ -81,11 +81,13 @@ export async function handleDraftTap(
 				}
 			: { reply: `❌ ${r.error}`, clear: false };
 	return {
-		reply: !r.tercatat
-			? `✅ ${rp(d.nominal)} disetujui — masuk buku saat event dibuat.`
-			: kirim
-				? `✅ ${rp(d.nominal)} masuk buku. Kuitansi + ucapan terima kasih sedang dikirim ke klien.`
-				: `✅ ${rp(d.nominal)} masuk buku. Kartu "Kirim ke klien" untuk dokumennya menyusul di sini.`,
+		reply: r.sudahAda
+			? `✅ ${rp(d.nominal)} sudah tercatat sebelumnya (${r.sudahAda}) — bukti ditautkan, tidak dicatat dobel.`
+			: !r.tercatat
+				? `✅ ${rp(d.nominal)} disetujui — masuk buku saat event dibuat.`
+				: kirim
+					? `✅ ${rp(d.nominal)} masuk buku. Kuitansi + ucapan terima kasih sedang dikirim ke klien.`
+					: `✅ ${rp(d.nominal)} masuk buku. Kartu "Kirim ke klien" untuk dokumennya menyusul di sini.`,
 		clear: true,
 	};
 }

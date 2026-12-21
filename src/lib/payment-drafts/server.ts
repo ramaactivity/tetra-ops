@@ -831,11 +831,54 @@ async function postDraft(
 }
 
 export type KonfirmasiResult =
-	| { ok: true; tercatat?: boolean; kirimDoc?: KirimDoc }
+	| {
+			ok: true;
+			tercatat?: boolean;
+			kirimDoc?: KirimDoc;
+			/** Ref pembayaran yang sudah dicatat manual — bukti cuma ditautkan. */
+			sudahAda?: string;
+	  }
 	| { ok: false; error: string; warning?: undefined }
 	| { ok: false; warning: string; error?: undefined };
 
 const rpx = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
+
+/**
+ * Pembayaran event bernominal sama, ±3 hari dari waktu transfer, yang belum
+ * ditautkan ke bukti WA mana pun = uang yang sama yang sudah dicatat manual.
+ */
+async function pembayaranManualSama(
+	admin: SupabaseClient,
+	d: DraftRow,
+	eventId: string,
+): Promise<{ id: string; ref_id: string } | null> {
+	const t = new Date(d.waktu_transfer ?? d.waktu_pesan ?? d.created_at);
+	const iso = (ms: number) => new Date(t.getTime() + ms).toISOString();
+	const { data: pays, error } = await admin
+		.from("payments")
+		.select("id, ref_id")
+		.eq("event_id", eventId)
+		.eq("amount", d.nominal)
+		.eq("is_reversed", false)
+		.gte("created_at", iso(-3 * 86_400_000))
+		.lte("created_at", iso(3 * 86_400_000))
+		.order("created_at");
+	if (error || !pays?.length) return null;
+	const { data: taken } = await admin
+		.from("payment_drafts")
+		.select("payment_id")
+		.in(
+			"payment_id",
+			pays.map((p) => p.id),
+		);
+	const used = new Set((taken ?? []).map((r) => r.payment_id as string));
+	return (
+		(pays.find((p) => !used.has(p.id as string)) as {
+			id: string;
+			ref_id: string;
+		}) ?? null
+	);
+}
 
 /**
  * Owner menyetujui bukti (app: Uang Masuk/Booking Masuk, atau tap kartu
@@ -882,11 +925,39 @@ export async function konfirmasiCore(
 			error:
 				"Bukti ini belum tertaut ke klien mana pun. Klik Ubah lalu pilih event-nya, atau buat event / invoice untuk klien ini dulu.",
 		};
-	if (sisa != null && d.nominal > sisa)
+	if (sisa != null && d.nominal > sisa) {
+		// Jamkrindo 20 Des: owner sudah mencatat pelunasan manual 4 detik
+		// sebelum bukti WA yang sama masuk → tagihan habis, Konfirmasi mentok.
+		// Pembayaran event bernominal sama yang belum punya bukti WA = uang yang
+		// sama: tautkan saja, jangan dicatat lagi.
+		const sama = evId ? await pembayaranManualSama(admin, d, evId) : null;
+		if (sama) {
+			const { data: linked } = await admin
+				.from("payment_drafts")
+				.update({
+					status: "tercatat",
+					event_id: evId,
+					payment_id: sama.id,
+					bank_account_id: bankAccountId,
+					disetujui_at: new Date().toISOString(),
+					disetujui_via: "app",
+					disetujui_oleh: actorId,
+					updated_by: actorId,
+					catatan_posting: null,
+				})
+				.eq("id", d.id)
+				.eq("status", "menunggu")
+				.select("id");
+			if (linked?.length) {
+				await resolveDraftNotifications(admin, d.id);
+				return { ok: true, tercatat: true, sudahAda: sama.ref_id };
+			}
+		}
 		return {
 			ok: false,
 			error: `Nominal ${rpx(d.nominal)} melebihi sisa tagihan ${rpx(sisa)}. Koreksi nominal atau tagihannya dulu.`,
 		};
+	}
 	if (
 		!opts.force &&
 		(await hasDuplicate(admin, {
