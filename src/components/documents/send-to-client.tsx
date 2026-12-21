@@ -34,6 +34,7 @@ import { toast } from "@/components/ui/toaster";
 import { WhatsAppPreview } from "@/components/ui/whatsapp-preview";
 import {
 	defaultSendMessage,
+	dismissAllSendApprovals,
 	dismissSendApproval,
 	markDeliveredManual,
 	penerimaKirim,
@@ -566,6 +567,39 @@ export type ApprovalQueueRow = {
 	peringatan?: string | null;
 };
 
+function AbaikanSemua({ ids }: { ids: string[] }) {
+	const router = useRouter();
+	const confirm = useConfirm();
+	const [pending, start] = useTransition();
+
+	async function run() {
+		const ok = await confirm({
+			title: `Abaikan ${ids.length} permintaan kirim?`,
+			description:
+				"Semua dokumen tetap tersimpan, hanya tidak dikirim bot ke klien. Tombol di Telegram ikut tidak berlaku.",
+			confirmLabel: "Abaikan semua",
+		});
+		if (!ok) return;
+		start(async () => {
+			const res = await dismissAllSendApprovals(ids);
+			toast.success(`${res.count} permintaan kirim diabaikan`);
+			router.refresh();
+		});
+	}
+
+	return (
+		<Button
+			size="sm"
+			variant="ghost"
+			className="ml-auto shrink-0 rounded-full text-amber-900 hover:bg-amber-100"
+			onClick={run}
+			disabled={pending}
+		>
+			{pending ? "Mengabaikan…" : "Abaikan semua"}
+		</Button>
+	);
+}
+
 /** Daftar Dokumen: semua yang menunggu persetujuan, paling atas. */
 export function ApprovalQueue({ rows }: { rows: ApprovalQueueRow[] }) {
 	if (rows.length === 0) return null;
@@ -582,6 +616,7 @@ export function ApprovalQueue({ rows }: { rows: ApprovalQueueRow[] }) {
 				<span className="hidden truncate text-[12.5px] text-amber-800/80 sm:inline">
 					· periksa, lalu kirim ke klien lewat bot WA
 				</span>
+				{rows.length > 1 ? <AbaikanSemua ids={rows.map((r) => r.id)} /> : null}
 			</div>
 			<ul className="divide-y divide-border-subtle">
 				{rows.map((r) => (

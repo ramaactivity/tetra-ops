@@ -867,6 +867,19 @@ export async function dismissSendApproval(id: string): Promise<{ ok: true }> {
 	return { ok: true };
 }
 
+/** "Abaikan semua" di Dokumen › Perlu persetujuan (Rama 21 Des). */
+export async function dismissAllSendApprovals(
+	ids: string[],
+): Promise<{ ok: true; count: number }> {
+	const me = await requireOwnerLevel();
+	const valid = z.array(z.uuid()).max(200).parse(ids);
+	// Berurutan: satu permintaan kirim bisa memuat beberapa dokumen sekaligus.
+	for (const id of valid)
+		await closePendingSends(id, "dismissed", me.profile.id);
+	revalidatePath("/finance/dokumen");
+	return { ok: true, count: valid.length };
+}
+
 /**
  * Penerima untuk dialog kirim (owner 25 Nov 2026): tujuan bawaan (permintaan
  * kirim → mis. pengirim bukti transfer, atau nomor di dokumen), pilihan lain
