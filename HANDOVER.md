@@ -12,7 +12,8 @@
 > `--conditions=react-server`, dynamic import) — Iqbal juga sudah di-reimburse Gocar 155rb, jadi sisa uang jalan 200rb
 > dipegang Iqbal dan **otomatis dipotong di bayar fee Iqbal berikutnya**; parkir Ciwaluya 40rb (5-214, JE-20261221-2DD14EE0)
 > & konsumsi tunai 10rb (5-240, JE-20261221-3B89B211) sebagai talangan Fahmi. Admin bank 1rb + 2,5rb sengaja tidak
-> dicatat (Rama hitung 450rb). Bukti transfer belum dilampirkan ke catatan.
+> dicatat (Rama hitung 450rb). Bukti dari WA dilampirkan ke R2: GoPay Iqbal → uang_jalan.proof_url, etoll Fikri →
+> jurnal + antrean Top up flazz Ruang Raya, parkir → manual_notas (Arsip Nota) + jurnal. Konsumsi tunai 10rb tanpa bukti.
 
 > **Update 2026-12-21 (7) — Ruang Raya: "Naik grab" 20rb dobel (data saja, tanpa kode):** crew isi rekap lainnya "Naik grab"
 > 20rb dibayar Adit, Adit sendiri catat "Gojek anter mobil singgih" 21rb (ada bukti) = perjalanan yang sama → dua-duanya jadi hutang
