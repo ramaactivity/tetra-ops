@@ -6,6 +6,19 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-21 (4) — koreksi komisi Yeki + settle ulang:** komisi sales Rama di Yeki (PRJ-20261219-3543)
+> salah input 300rb → 100rb. Jalur UI asli: Batalkan bayar komisi (KOM-20261221-8412 dibalik, JE-…DD9C3D15) → Reopen →
+> setujui ulang rekap → komisi 100rb → settle ulang dengan "Sekalian bayar" (KOM-20261221-1160, BCA, JE-…3DCDC7C5).
+> Ketemu 3 bug, sudah diperbaiki: (a) `await confirm()` di dalam `startTransition(async)` bikin dialog tak pernah muncul
+> (kartu komisi sales/relasi + transaksi lain); (b) `settleEvent` membaca antrean `commission_sales` yang SUDAH diposting
+> dari settle pertama sebagai "sudah diatur" → settle ulang diam-diam tidak bayar komisi (kini `.is("posted_at", null)`);
+> (c) dialog settle menjumlah fee crew yang sudah lunas (tertulis 793rb, yang keluar 100rb) — `crewTotal` kini lewati is_paid.
+> Fee crew Kuku/Anisah tidak tersentuh (tetap lunas). Ruang Raya juga komisi sales Rama 300rb (KOM-20261221-6113) — belum dikonfirmasi Rama.
+> **PENDING Ruang Raya (PRJ-20261220-5589):** klien bayar Rp6jt 18 Des ke BCA (gross-up PPh Rp153.846 dipotong klien).
+> Event sudah settle dengan revenue_net 6.153.846 dan belum ada pembayaran → perlu Reopen (diblok auto mode, tunggu izin
+> Rama) → catat PPh dipotong 153.846 tgl 18 Des DULU → baru pelunasan 6jt (BCA 491a488c, pelunasan) supaya tidak terbit
+> invoice sisa → setujui ulang rekap → settle ulang (fee crew & komisi RR sudah lunas, tidak dibayar ulang).
+>
 > **Update 2026-12-21 (3) — Transfer sekalian konsisten + dua tab sinkron:** `pratinjauBayarFee` kini memberi
 > pemegang uang jalan yang belanja melebihi uang jalannya reimbursement = −sisa (sama dengan `reimbShown` kartu sendiri);
 > Kuku Yeki+Ruang Raya kini Rp843rb dari kedua sisi. Bonus event lain bisa diisi di kotak gabungan (`fee_lain.bonus`).
