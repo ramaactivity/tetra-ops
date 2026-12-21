@@ -6,7 +6,8 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
-> **Update 2026-12-21 (9) — uang makan & kopi 21 Des (data saja):** dua Catat "Konsumsi rapat" (5-280) dari BCA 1-110
+> **Update 2026-12-21 (9) — uang makan & kopi 21 Des (data saja):** dua Catat makan crew → "Konsumsi event" (5-240; awalnya
+> 5-280 rapat, dikoreksi Rama "makan crew bukan rapat" — baris jurnal diubah di tempat, tanpa event) dari BCA 1-110
 > tgl 21 Des + bukti di Arsip Nota: JE-20261221-5460C8CB uang makan 146.000 (transfer BCA → ShopeePay Iqbal) dan
 > JE-20261221-18563CEB kopi ShopeeFood 79.400 (ShopeePay = BCA, lihat memori). Hutang ke Fahmi 250rb sudah dibayar Rama
 > (JE-20261221-659FB48B).
