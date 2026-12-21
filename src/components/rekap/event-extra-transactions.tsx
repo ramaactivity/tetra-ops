@@ -22,6 +22,7 @@ import {
 	queueEventExpensesBatch,
 	removeQueuedEntry,
 } from "@/lib/actions/settle-queue";
+import { bagiRata } from "@/lib/events/transport-share";
 import {
 	filterEmoneyAccounts,
 	isEmoneyCoa,
@@ -37,6 +38,7 @@ import {
 	CATAT_PREFILL_EVENT,
 	type CatatPrefillDetail,
 } from "@/lib/rekap/catat-prefill";
+import { cn } from "@/lib/utils";
 
 /**
  * Pemasukan / pengeluaran lain di sebuah event yang TIDAK tercakup form rekap —
@@ -115,7 +117,10 @@ export function EventExtraTransactions({
 	eventName,
 	flat = false,
 	akunSaya = null,
+	sameDay = [],
 }: {
+	/** Event lain di hari yang sama — pilihan "dibagi rata" (mis. sewa printer). */
+	sameDay?: Array<{ id: string; name: string; time: string | null }>;
 	/**
 	 * Owner yang mengisi bukan pemegang rekening Tetra → uang keluar bawaannya
 	 * "Hutang ke <dia>" (uang pribadinya), bukan BCA. Format 'owner:<id>'.
@@ -155,6 +160,8 @@ export function EventExtraTransactions({
 		() => akunSaya ?? defaultAccount(cashAccounts),
 	);
 	const [proofUrl, setProofUrl] = useState<string | null>(null);
+	const [shareIds, setShareIds] = useState<string[]>([]);
+	const bagian = shareIds.length ? bagiRata(amount, shareIds.length + 1) : [];
 	const cardRef = useRef<HTMLDivElement>(null);
 	const [bulkAccount, setBulkAccount] = useState(() => {
 		// Biaya lapangan "dibayar owner" biasanya dibayar dari uang jalan crew —
@@ -277,6 +284,7 @@ export function EventExtraTransactions({
 		setNote("");
 		setAmount(0);
 		setProofUrl(null);
+		setShareIds([]);
 		setAdding(false);
 	}
 
@@ -303,6 +311,7 @@ export function EventExtraTransactions({
 				note: note.trim(),
 				account_code: account,
 				proof_url: proofUrl,
+				share_event_ids: direction === "keluar" ? shareIds : [],
 			});
 			if (!res.ok) {
 				toast.error(res.error);
@@ -703,7 +712,49 @@ export function EventExtraTransactions({
 								onValueChange={setAmount}
 								aria-label="Nominal transaksi"
 							/>
+							{bagian.length > 0 && amount > 0 ? (
+								<p className="text-[11.5px] text-muted-foreground">
+									Total, dibagi rata ke {bagian.length} event —{" "}
+									<span className="tabular" data-nominal>
+										{formatRupiah(bagian[0])}
+									</span>{" "}
+									untuk event ini.
+								</p>
+							) : null}
 						</div>
+						{direction === "keluar" && sameDay.length > 0 ? (
+							<div className="space-y-1 md:col-span-2">
+								<span className="block text-xs font-medium text-muted-foreground">
+									Dibagi rata dengan event lain hari ini (opsional)
+								</span>
+								<div className="flex flex-wrap gap-1.5">
+									{sameDay.map((e) => {
+										const on = shareIds.includes(e.id);
+										return (
+											<button
+												key={e.id}
+												type="button"
+												aria-pressed={on}
+												onClick={() =>
+													setShareIds((ids) =>
+														on ? ids.filter((x) => x !== e.id) : [...ids, e.id],
+													)
+												}
+												className={cn(
+													"h-8 max-w-full truncate rounded-full border px-3 text-[13px] font-medium transition-colors",
+													on
+														? "border-[#059669] bg-[#059669] text-white"
+														: "border-border-default bg-card text-muted-foreground hover:text-foreground",
+												)}
+											>
+												{e.name}
+												{e.time ? ` · ${e.time}` : ""}
+											</button>
+										);
+									})}
+								</div>
+							</div>
+						) : null}
 						<div className="space-y-1">
 							<span className="block text-xs font-medium text-muted-foreground">
 								Untuk apa <span className="text-destructive">*</span>

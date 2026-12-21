@@ -20,6 +20,7 @@ import {
 } from "@/components/rekap/compliment-toggle";
 import type { CrewAssignmentRow } from "@/components/rekap/crew-fee-form";
 import { CrewFeeForm } from "@/components/rekap/crew-fee-form";
+import { DaftarTransferCard } from "@/components/rekap/daftar-transfer-card";
 import {
 	EventExtraTransactions,
 	type OwnerPaidPending,
@@ -32,12 +33,11 @@ import {
 import { ProfitPreviewCard } from "@/components/rekap/profit-preview-card";
 import { RekapAuditTab } from "@/components/rekap/rekap-audit-tab";
 import { RekapForm } from "@/components/rekap/rekap-form";
+import { RekapGabungCard } from "@/components/rekap/rekap-gabung-card";
 import { RekapHeroCard } from "@/components/rekap/rekap-hero-card";
 import { RekapProofGallery } from "@/components/rekap/rekap-proof-gallery";
 import { RekapSummaryTab } from "@/components/rekap/rekap-summary-tab";
-import { DaftarTransferCard } from "@/components/rekap/daftar-transfer-card";
 import { RekapCard, SectionHeader } from "@/components/rekap/rekap-ui";
-import { RekapGabungCard } from "@/components/rekap/rekap-gabung-card";
 import { RekapReviewButtons } from "@/components/rekap/review-buttons";
 import {
 	SalesCommissionCard,
@@ -1313,6 +1313,7 @@ export default async function EventRekapPage({
 						uangJalan={uangJalanSumber}
 						owners={ujOwnerOptions}
 						eventName={(event.client_name as string | null) ?? undefined}
+						sameDay={transportPlan?.sameDay}
 					/>
 
 					<div className="flex flex-wrap justify-end gap-2">
@@ -1493,6 +1494,7 @@ export default async function EventRekapPage({
 						uangJalan={uangJalanSumber}
 						owners={ujOwnerOptions}
 						eventName={(event.client_name as string | null) ?? undefined}
+						sameDay={transportPlan?.sameDay}
 					/>
 
 					<div className="flex flex-wrap justify-end gap-2">

@@ -7,6 +7,8 @@ import { payCrewFee } from "@/lib/actions/crew-fees";
 import { recordQuickTransaction } from "@/lib/actions/journal-entries";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { todayWIB } from "@/lib/dates";
+import { bagiRata } from "@/lib/events/transport-share";
+import { formatRupiah } from "@/lib/format";
 import { teksGabungan } from "@/lib/rekap/fee-sekalian";
 import { TALANGAN_OWNER_COA } from "@/lib/rekap/uang-jalan";
 import { saldoUangJalanDb } from "@/lib/rekap/uang-jalan-db";
@@ -66,6 +68,9 @@ const ExpenseSchema = z.object({
 	// Kode akun (1-101) ATAU sumber "uj:<uuid>" / "owner:<uuid>" (39–42 karakter).
 	account_code: z.string().trim().min(2).max(60),
 	proof_url: z.string().trim().max(2000).nullish(),
+	// Biaya bersama beberapa event di hari yang sama (mis. sewa printer untuk 3
+	// event Sabtu) — dibagi rata seperti sewa mobil (DR-069), satu baris/event.
+	share_event_ids: z.array(z.string().uuid()).max(10).nullish(),
 });
 
 async function requireOwner() {
@@ -177,6 +182,7 @@ export async function queueEventExpense(input: {
 	note?: string | null;
 	account_code: string;
 	proof_url?: string | null;
+	share_event_ids?: string[];
 }): Promise<QueueResponse> {
 	const me = await requireOwner();
 	if (!me) return { ok: false, error: "Hanya owner yang bisa mengisi ini" };
@@ -188,48 +194,96 @@ export async function queueEventExpense(input: {
 			error: parsed.error.issues.map((i) => i.message).join("; "),
 		};
 	}
-
+	const d = parsed.data;
 	const supabase = await createClient();
-	const uj =
-		parsed.data.direction === "keluar"
-			? await resolveUangJalan(
-					supabase,
-					parsed.data.event_id,
-					parsed.data.account_code,
-					parsed.data.amount,
-				)
-			: /^(uj|owner):/.test(parsed.data.account_code)
-				? ({
-						ok: false,
-						error: "Uang jalan / hutang ke owner hanya untuk uang keluar",
-					} as const)
-				: ({
-						ok: true,
-						account_code: parsed.data.account_code,
-						uj_user_id: null,
-					} as const);
-	if (!uj.ok) return uj;
-	const { error } = await supabase.from("event_settle_queue").insert({
-		uj_user_id: uj.uj_user_id,
-		owner_id: "owner_id" in uj ? (uj.owner_id ?? null) : null,
-		event_id: parsed.data.event_id,
-		kind: "expense",
-		direction: parsed.data.direction,
-		category_id: parsed.data.category_id,
-		note: parsed.data.note,
-		amount: parsed.data.amount,
-		account_code: uj.account_code,
-		proof_url: parsed.data.proof_url ?? null,
-		created_by: me.profile.id,
-	});
+
+	// Event yang menanggung biaya ini: event ini saja, atau dibagi rata dengan
+	// event lain di hari yang sama. Sisa pembulatan jatuh ke event ini.
+	let targets = [
+		{ event_id: d.event_id, project_id: d.project_id, amount: d.amount },
+	];
+	let note = d.note;
+	const shareIds = [...new Set(d.share_event_ids ?? [])].filter(
+		(id) => id !== d.event_id,
+	);
+	if (shareIds.length > 0) {
+		if (d.direction !== "keluar")
+			return { ok: false, error: "Bagi rata hanya untuk uang keluar" };
+		const { data: evs, error: evErr } = await supabase
+			.from("events")
+			.select("id, project_id, event_date, status, deleted_at")
+			.in("id", [d.event_id, ...shareIds]);
+		if (evErr) return { ok: false, error: evErr.message };
+		const self = evs?.find((e) => e.id === d.event_id);
+		const others = shareIds.map((id) => evs?.find((e) => e.id === id));
+		if (
+			!self ||
+			others.some(
+				(e) =>
+					!e ||
+					e.deleted_at ||
+					e.status === "cancelled" ||
+					e.event_date !== self.event_date,
+			)
+		)
+			return {
+				ok: false,
+				error: "Hanya bisa dibagi dengan event aktif di hari yang sama",
+			};
+		const all = [self, ...others] as Array<{ id: string; project_id: string }>;
+		const bagian = bagiRata(d.amount, all.length);
+		targets = all.map((e, i) => ({
+			event_id: e.id,
+			project_id: e.project_id,
+			amount: bagian[i],
+		}));
+		note =
+			`${d.note} (dibagi ${all.length} event, total ${formatRupiah(d.amount)})`.slice(
+				0,
+				300,
+			);
+	}
+
+	const rows = [];
+	for (const t of targets) {
+		const uj =
+			d.direction === "keluar"
+				? await resolveUangJalan(supabase, t.event_id, d.account_code, t.amount)
+				: /^(uj|owner):/.test(d.account_code)
+					? ({
+							ok: false,
+							error: "Uang jalan / hutang ke owner hanya untuk uang keluar",
+						} as const)
+					: ({
+							ok: true,
+							account_code: d.account_code,
+							uj_user_id: null,
+						} as const);
+		if (!uj.ok) return uj;
+		rows.push({
+			uj_user_id: uj.uj_user_id,
+			owner_id: "owner_id" in uj ? (uj.owner_id ?? null) : null,
+			event_id: t.event_id,
+			kind: "expense",
+			direction: d.direction,
+			category_id: d.category_id,
+			note,
+			amount: t.amount,
+			account_code: uj.account_code,
+			proof_url: d.proof_url ?? null,
+			created_by: me.profile.id,
+		});
+	}
+	const { error } = await supabase.from("event_settle_queue").insert(rows);
 	if (error) return { ok: false, error: error.message };
 
-	const late = await postIfSettled(
-		supabase,
-		parsed.data.event_id,
-		parsed.data.project_id,
-	);
-	revalidatePath(`/operations/${parsed.data.project_id}/rekap`);
+	// Event yang sudah di-settle langsung dibukukan bagiannya.
+	let late: QueueResponse = { ok: true };
+	for (const [i, t] of targets.entries()) {
+		const r = await postIfSettled(supabase, t.event_id, t.project_id);
+		if (i === 0 || !r.ok) late = r;
+		revalidatePath(`/operations/${t.project_id}/rekap`);
+	}
 	return late;
 }
 
