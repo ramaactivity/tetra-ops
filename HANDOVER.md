@@ -6,6 +6,11 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-23 — catatan bot tidak dicetak (3bcf0375):** `catatan` dari agent/bot WA (buat_quotation, invoice bot
+> `perubahan.catatan`) kini disimpan di `documents.origin.catatan` → tampil di banner "Menunggu persetujuan" + kartu Telegram,
+> **tidak** di PDF. `notes` quotation bot tinggal "Perkiraan tamu". Data: QUO-TP-05-23122026 (Indah) & QUO-TP-03-08122026
+> (Weode) dipindah notes→origin.catatan. Quotation accepted lama (18 Nov, 13 Nov) tidak diubah.
+
 > **Update 2026-12-21 (11) — bagi hasil + prive owner 2jt/orang (data saja):** tiap owner terima Rp2.000.000 dari BCA 1-110:
 > bagi hasil s.d. Nov 1.050.000 lewat `record_all_owner_withdrawals` (JE-20261221-004..007, admin 0, sesama BCA) +
 > **prive 950.000** (JE-20261221-008..011, Dr **3-300 Prive Owner** baru / Cr 1-110). Prive, bukan Laba Ditahan: untung buku
