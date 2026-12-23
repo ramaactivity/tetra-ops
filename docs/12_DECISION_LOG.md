@@ -2500,3 +2500,21 @@ grand total yang tidak pernah masuk kas. Keputusan (migrasi 20261218c):
    sisa setelah pembayaran ikut dikurangi PPh yang tercatat s/d tanggal pembayaran.
 Belum: bukti potong (nomor/berkas) tidak disimpan — tambah kalau dibutuhkan untuk lapor pajak.
 
+
+## DR-116: Pricelist 2027 — extend hari H Rp600rb, Photomagnet Rp750rb (Rama 23 Des 2026)
+
+Pengecekan PDF "PRICELIST 2027" (Canva) terhadap katalog. Keputusan Rama:
+1. **Extend di hari H** Photobooth Classic & Videobooth 360: Rp500rb → **Rp600rb/jam** (add-on "Tambahan Durasi 1 Jam").
+   Sama dengan Mingle (DR-078). Combo 3+ crew tetap Rp750rb (DR-041).
+2. **Jam tambahan yang dibooking dari awal tetap +Rp500rb/jam** (pricelist: "Lebih dari 4 jam: +Rp500.000/jam (booking
+   di awal)"). Karena itu `extraHourPrice` (quotation bot/Deal, mis. 7 jam = 6 jam + 1 jam) tidak lagi membaca add-on
+   extend untuk booth 2 crew, 360 & Mingle → tetap Rp500rb. Sebelumnya Mingle ikut add-on Rp600rb (7 jam Mingle
+   terhitung Rp100rb lebih mahal dari pricelist). Combo masih membaca add-on 3+ crew.
+3. **Photomagnet 50 cetak**: Rp650rb → **Rp750rb** (Rp15rb/pcs; HPP 367.500 → untung kotor ±51%). Photomagnet 100 cetak
+   tetap Rp1,2jt (belum diputuskan).
+4. Photostage Only 3 jam = Rp2jt (katalog sudah benar; PDF yang salah, dibetulkan Rama di Canva). Voucher Rp35rb/100 pcs.
+5. Catatan syarat quotation baru: "Extend di hari H Rp 600.000/jam (Classic, 360 & Mingle); paket combo Rp 750.000/jam".
+   Event, quotation & invoice yang sudah ada **tidak berubah** — harga add-on tersimpan per baris (`event_addons.unit_price`,
+   form edit mempertahankan harga lama).
+Belum: skill bot WA (Hermes faq-tetra/cara-balas-wa) & artikel website masih menulis extend hari H Rp500rb dan Photomagnet
+Rp650rb — disinkronkan di sesi masing-masing.

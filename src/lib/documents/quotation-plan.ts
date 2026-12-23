@@ -35,25 +35,23 @@ import {
 	QUOTATION_VALID_DAYS,
 } from "./types";
 
-/** Tarif tambahan durasi di atas paket (Rp/jam) — cadangan bila add-on extend tidak ada di katalog. */
+/** Jam tambahan yang dibooking dari awal (pricelist 2027: "Lebih dari 4 jam: +Rp500.000/jam (booking di awal)"). */
 export const EXTRA_HOUR_PRICE = 500_000;
 /**
- * Tarif tambahan durasi = harga add-on extend di katalog (extendAddonFor: 2 crew / combo 3+ crew / Mingle), sama
- * dengan yang dipakai wizard & event. Angka DR-041 di bawah hanya cadangan kalau add-on itu hilang/nonaktif.
+ * Tarif jam tambahan di quotation = jam yang dibooking DARI AWAL. Booth 2 crew, 360 & Mingle: +Rp500rb/jam (sama
+ * dengan tangga harga paket), BUKAN add-on extend — add-on itu tarif extend di hari H (Rp600rb sejak DR-116). Combo
+ * 3+ crew ikut add-on "Tambahan Durasi 1 Jam (3+ crew)" (DR-041, cadangan Rp750rb kalau add-on hilang/nonaktif).
  */
 export function extraHourPrice(
 	category: string,
 	addons: Pick<CatalogAddon, "name" | "price" | "is_active">[] = [],
 ): number {
+	if (category !== "photostage_combo" && category !== "magazine_combo")
+		return EXTRA_HOUR_PRICE;
 	const a = addons.find(
 		(x) => x.name === extendAddonFor(category) && x.is_active !== false,
 	);
-	if (a) return Number(a.price);
-	return category === "photostage_combo" || category === "magazine_combo"
-		? 750_000
-		: category === "mingle" || category === "mingle_file"
-			? 600_000
-			: EXTRA_HOUR_PRICE;
+	return a ? Number(a.price) : 750_000;
 }
 
 export const SERVICE_CATEGORIES = [

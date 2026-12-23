@@ -256,7 +256,7 @@ export function defaultTerms(
 			"Tanggal acara terkunci setelah DP minimal Rp 500.000 diterima.",
 			`Pelunasan paling lambat H-${hMinus} sebelum acara.`,
 			"Pembatalan setelah DP: DP hangus sebagai biaya pembatalan.",
-			"Extend di hari H Rp 500.000/jam (Photobooth Classic & Videobooth 360).",
+			"Extend di hari H Rp 600.000/jam (Photobooth Classic, Videobooth 360 & Mingle); paket combo Rp 750.000/jam.",
 			"Harga sudah termasuk transportasi area Jabodetabek, kecuali Magazine Box dan lokasi di luar Jabodetabek.",
 			tax,
 		].join("\n");

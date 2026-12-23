@@ -6,6 +6,12 @@
 **Production**: https://tetra-ops.vercel.app
 **Branch**: `main` (commit `6611456` deployed)
 
+> **Update 2026-12-23 (2) — pricelist 2027 (DR-116):** extend hari H Classic & 360 Rp500rb → **Rp600rb** (add-on
+> "Tambahan Durasi 1 Jam"), Photomagnet 50 cetak Rp650rb → **Rp750rb** (harga di DB). Quotation: jam tambahan yang dibooking
+> dari awal tetap +500rb (`extraHourPrice` tidak baca add-on kecuali combo); catatan syarat quotation ikut 600rb. Event/dokumen
+> lama tidak berubah. **Belum:** skill bot WA (TETRA WA BOT/hermes-skills faq-tetra, cara-balas-wa, penjaga-cs test) & artikel
+> website (sewa-360-video-booth, photobooth-unlimited, photobooth-murah-bogor, after-party-wedding, souvenir-pernikahan-unik).
+
 > **Update 2026-12-23 — catatan bot tidak dicetak (3bcf0375):** `catatan` dari agent/bot WA (buat_quotation, invoice bot
 > `perubahan.catatan`) kini disimpan di `documents.origin.catatan` → tampil di banner "Menunggu persetujuan" + kartu Telegram,
 > **tidak** di PDF. `notes` quotation bot tinggal "Perkiraan tamu". Data: QUO-TP-05-23122026 (Indah) & QUO-TP-03-08122026

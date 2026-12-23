@@ -56,17 +56,19 @@ test("wizard, event, dan quotation memberi harga paket yang sama", () => {
 		}
 });
 
-test("tambahan durasi quotation = harga add-on extend di katalog", () => {
+test("jam tambahan booking di awal = +500rb (bukan extend hari H); combo ikut add-on", () => {
 	const addons = [
-		{ name: "Tambahan Durasi 1 Jam", price: 550_000, is_active: true },
+		{ name: "Tambahan Durasi 1 Jam", price: 600_000, is_active: true },
+		{ name: "Tambahan Durasi 1 Jam (Mingle)", price: 600_000, is_active: true },
 		{
 			name: "Tambahan Durasi 1 Jam (3+ crew)",
 			price: 800_000,
 			is_active: true,
 		},
 	];
-	assert.equal(extraHourPrice("photobooth_classic", addons), 550_000);
+	assert.equal(extraHourPrice("photobooth_classic", addons), 500_000);
+	assert.equal(extraHourPrice("videobooth_360", addons), 500_000);
+	assert.equal(extraHourPrice("mingle", addons), 500_000);
 	assert.equal(extraHourPrice("magazine_combo", addons), 800_000);
-	assert.equal(extraHourPrice("mingle", addons), 600_000); // tak ada di katalog → cadangan DR-041
-	assert.equal(extraHourPrice("photobooth_classic"), 500_000);
+	assert.equal(extraHourPrice("photostage_combo"), 750_000); // add-on hilang → cadangan DR-041
 });

@@ -360,7 +360,7 @@ test("berlaku 14 hari, S&K quotation lengkap", () => {
 	assert.equal(p.valid_until, "2026-10-11");
 	assert.match(p.terms, /berlaku 14 hari/);
 	assert.match(p.terms, /DP minimal Rp 500\.000/);
-	assert.match(p.terms, /Extend di hari H Rp 500\.000\/jam/);
+	assert.match(p.terms, /Extend di hari H Rp 600\.000\/jam/);
 });
 
 test("add-on dari master + minimal order; klien organisasi → u.p.", () => {
