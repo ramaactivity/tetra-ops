@@ -526,12 +526,15 @@ function ApprovalActions({
 export function ApprovalBanner({
 	documentId,
 	fromBot,
+	catatan,
 	blockedBy,
 	ensureSaved,
 	disabled,
 }: {
 	documentId: string;
 	fromBot: boolean;
+	/** Catatan bot untuk owner (origin.catatan) — tidak dicetak di dokumen. */
+	catatan?: string | null;
 	blockedBy: string[];
 	ensureSaved?: () => Promise<string | null>;
 	disabled?: boolean;
@@ -543,6 +546,11 @@ export function ApprovalBanner({
 				<span className="font-semibold">Menunggu persetujuan</span>
 				{fromBot ? " · disiapkan bot WA" : ""} — periksa isinya, lalu kirim ke
 				klien.
+				{catatan ? (
+					<span className="mt-1 block text-[12.5px] text-amber-900/80">
+						Catatan bot (tidak dicetak): {catatan}
+					</span>
+				) : null}
 			</p>
 			<ApprovalActions
 				documentId={documentId}

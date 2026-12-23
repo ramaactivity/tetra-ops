@@ -220,7 +220,10 @@ export type QuotationPlan = {
 	gross_up_enabled: boolean;
 	gross_up_rate: number;
 	proposed_discount: ProposedDiscount | null;
+	/** Dicetak di dokumen klien — hanya fakta untuk klien. */
 	notes: string | null;
+	/** Catatan agent untuk owner (konteks chat) — disimpan di origin, tidak dicetak. */
+	catatan_bot: string | null;
 	terms: string;
 	issued_at: string;
 	valid_until: string;
@@ -638,12 +641,9 @@ export function planQuotation(
 	const a = r.acara;
 	const hm = (t?: string | null) => t?.replace(".", ":").padStart(5, "0") ?? "";
 	const time = [hm(a.jam_mulai), hm(a.jam_selesai)].filter(Boolean).join("–");
-	const notes = [
-		r.catatan,
-		a.jumlah_tamu ? `Perkiraan tamu: ${a.jumlah_tamu}` : null,
-	]
-		.filter(Boolean)
-		.join("\n");
+	// Catatan agent = ringkasan chat untuk owner (23 Des: masuk PDF klien dan
+	// berisi opsi yang belum diputuskan) → tidak dicetak, lihat catatan_bot.
+	const notes = a.jumlah_tamu ? `Perkiraan tamu: ${a.jumlah_tamu}` : null;
 
 	return {
 		ok: true,
@@ -666,7 +666,8 @@ export function planQuotation(
 						alasan: ud.alasan,
 					}
 				: null,
-			notes: notes || null,
+			notes,
+			catatan_bot: r.catatan || null,
 			terms: defaultTerms("quotation", r.gross_up, 1, opts.grossUpRate),
 			issued_at: opts.today,
 			valid_until: addDays(opts.today, QUOTATION_VALID_DAYS),

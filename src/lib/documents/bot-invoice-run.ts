@@ -167,6 +167,7 @@ export async function buatDraftInvoiceBot(
 			jenis: "wa_bot",
 			wa_jid: req.sumber.wa_jid ?? null,
 			dp_sumber: req.dp?.sumber ?? null,
+			catatan: r.catatan_bot,
 		},
 		external_id: req.external_id,
 	};

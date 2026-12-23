@@ -39,7 +39,11 @@ export default async function DocumentPage({
 	]);
 	const approval =
 		pendingApproval.length > 0
-			? { fromBot: doc.origin?.jenis === "wa_bot" }
+			? {
+					fromBot: doc.origin?.jenis === "wa_bot",
+					catatan:
+						typeof doc.origin?.catatan === "string" ? doc.origin.catatan : null,
+				}
 			: null;
 
 	// Kuitansi / Nota Lunas / BAST = potret saat terbit — tidak diedit.

@@ -83,7 +83,11 @@ async function plan(
 		ok: true,
 		plan: res.plan,
 		jenis: parsed.data.acara.jenis,
-		origin: { ...parsed.data.sumber, jenis_acara: parsed.data.acara.jenis },
+		origin: {
+			...parsed.data.sumber,
+			jenis_acara: parsed.data.acara.jenis,
+			catatan: res.plan.catatan_bot,
+		},
 	};
 }
 
@@ -320,5 +324,7 @@ export function approvalHtml(
 			`💡 Usulan diskon agent: ${p.usulan_diskon_rp != null ? formatRupiah(p.usulan_diskon_rp) : ""} — ${tgEscape(p.proposed_discount.alasan)} (belum masuk total; terapkan di editor)`,
 		);
 	for (const c of p.catatan_server) lines.push(`ℹ️ ${tgEscape(c)}`);
+	if (p.catatan_bot)
+		lines.push(`🗒 Catatan ${src} (tidak dicetak): ${tgEscape(p.catatan_bot)}`);
 	return lines.join("\n");
 }

@@ -283,6 +283,18 @@ test("backdrop kosakata bot (nama/warna) dicocokkan; tak dikenal = isian admin, 
 	assert.ok(pendingAdminItems(silver.items).length > 0);
 });
 
+test("catatan bot tidak dicetak; jumlah tamu tetap di catatan dokumen (Indah 23 Des)", () => {
+	const p = ok(
+		plan({
+			layanan: [{ kategori: "videobooth_360", jam: 4 }],
+			acara: { jumlah_tamu: "kurang dari 100" },
+			catatan: "klien juga tanya opsi 7 jam, belum diputuskan",
+		}),
+	);
+	assert.equal(p.notes, "Perkiraan tamu: kurang dari 100");
+	assert.equal(p.catatan_bot, "klien juga tanya opsi 7 jam, belum diputuskan");
+});
+
 test("usulan diskon tidak mengubah total", () => {
 	const base = ok(plan({ layanan: [{ kategori: "videobooth_360", jam: 4 }] }));
 	const p = ok(

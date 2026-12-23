@@ -226,7 +226,7 @@ export function DocumentEditor({
 	/** Benar-benar sampai ke klien (bot WA / tandai manual). */
 	delivery?: { at: string | null; via: string | null };
 	/** Ada permintaan kirim (bot/pembayaran) yang menunggu persetujuan owner. */
-	approval?: { fromBot: boolean } | null;
+	approval?: { fromBot: boolean; catatan?: string | null } | null;
 	/** Rumus harga banner ukuran bebas (system_config kategori pricing). */
 	bannerPricing?: BannerPricing;
 }) {
@@ -871,6 +871,7 @@ export function DocumentEditor({
 				<ApprovalBanner
 					documentId={doc.id}
 					fromBot={approval.fromBot}
+					catatan={approval.catatan}
 					blockedBy={pendingAdminItems(doc.items)}
 					ensureSaved={async () => (await ensureSaved())?.id ?? null}
 					disabled={saving || readOnly}

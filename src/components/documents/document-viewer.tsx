@@ -46,7 +46,7 @@ export function DocumentViewer({
 	/** Nilai di dokumen (kuitansi/nota lunas) → sakelar e-meterai; null = tanpa. */
 	meteraiAmount?: number | null;
 	/** Ada permintaan kirim yang menunggu persetujuan owner. */
-	approval?: { fromBot: boolean } | null;
+	approval?: { fromBot: boolean; catatan?: string | null } | null;
 }) {
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -165,6 +165,7 @@ export function DocumentViewer({
 				<ApprovalBanner
 					documentId={doc.id}
 					fromBot={approval.fromBot}
+					catatan={approval.catatan}
 					blockedBy={pendingAdminItems(doc.items)}
 				/>
 			) : null}

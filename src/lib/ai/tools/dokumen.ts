@@ -243,7 +243,9 @@ const QUOTATION_PARAMS: AiSchema = {
 			},
 			required: ["total", "bukti"],
 		},
-		catatan: S("Catatan tambahan untuk dokumen."),
+		catatan: S(
+			"Catatan internal untuk owner (konteks chat, opsi yang belum diputuskan). TIDAK dicetak di dokumen klien.",
+		),
 		sumber: {
 			type: "OBJECT",
 			properties: {

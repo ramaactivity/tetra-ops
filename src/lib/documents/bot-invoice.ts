@@ -179,6 +179,8 @@ export type RencanaInvoice =
 			client: DocClient;
 			event_info: DocEventInfo;
 			notes: string | null;
+			/** Catatan bot untuk owner — ke origin, tidak dicetak (23 Des). */
+			catatan_bot: string | null;
 			dp_amount: number | null;
 			total: number;
 			tbc: string[];
@@ -232,11 +234,7 @@ export function rencanaInvoice(
 		city: pakai(a.kota, q.event_info?.city),
 	};
 	const notes =
-		[
-			q.notes,
-			a.jumlah_tamu ? `Perkiraan tamu: ${a.jumlah_tamu} orang` : null,
-			p.catatan,
-		]
+		[q.notes, a.jumlah_tamu ? `Perkiraan tamu: ${a.jumlah_tamu} orang` : null]
 			.filter(Boolean)
 			.join("\n") || null;
 	const discount = semua ? q.discount : 0;
@@ -260,6 +258,7 @@ export function rencanaInvoice(
 		client,
 		event_info,
 		notes,
+		catatan_bot: p.catatan || null,
 		// Uang muka melebihi total = salah ketik/salah tangkap → tidak dicetak, owner mengisi.
 		dp_amount: dp && dp < total ? dp : null,
 		total,
